@@ -237,6 +237,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         writingViewportAnchor = nil
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()
+        textView.wikilinkNames.completion.reset()
         textView.dismissTableCellEditor(commit: false)
         textView.formattedComposition = nil
         textView.commitInputMethodComposition()

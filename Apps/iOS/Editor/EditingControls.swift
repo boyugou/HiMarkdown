@@ -170,7 +170,7 @@ final class EditingControls: NSObject {
         )
         let blocks = UIMenu(
             options: .displayInline,
-            children: [menuAction(.codeBlock), menuAction(.math), menuAction(.footnote), callouts, menuAction(.divider)]
+            children: [.noteLink, .codeBlock, .math, .footnote].map(menuAction) + [callouts, menuAction(.divider)]
         )
         return UIMenu(children: [section([.image, .table, .link], size: .medium), blocks])
     }

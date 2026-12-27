@@ -199,6 +199,7 @@ final class EditorViewController: UIViewController {
             self?.openLinkedDocument(url, heading: heading)
         }
         controller.onFollowWikilink = { [weak self] in self?.followWikilink($0) }
+        offerWikilinkNames()
         controller.onPasteImage = { [weak self] image in
             self?.writeAndInsertImage(data: image.data, fileExtension: image.fileExtension, pastedImage: image)
         }
@@ -628,6 +629,7 @@ final class EditorViewController: UIViewController {
         } else if overlap > 0, textView.isFirstResponder {
             textView.scrollRangeToVisible(textView.selectedRange)
         }
+        controller.wikilinkNames.place()
     }
 
     @objc private func documentStateChanged() {

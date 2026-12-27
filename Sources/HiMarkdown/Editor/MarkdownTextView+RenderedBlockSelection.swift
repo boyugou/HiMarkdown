@@ -7,6 +7,7 @@ extension MarkdownTextView {
     }
 
     override func doCommand(by selector: Selector) {
+        if wikilinkNames.perform(selector) { return }
         // AppKit uses this suffix for native range-extension commands,
         // including word, paragraph, and document movement.
         guard NSStringFromSelector(selector).hasSuffix("AndModifySelection:") else {

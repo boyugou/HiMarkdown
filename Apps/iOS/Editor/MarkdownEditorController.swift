@@ -135,6 +135,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     var canOpenLinkedDocument: ((URL) -> Bool)?
     var onOpenLinkedDocument: ((URL, String?) -> Void)?
     var onFollowWikilink: ((MarkdownWikilink) -> Void)?
+    /// Asks for the folder of a document that was opened alone, and says so.
+    var onNeedsFolderForNames: (() -> Bool)?
+    private(set) lazy var wikilinkNames = WikilinkNameList(editor: self)
 
     /// Inserts a Markdown image reference at the caret. The host supplies a
     /// relative file name or a self-contained image URL. Writing continues
@@ -281,6 +284,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard !newValue.isLiterallyEqual(to: textView.textStorage.string) else { return }
         pendingEmphasisPair = nil
         pendingInlineFormat = nil
+        wikilinkNames.completion.reset()
         tableUndoEpoch &+= 1
         restoredTableCell = nil
         textView.clearSearchIndicator()
@@ -516,6 +520,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         guard textView.markedTextRange == nil else { return true }
         // Undo and Redo replay recorded edits through this same question.
         guard textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true else { return true }
+        if text == "\n" || text == "\t", range.length == 0, wikilinkNames.choose() { return false }
         let source = textView.textStorage.string
         if let typed = MarkdownTypingHelp.replacement(
             for: text, in: range, of: source as NSString, isProse: caretIsInProse,
@@ -564,6 +569,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             apply(plan.edit)
             pendingEmphasisPair = plan.emphasisPair
         }
+        // The keyboard does not insert this text, so the text view does not report it as typed.
+        if !text.isEmpty { wikilinkNames.update(isWriting: true) }
         return false
     }
 
@@ -584,6 +591,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     func textViewDidEndEditing(_ textView: UITextView) {
         pendingEmphasisPair = nil
         setPendingInlineFormat(nil)
+        wikilinkNames.completion.close()
         editingControls.editingDidEnd()
         hasEditingFocus = false
         scheduleRender(delay: 0)
@@ -624,6 +632,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         scheduleRender()
         editingControls.refresh()
         typingHelp.caretDidMove()
+        wikilinkNames.update(isWriting: false)
         onOutlineChange?()
     }
 

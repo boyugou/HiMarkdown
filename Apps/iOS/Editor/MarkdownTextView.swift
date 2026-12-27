@@ -123,6 +123,10 @@ final class MarkdownTextView: UITextView {
     /// Returning true means the controller already made the edit.
     var onReplaceSelection: ((String) -> Bool)?
     var onBeginComposition: (() -> Void)?
+    /// The keyboard has written something. Undo and Paste do not call this.
+    var onTyping: (() -> Void)?
+    /// Takes the up and down arrows and Escape while the list of names is open.
+    var onNameListKey: ((_ key: String) -> Void)?
     /// The replacement that UIKit is making, while it makes it.
     var literalReplacement: (range: NSRange, text: String)?
     /// The find panel holds its searchable object weakly.
@@ -174,6 +178,13 @@ final class MarkdownTextView: UITextView {
             )
             command.wantsPriorityOverSystemBehavior = true
             commands.append(command)
+        }
+        if onNameListKey != nil, markedTextRange == nil {
+            for key in [UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputEscape] {
+                let command = UIKeyCommand(input: key, modifierFlags: [], action: #selector(nameListCommand(_:)))
+                command.wantsPriorityOverSystemBehavior = true
+                commands.append(command)
+            }
         }
         if selectedRange.length > 0, markedTextRange == nil {
             add("Copy as Plain Text", "c", [.command, .shift], #selector(copyPlainTextCommand))
@@ -244,6 +255,10 @@ final class MarkdownTextView: UITextView {
     @objc private func headingCommand(_ sender: UIKeyCommand) {
         guard let input = sender.input, let level = Int(input) else { return }
         onCommand?(.heading(level))
+    }
+
+    @objc private func nameListCommand(_ sender: UIKeyCommand) {
+        if let key = sender.input { onNameListKey?(key) }
     }
 
     @objc private func newDocumentCommand() { onCommand?(.newDocument) }
@@ -374,6 +389,9 @@ final class MarkdownTextView: UITextView {
     var onContentWidthChange: (() -> Void)?
     /// The flag distinguishes a new wrap width from a moved or shorter viewport.
     var onTableCellViewportChange: ((_ contentWidthChanged: Bool) -> Void)?
+    /// Called after every layout: the text has scrolled, or lines have moved without a scroll
+    /// because the text above them got its layout.
+    var onLayout: (() -> Void)?
     private var lastTableCellViewportSize: CGSize = .zero
     private var lastContentWidth: CGFloat?
     /// Where the caret was before it moved. See `moveCaretOutOfGap`.
@@ -425,6 +443,7 @@ final class MarkdownTextView: UITextView {
         if viewportChanged || widthChanged {
             onTableCellViewportChange?(widthChanged)
         }
+        onLayout?()
     }
 }
 

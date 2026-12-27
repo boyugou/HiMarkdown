@@ -90,6 +90,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         container.releasePendingInlineFormatIfCaretMoved()
+        (textView as? MarkdownTextView)?.wikilinkNames.update(isWriting: false)
         if (textView as? MarkdownTextView)?.normalizeParagraphSeparatorCaretIfNeeded() == true {
             return
         }
