@@ -152,8 +152,9 @@ final class WikilinkNameListTests: NotesTestCase {
             var frame: CGRect { page.convert(list.bounds, from: list) }
             var caret: CGRect { page.convert(textView.caretRect(for: place), from: textView) }
             // The page scrolls first, and the lines above get their layout while it does.
+            // It scrolls to the line. The caret is one point taller than that at each end.
             try await waitFor {
-                caret.maxY <= free.maxY && frame.height > 100 && free.contains(frame)
+                caret.maxY - 1 <= free.maxY && frame.height > 100 && free.contains(frame)
                     && !frame.insetBy(dx: 0, dy: 1).intersects(caret)
             }
             XCTAssertTrue(free.contains(frame), "\(frame) in \(free), line \(caret)")

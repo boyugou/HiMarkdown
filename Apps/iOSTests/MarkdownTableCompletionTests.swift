@@ -66,6 +66,9 @@ final class MarkdownTableCompletionTests: XCTestCase {
         XCTAssertNotEqual(controller.source, source)
         for _ in 0..<20 { try await Task.sleep(for: .milliseconds(25)) }
         XCTAssertNotEqual(controller.textView.typingHelp, .none, "the settings for prose are in use")
+        // UIKit ends editing when the simulator's keyboard service goes away, and without the
+        // keyboard Undo leaves the cell closed.
+        if !controller.textView.isFirstResponder { XCTAssertTrue(controller.textView.becomeFirstResponder()) }
 
         let undo = try XCTUnwrap(controller.textView.undoManager)
         XCTAssertTrue(undo.canUndo)
