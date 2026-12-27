@@ -184,11 +184,7 @@ final class TableCellField: UITextView, UITextViewDelegate {
     /// Escape belongs to the input method.
     override var keyCommands: [UIKeyCommand]? {
         guard markedTextRange == nil else { return nil }
-        let cancel = UIKeyCommand(
-            input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(cancelWithEscape)
-        )
-        cancel.wantsPriorityOverSystemBehavior = true
-        return [cancel]
+        return [UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [], action: #selector(cancelWithEscape))]
     }
 
     @objc private func cancelWithEscape() { onCancel?() }

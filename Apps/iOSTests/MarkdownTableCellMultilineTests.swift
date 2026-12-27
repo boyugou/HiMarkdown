@@ -529,7 +529,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertNil(field.keyCommands, "while a word is composed, the input method needs Escape")
         field.unmarkText()
         let escape = try XCTUnwrap(field.keyCommands?.first { $0.input == UIKeyCommand.inputEscape })
-        XCTAssertTrue(escape.wantsPriorityOverSystemBehavior)
+        XCTAssertFalse(escape.wantsPriorityOverSystemBehavior, "the system can refuse a correction with it first")
         XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(escape.action), to: field, from: escape, for: nil))
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, before)
