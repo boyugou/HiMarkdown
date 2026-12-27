@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 
 /// Namespaced declarations for every persisted user preference the Settings panel exposes.
@@ -247,6 +248,9 @@ enum EditorPreferences {
     /// to the document, reference in place, or embed inline as base64).
     static let imageInsertBehaviorKey = "hiMarkdownImageInsertBehavior"
     static let defaultImageInsertBehavior = ImageInsertBehavior.copyToAssetsFolder
+
+    static let movedLinksPolicyKey = "hiMarkdownMovedLinksPolicy"
+    static let defaultMovedLinksPolicy = MovedLinksPolicy.ask
 
     /// Whether `http`/`https` image references are fetched and rendered inline.
     /// On by default so documents look complete out of the box; the matching

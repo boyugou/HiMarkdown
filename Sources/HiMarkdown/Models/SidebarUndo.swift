@@ -9,14 +9,44 @@ final class SidebarUndo {
     enum Command { case change, undo, redo }
 
     struct Change: Equatable {
-        let from: URL
-        let to: URL
-        let isRename: Bool
-        /// The documents as they were before it.
-        var texts: MovedDocumentLinks.Texts = [:]
+        struct File: Equatable {
+            let move: FileMove
+            /// The documents that have moved, as they were before it.
+            var texts: MovedDocumentLinks.Texts = [:]
+        }
 
-        var reversed: Change { Change(from: to, to: from, isRename: isRename, texts: texts) }
+        var id = UUID()
+        /// Files that were dragged together return together.
+        var files: [File]
+        let isRename: Bool
+        /// What became of the links that other documents have to them.
+        var links = Links.unknown
+
+        init(_ moves: [FileMove], isRename: Bool) {
+            files = moves.map { File(move: $0) }
+            self.isRename = isRename
+        }
+
+        var moves: [FileMove] { files.map(\.move) }
+        /// Whether all of them are where the change has put them.
+        fileprivate var isInPlace: Bool { !files.contains { $0.move.to.isMissingFile } }
+
+        var reversed: Change {
+            var change = self
+            change.files = files.map { File(move: FileMove(from: $0.move.to, to: $0.move.from), texts: $0.texts) }
+            return change
+        }
+
         var name: String { isRename ? L("Rename") : L("Move") }
+    }
+
+    /// The way back does the same as the change, and asks nobody again.
+    enum Links: Equatable {
+        /// There were none, or nobody has decided about them yet.
+        case unknown
+        case left
+        /// With the documents as they were before, if nothing else has changed them.
+        case updated(MovedDocumentLinks.Texts)
     }
 
     private var done: [Change] = []
@@ -25,10 +55,19 @@ final class SidebarUndo {
     private var pending: Change?
     private var isChanging = false
 
-    var canUndo: Bool { pending == nil && done.last?.to.isMissingFile == false }
-    var canRedo: Bool { pending == nil && undone.last?.from.isMissingFile == false }
+    var canUndo: Bool { pending == nil && done.last?.isInPlace == true }
+    var canRedo: Bool { pending == nil && undone.last?.reversed.isInPlace == true }
     var undoTitle: String { UndoManager().undoMenuTitle(forUndoActionName: done.last?.name ?? "") }
     var redoTitle: String { UndoManager().redoMenuTitle(forUndoActionName: undone.last?.name ?? "") }
+
+    /// The change that a command takes back or makes again.
+    func next(_ command: Command) -> UUID? {
+        switch command {
+        case .change: nil
+        case .undo: done.last?.id
+        case .redo: undone.last?.id
+        }
+    }
 
     /// The change that a command makes. Then `make` or `giveUp` has to follow.
     func take(_ command: Command) -> Change? {
@@ -43,12 +82,13 @@ final class SidebarUndo {
 
     /// Makes a change of this sidebar and remembers it.
     func make(
-        _ change: Change, for command: Command, _ work: () throws -> MovedDocumentLinks.Texts
+        _ change: Change, for command: Command, _ work: () throws -> [MovedDocumentLinks.Texts]
     ) rethrows {
         isChanging = true
         defer { isChanging = false }
-        var made = change
-        made.texts = try work()
+        let texts = try work()
+        var made = command == .change ? change : pending ?? change
+        for index in made.files.indices { made.files[index].texts = texts[index] }
         if command != .change { pending = nil }
         switch command {
         case .change:
@@ -62,18 +102,38 @@ final class SidebarUndo {
     /// An undo or redo was not possible. The earlier changes started from it, and
     /// what is at their places now can be something else.
     func giveUp(_ change: Change) {
-        if change == pending { forgetAll() }
+        if change.id == pending?.id { forgetAll() }
+    }
+
+    func links(of change: UUID) -> Links? {
+        ((pending.map { [$0] } ?? []) + done + undone).first { $0.id == change }?.links
+    }
+
+    func setLinks(_ links: Links, of changes: [UUID]) {
+        func set(_ change: inout Change) { if changes.contains(change.id) { change.links = links } }
+        for index in done.indices { set(&done[index]) }
+        for index in undone.indices { set(&undone[index]) }
+        if var change = pending {
+            set(&change)
+            pending = change
+        }
     }
 
     /// Another command or window has given this place to something else. The places of
     /// earlier changes around it are no longer those of the same files.
     func forgetChanges(at place: URL) {
         guard !isChanging else { return }
-        func isConcerned(_ change: Change) -> Bool {
-            [change.from, change.to].contains { $0.path(below: place) != nil || place.path(below: $0) != nil }
+        func others(_ change: Change) -> Change? {
+            var change = change
+            change.files.removeAll { file in
+                [file.move.from, file.move.to].contains {
+                    $0.path(below: place) != nil || place.path(below: $0) != nil
+                }
+            }
+            return change.files.isEmpty ? nil : change
         }
-        done.removeAll(where: isConcerned)
-        undone.removeAll(where: isConcerned)
+        done = done.compactMap(others)
+        undone = undone.compactMap(others)
     }
 
     func forgetAll() {

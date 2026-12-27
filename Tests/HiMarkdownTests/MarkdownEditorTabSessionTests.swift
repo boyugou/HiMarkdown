@@ -220,7 +220,7 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
         tabs.text[tabs.alpha] = "Reloaded Alpha"
         tabs.activate(tabs.alpha)
         XCTAssertEqual(tabs.view.string, "Reloaded Alpha")
-        XCTAssertEqual(tabs.view.selectedRange(), NSRange(location: 0, length: 0))
+        XCTAssertEqual(tabs.view.selectedRange(), NSRange(location: 2, length: 0), "what was selected is gone")
         XCTAssertFalse(try XCTUnwrap(tabs.view.undoManager).canUndo)
 
         tabs.activate(tabs.beta)

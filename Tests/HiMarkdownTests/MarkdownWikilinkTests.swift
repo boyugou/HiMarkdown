@@ -58,6 +58,10 @@ final class MarkdownWikilinkTests: XCTestCase {
         XCTAssertEqual(try readings("10/12"), ["10/12", "10 12"])
         XCTAssertEqual(try page("Meeting: Budget", in: ["work/Meeting Budget.md"]), "work/Meeting Budget.md")
         XCTAssertNil(try link("Budget#Food").readings[0].heading, "all of it is the name of a page")
+        XCTAssertEqual(
+            try readings("Issue #12#Cause"), ["Issue #12#Cause", "Issue #12#cause", "Issue#cause"],
+            "a part of the page Issue #12"
+        )
     }
 
     func testTheLinkAtACharacter() {

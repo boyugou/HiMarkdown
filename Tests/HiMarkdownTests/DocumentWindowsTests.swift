@@ -161,7 +161,7 @@ final class DocumentWindowsTests: XCTestCase {
         [inside, alsoInside, outside].forEach { $0.beginWriting() }
 
         var changes = 0
-        windows.changeFiles(at: folder, { changes += 1 }, failed: { _ in XCTFail("nothing failed") })
+        windows.changeFiles(at: [folder], { changes += 1 }, failed: { _ in XCTFail("nothing failed") })
         XCTAssertTrue(windows.fileWork.holds(inside.documents[0].sessionID))
         XCTAssertTrue(windows.fileWork.holds(alsoInside.documents[0].sessionID))
         XCTAssertFalse(windows.fileWork.holds(alsoInside.documents[1].sessionID), "it is in no folder")
@@ -185,9 +185,9 @@ final class DocumentWindowsTests: XCTestCase {
         window.beginWriting()
 
         var order: [String] = []
-        windows.changeFiles(at: notes, { order.append("first") }, failed: { _ in })
-        windows.changeFiles(at: notes.appendingPathComponent("a.md"), { order.append("second") }, failed: { _ in })
-        windows.changeFiles(at: other, { order.append("other") }, failed: { _ in })
+        windows.changeFiles(at: [notes], { order.append("first") }, failed: { _ in })
+        windows.changeFiles(at: [notes.appendingPathComponent("a.md")], { order.append("second") }, failed: { _ in })
+        windows.changeFiles(at: [other], { order.append("other") }, failed: { _ in })
         XCTAssertEqual(order, ["other"])
         window.finishWriting()
         windows.fileWork.performReadyWork()
@@ -200,7 +200,7 @@ final class DocumentWindowsTests: XCTestCase {
         let window = FakeWindow([.example(at: file)])
         windows.register(window.document)
         var reported = false
-        windows.relocate(file, { _ in throw CocoaError(.fileWriteNoPermission) }, failed: { _ in
+        windows.relocate([file], { _ in throw CocoaError(.fileWriteNoPermission) }, failed: { _ in
             reported = true
             XCTAssertFalse(windows.fileWork.holds(window.documents[0].sessionID))
         })
@@ -313,7 +313,8 @@ private final class FakeWindow {
             follow: { _ in FileFollower(
                 moves: { _ in [] },
                 follow: { [unowned self] place, _ in followed.append(place) }
-            ) }
+            ) },
+            relink: { _ in FileFollower(moves: { _ in [] }, follow: { _, _ in }) }
         )
     }
 

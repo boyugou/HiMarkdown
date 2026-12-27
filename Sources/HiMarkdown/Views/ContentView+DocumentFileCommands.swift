@@ -44,9 +44,11 @@ extension ContentView {
         let folder = destination.deletingLastPathComponent()
         if destination.lastPathComponent == url.lastPathComponent,
            folder.isSameDocument(as: url.deletingLastPathComponent()) { return }
-        documentWindows.relocate(url, { relocation in
+        documentWindows.relocate([url], isElsewhere: movedBefore, { relocation in
+            let place = workspaceFolder.map { places(of: [url], in: $0) } ?? []
             try documentAccessService.mover.move(url, to: destination, granting: granted, relocation)
             refreshWorkspaceFolder()
+            updateLinks(from: place, to: [destination])
         }, failed: { error in
             guard granted.isEmpty, DocumentFileMover.needsConfirmation(error) else {
                 return presentFileOperationFailure(failure, url: url, error: error)

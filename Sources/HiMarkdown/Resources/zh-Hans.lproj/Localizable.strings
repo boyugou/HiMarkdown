@@ -715,6 +715,17 @@
 "Could not rename “%@”." = "无法重命名“%@”。";
 "Could not duplicate “%@”." = "无法复制“%@”。";
 "Some links could not be updated." = "有些链接未能更新。";
+"Update the links to “%@”?" = "要更新指向“%@”的链接吗？";
+"Update the links to the moved files?" = "要更新指向这些文件的链接吗？";
+"%1$d document in “%2$@” has links to update." = "“%2$@”中有 %1$d 个文档的链接需要更新。";
+"%1$d documents in “%2$@” have links to update." = "“%2$@”中有 %1$d 个文档的链接需要更新。";
+"Update Links" = "更新链接";
+"Don’t Update" = "不更新";
+"Don’t ask again" = "不再询问";
+"When a linked file is renamed or moved" = "链接的文件改名或移动后";
+"Ask" = "询问";
+"Update links" = "更新链接";
+"Leave links unchanged" = "不改动链接";
 "Links in these documents may lead to the wrong place now: %@" = "这些文档中的链接现在可能指向错误的位置：%@";
 "Could not move “%@” to the Trash." = "无法将“%@”移到废纸篓。";
 "Toggle Task Completion" = "切换任务完成状态";

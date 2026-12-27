@@ -24,6 +24,10 @@ final class HiddenWindowsApp {
     var newFolder: URL?
     /// The place that the person confirms in the system's save panel.
     var confirmPlace: (URL) -> URL? = { _ in nil }
+    /// The answer to the question about links to what has moved.
+    var updateLinks: (DocumentPrompts.LinksQuestion) -> DocumentPrompts.LinksAnswer = { _ in .init(updates: false) }
+    /// "3 in Notes: Budget.md" for each question.
+    private(set) var askedAboutLinks: [String] = []
     private(set) var reports: [String] = []
 
     private var hosted: [UUID: NSWindow] = [:]
@@ -91,17 +95,17 @@ final class HiddenWindowsApp {
 
     /// Renames a file or a folder as the sidebar does.
     func rename(_ url: URL, to name: String) {
-        windows.relocate(url, { relocation in
-            _ = relocation.finish(try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken))
+        windows.relocate([url], { relocation in
+            _ = relocation.finish([try WorkspaceFileMutation.rename(url, to: name, isTaken: relocation.isTaken)])
         }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
     }
 
     /// Moves a file or a folder as dragging in the sidebar does.
     func move(_ url: URL, into folder: URL) {
         let destination = folder.appendingPathComponent(url.lastPathComponent)
-        windows.relocate(url, { relocation in
+        windows.relocate([url], { relocation in
             try WorkspaceFileMutation.move(url, to: destination)
-            _ = relocation.finish(destination)
+            _ = relocation.finish([destination])
         }, failed: { [weak self] in self?.reports.append($0.localizedDescription) })
     }
 
@@ -193,6 +197,12 @@ final class HiddenWindowsApp {
         prompts.newName = { [weak self] _ in self?.newName }
         prompts.newFolder = { [weak self] _ in self?.newFolder }
         prompts.confirmedPlace = { [weak self] in self?.confirmPlace($0) }
+        prompts.updatesLinks = { [weak self] question in
+            guard let self else { return .init(updates: false) }
+            let names = question.names.joined(separator: ", ")
+            askedAboutLinks.append("\(question.documents) in \(question.folder): \(names)")
+            return updateLinks(question)
+        }
         prompts.report = { [weak self] error, message in
             self?.reports.append("\(message) \(error.localizedDescription)")
         }

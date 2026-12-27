@@ -96,7 +96,10 @@ public enum MarkdownRelativeReferenceRebaser {
            let path = relativePath(cover.value, isImage: true) {
             tokens[cover.range] = rebasePath(path, authored: cover.value[...], percentEncoded: true)
         }
-        guard !tokens.isEmpty || source.range(of: "[").location != NSNotFound else { return (markdown, selections) }
+        let imageTags = htmlImageSources(in: source)
+        guard !tokens.isEmpty || !imageTags.isEmpty || source.range(of: "[").location != NSNotFound else {
+            return (markdown, selections)
+        }
         let parser = MarkdownParser(syntaxOptions: syntaxOptions)
         let document = parser.parse(markdown)
         let opaque = parser.emphasisOpaqueSpans(markdown, blocks: document.blocks) + document.spans
@@ -170,6 +173,17 @@ public enum MarkdownRelativeReferenceRebaser {
                   let path = relativePath(destination) else { continue }
             tokens[range] = replacement(for: source.substring(with: range), path: path, isImage: false)
         }
+        if !imageTags.isEmpty {
+            // Unlike Markdown, a tag also counts in a block of HTML.
+            let blocks = document.blocks.filter { $0.kind != .htmlBlock }
+            let code = MarkdownParser.inlineExclusions(in: blocks)
+                + quotedFenceRanges(in: document.blocks, source: source, parser: parser)
+            let excluded = MarkdownRangeOverlapIndex(code + literalRanges + comments)
+            for range in imageTags where !excluded.intersects(range) {
+                guard let path = relativePath(source.substring(with: range), isImage: true) else { continue }
+                tokens[range] = rebasePath(path, authored: path[...], percentEncoded: true)
+            }
+        }
         guard !tokens.isEmpty else { return (markdown, selections) }
         let result = NSMutableString(string: markdown)
         var lastReplacementStart = source.length
@@ -188,6 +202,18 @@ public enum MarkdownRelativeReferenceRebaser {
             lastReplacementStart = range.location
         }
         return (result as String, mappedSelections)
+    }
+
+    /// The addresses of `<img src="…">`. Other attributes can contain the same words.
+    private static func htmlImageSources(in source: NSString) -> [NSRange] {
+        guard let regex = MarkdownRegexCache.regex(
+            #"<img\b(?:[^<>"']|"[^<>"]*"|'[^<>']*')*?(?<![\w-])src\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)')"#,
+            options: [.caseInsensitive]
+        ) else { return [] }
+        let parser = MarkdownParser()
+        return regex.matches(in: source as String, range: NSRange(location: 0, length: source.length))
+            .filter { !parser.isEscaped(location: $0.range.location, in: source) }
+            .map { $0.range(at: $0.range(at: 1).location == NSNotFound ? 2 : 1) }
     }
 
     private static func mapOffset(

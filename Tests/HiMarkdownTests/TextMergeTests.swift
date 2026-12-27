@@ -109,6 +109,53 @@ final class TextMergeTests: XCTestCase {
         XCTAssertEqual(TextMerge.replacement(from: "", to: "a")?.text, "a")
     }
 
+    func testReplacementsOfLinksLeaveTheRestAlone() {
+        let old = "🧭 [a](a.md) one\r\n\r\ntwo [b](bread.md) and\nthree\n"
+        let new = "🧭 [a](x/a.md) one\r\n\r\ntwo [b](x/é.md) and\nthree\n"
+        let changes = TextMerge.replacements(from: old, to: new)
+        XCTAssertEqual(changes.map(\.text), ["x/", "x/é"])
+        for word in ["one", "two", "and", "three", "🧭", "[b]"] {
+            XCTAssertEqual(
+                TextMerge.selection((old as NSString).range(of: word), after: changes),
+                (new as NSString).range(of: word), word
+            )
+        }
+        let address = (old as NSString).range(of: "bread.md")
+        XCTAssertEqual(
+            TextMerge.selection(address, after: changes), (new as NSString).range(of: "x/é.md")
+        )
+        let name = NSRange(location: address.location - 2, length: 4)
+        XCTAssertEqual(TextMerge.selection(name, after: changes).length, 0)
+    }
+
+    func testReplacementsMakeTheNewText() {
+        var random = SystemRandomNumberGenerator()
+        let parts = ["a", "b", "e\u{301}", "é", "👨‍👩‍👧", "🇩🇪", "\n", "\r\n", "\n\n", " ", "text"]
+        for _ in 0..<2000 {
+            func text() -> String {
+                (0..<Int.random(in: 0...8, using: &random)).map { _ in parts.randomElement(using: &random)! }.joined()
+            }
+            let old = text() + text(), new = Bool.random()
+                ? text() + text()
+                : old.replacingOccurrences(of: "b", with: "")
+            let changes = TextMerge.replacements(from: old, to: new)
+            let result = NSMutableString(string: old)
+            for change in changes.reversed() { result.replaceCharacters(in: change.range, with: change.text) }
+            XCTAssertTrue(
+                (result as String).utf16.elementsEqual(new.utf16),
+                "\(old.debugDescription) \(new.debugDescription)"
+            )
+            XCTAssertTrue(zip(changes, changes.dropFirst()).allSatisfy { NSMaxRange($0.range) <= $1.range.location })
+            for location in 0...old.utf16.count {
+                let place = TextMerge.selection(
+                    NSRange(location: location, length: old.utf16.count - location),
+                    after: changes
+                )
+                XCTAssertTrue(place.location >= 0 && place.length >= 0 && NSMaxRange(place) <= new.utf16.count)
+            }
+        }
+    }
+
     /// Any two edits either ask or keep every line that either side added.
     func testRandomEditsNeverDropALine() {
         var random = SystemRandomNumberGenerator()

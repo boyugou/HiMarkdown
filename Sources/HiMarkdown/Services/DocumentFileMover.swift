@@ -33,7 +33,7 @@ struct DocumentFileMover {
         }
         try fileAccess.withAccess(to: accessURLs(url) + granted) {
             try moveFile(url, destination)
-            _ = relocation.finish(destination)
+            _ = relocation.finish([destination])
             // On another disk it is a new file, which the old permission does not open.
             rememberAccess(destination)
         }

@@ -66,8 +66,8 @@ extension URL {
         return isOnVolumeIgnoringCase
     }
 
-    private var isOnVolumeIgnoringCase: Bool {
-        var folder = deletingLastPathComponent()
+    var isOnVolumeIgnoringCase: Bool {
+        var folder = self
         while true {
             let values = try? folder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
             if let distinguishes = values?.volumeSupportsCaseSensitiveNames { return !distinguishes }

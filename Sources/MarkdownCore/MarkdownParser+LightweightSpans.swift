@@ -1,7 +1,8 @@
 import Foundation
 
 extension MarkdownParser {
-    func parseWikilinks(_ source: String) -> [MarkdownSpan] {
+    /// Everything that is written like one, also in code.
+    public func parseWikilinks(_ source: String) -> [MarkdownSpan] {
         // The line before the label needs a backslash in a table.
         guard let regex = MarkdownRegexCache.regex(#"\[\[([^\[\]\n|]+?)(?:\\?\|([^\[\]\n]+))?\]\]"#) else { return [] }
         let nsSource = source as NSString

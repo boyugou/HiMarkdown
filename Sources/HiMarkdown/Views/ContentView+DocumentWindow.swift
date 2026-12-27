@@ -13,7 +13,7 @@ extension ContentView {
             receive: receiveDocument(_:position:),
             giveUp: giveUpDocument(id:),
             autoSave: autoSaveScheduler,
-            follow: follow(_:)
+            follow: follow(_:), relink: relink(_:)
         )
         let fileWork = documentWindows.fileWork
         autoSaveScheduler.isHeld = fileWork.holds
@@ -132,11 +132,8 @@ extension ContentView {
                 return files + (folders ?? [])
             },
             follow: { new, links in
-                workspace.updateFileURLs(documents, movedTo: new, links.follow)
-                for document in workspace.documents where documents[document.sessionID] != nil {
-                    requestAutoSave(for: document)
-                    persistRecoveryDraft(for: document)
-                }
+                workspace.updateFileURLs(documents, movedTo: new, follow(links, in: documents))
+                saveChanges(of: documents)
                 if let session { documentWindow.returningSession?.update(session, movedTo: new) }
                 if let (folder, path) = folder { showMovedFolder(folder, at: new.appendingPath(below: path)) }
                 followReads(new)
@@ -144,8 +141,41 @@ extension ContentView {
         )
     }
 
+    /// Follows a change of links in documents that stay where they are.
+    private func relink(_ links: MovedDocumentLinks) -> FileFollower {
+        let documents = workspace.paths(below: links.folder).filter { links.concerns($0.value) }
+        if documents[document.sessionID] != nil { finishEditingActiveTab() }
+        return FileFollower(documents: Array(documents.values), moves: { _ in [] }, follow: { _, links in
+            workspace.update(documents, follow(links, in: documents))
+            saveChanges(of: documents)
+        })
+    }
+
+    /// What to do in each of these documents. The one in front keeps its caret and its undo history.
+    private func follow(
+        _ links: MovedDocumentLinks, in documents: [UUID: String]
+    ) -> (inout MarkdownDocument, _ path: String) -> Void {
+        let before = document
+        guard let path = documents[before.sessionID] else { return links.follow }
+        var after = before
+        links.follow(&after, at: path)
+        _ = documentWindow.positions.editor?.updateLinks(from: before.text, to: after.text, in: before.sessionID)
+        return { document, path in
+            if document.sessionID == before.sessionID { document.text = before.text }
+            links.follow(&document, at: path)
+        }
+    }
+
+    private func saveChanges(of documents: [UUID: String]) {
+        for document in workspace.documents where documents[document.sessionID] != nil {
+            requestAutoSave(for: document)
+            persistRecoveryDraft(for: document)
+        }
+    }
+
     private func showMovedFolder(_ folder: WorkspaceFolder, at url: URL) {
         let moved = workspaceFolderService.folder(folder, movedTo: url)
+        documentWindow.movedLinks.finish()
         workspaceFolder = moved
         workspaceImageAccessRevision &+= 1
         startWatchingWorkspaceFolder(moved.url)

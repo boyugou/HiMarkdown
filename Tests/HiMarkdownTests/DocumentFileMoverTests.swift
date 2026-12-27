@@ -39,8 +39,8 @@ final class DocumentFileMoverTests: XCTestCase {
         try mover.move(url, to: destination, granting: granted, FileRelocation(
             isTaken: { taken.contains($0) },
             finish: { [unowned self] in
-                steps.append("now \($0.lastPathComponent)")
-                return [:]
+                steps.append(contentsOf: $0.map { "now \($0.lastPathComponent)" })
+                return []
             }
         ))
     }

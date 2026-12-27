@@ -277,13 +277,16 @@ final class MarkdownTextViewContainerSourceEditTests: XCTestCase {
     }
 
     @MainActor
-    func testExternalTextUpdateClampsSelectionToNewDocumentLength() {
+    func testExternalTextUpdateKeepsTheSelectionWhereItIsInTheText() {
         let container = MarkdownTextViewContainer()
         container.updateText("A much longer document")
         container.textView.setSelectedRange(NSRange(location: 9, length: 12))
 
-        container.updateText("Short")
+        container.updateText("Still a much longer document")
+        XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 15, length: 12))
 
+        // Nothing of the old text is left, and the new one ends before the old place.
+        container.updateText("12345")
         XCTAssertEqual(container.textView.selectedRange(), NSRange(location: 5, length: 0))
     }
 }

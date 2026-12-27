@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 
 extension EditorPreferences {
@@ -40,6 +41,11 @@ extension EditorPreferences {
     static func imageInsertBehavior(in defaults: UserDefaults = .standard) -> ImageInsertBehavior {
         defaults.string(forKey: imageInsertBehaviorKey)
             .flatMap(ImageInsertBehavior.init(rawValue:)) ?? defaultImageInsertBehavior
+    }
+
+    static func movedLinksPolicy(in defaults: UserDefaults = .standard) -> MovedLinksPolicy {
+        defaults.string(forKey: movedLinksPolicyKey)
+            .flatMap(MovedLinksPolicy.init(rawValue:)) ?? defaultMovedLinksPolicy
     }
 
     /// Whether gesture zoom is enabled: a trackpad pinch magnifies the canvas and

@@ -107,14 +107,14 @@ final class WorkspaceFileMutationTests: XCTestCase {
 
         for (url, name) in [(other, "plan"), (newFolder, "Old")] {
             XCTAssertThrowsError(try WorkspaceFileMutation.rename(url, to: name) {
-                workspace.hasOpenDocument(at: $0, besides: url)
+                workspace.hasOpenDocument(at: $0, besides: [url])
             })
             XCTAssertTrue(FileManager.default.fileExists(atPath: url.path))
         }
         // The open document itself may change the case of its name.
         workspace.addOrActivate(try MarkdownFileService().load(other))
         XCTAssertEqual(try WorkspaceFileMutation.rename(other, to: "Other") {
-            workspace.hasOpenDocument(at: $0, besides: other)
+            workspace.hasOpenDocument(at: $0, besides: [other])
         }.lastPathComponent, "Other.md")
     }
 
