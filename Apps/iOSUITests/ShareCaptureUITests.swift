@@ -14,7 +14,8 @@ final class ShareCaptureUITests: EditorUITestCase {
         app.navigationBars.buttons["Share"].tap()
         app.buttons["Markdown Document"].tap()
         let target = app.cells.matching(NSPredicate(format: "label == %@", "Hi Markdown")).firstMatch
-        if !target.waitForExistence(timeout: 3) || !target.isHittable {
+        // The sheet fills in after its frame has opened. "More" would cover the app that then appears.
+        if !target.waitForExistence(timeout: 20) || !target.isHittable {
             let more = app.cells.matching(NSPredicate(format: "label == %@", "More")).firstMatch
             if more.exists { more.tap() }
         }
