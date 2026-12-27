@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 import MarkdownRender
 
@@ -103,6 +104,14 @@ enum EditorPreferenceStore {
     static var smartPunctuation: Bool {
         get { UserDefaults.standard.bool(forKey: smartPunctuationKey) }
         set { UserDefaults.standard.set(newValue, forKey: smartPunctuationKey) }
+    }
+
+    private static let movedLinksKey = "himarkdown.movedLinks"
+
+    /// What happens to the links in other notes when a note is renamed or moved.
+    static var movedLinks: MovedLinksPolicy {
+        get { UserDefaults.standard.string(forKey: movedLinksKey).flatMap(MovedLinksPolicy.init) ?? .ask }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: movedLinksKey) }
     }
 
     private static let preferEmDashesKey = "himarkdown.preferEmDashes"

@@ -111,7 +111,7 @@ final class MyFilesStoreTests: XCTestCase {
         let inbox = try store.createFolder(named: "Inbox", in: MyFilesStore.documentsRoot)
         defer { try? FileManager.default.removeItem(at: inbox) }
         let item = MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0)
-        let moved = try XCTUnwrap(store.move([item], into: inbox, outsideFolders: [trip])[note])
+        let moved = try XCTUnwrap(store.move([item], into: inbox, outsideFolders: [trip]).places[note])
         XCTAssertEqual(try String(contentsOf: moved, encoding: .utf8), text)
     }
 
@@ -298,7 +298,7 @@ final class MyFilesStoreTests: XCTestCase {
         let bom = Data([0xFF, 0xFE])
         try (bom + XCTUnwrap(first.data(using: .utf16LittleEndian))).write(to: index)
 
-        let moved = try store.move([fileItem(index), fileItem(route)], into: destination)
+        let moved = try store.move([fileItem(index), fileItem(route)], into: destination).places
 
         let movedRoute = try XCTUnwrap(moved[route])
         XCTAssertEqual(movedRoute.lastPathComponent, "Route 3.md")
@@ -363,6 +363,30 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(try text("trip/days/One.md"), "[p](../Plan.md)")
         XCTAssertEqual(try text("First.md"), "[s](Second.md) [b](../Budget.md) [me](First.md#a)")
         XCTAssertEqual(try text("Second.md"), "[f](First.md)")
+    }
+
+    /// Nobody can change a link in a note whose text is not here, so the person hears about it.
+    func testMovingReturnsTheNotesThatAreOnlyInTheCloud() throws {
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let folder = try store.createFolder(named: "Trip", in: root)
+        let away = try store.createDocument(named: "Away", in: folder, contents: "[Shared](../Shared.md)")
+        let here = try store.createDocument(named: "Here", in: folder, contents: "[Shared](../Shared.md)")
+        _ = try store.createDocument(named: "Shared", in: root)
+        let store = MyFilesStore(isOnlyInCloud: { $0.lastPathComponent == away.lastPathComponent })
+
+        let moved = try store.move(
+            [MyFilesItem(url: folder, isDirectory: true, modifiedDate: .now, size: 0)], into: destination
+        )
+
+        let new = try XCTUnwrap(moved.places[folder])
+        XCTAssertEqual(moved.unread.map(\.path), [new.appendingPathComponent("Away.md").path])
+        XCTAssertEqual(
+            try String(contentsOf: new.appendingPathComponent("Away.md"), encoding: .utf8), "[Shared](../Shared.md)"
+        )
+        XCTAssertEqual(
+            try String(contentsOf: new.appendingPathComponent(here.lastPathComponent), encoding: .utf8),
+            "[Shared](../../Shared.md)"
+        )
     }
 
     func testBatchMoveRollsBackAlreadyMovedFilesIfALaterRenameFails() throws {

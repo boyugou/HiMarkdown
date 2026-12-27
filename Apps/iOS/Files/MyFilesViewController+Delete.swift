@@ -40,13 +40,15 @@ extension MyFilesViewController {
         ) { [weak self] in
             guard let self else { return }
             Task {
-                let error = await Task.detached(priority: .userInitiated) { () -> Error? in
-                    var failure: Error?
-                    for (item, place) in trashed {
-                        do { try MyFilesStore().relocate(place, to: item.url) } catch { failure = error }
-                    }
-                    return failure
-                }.value
+                let error = await FileMoves.shared.inTurn {
+                    await Task.detached(priority: .userInitiated) { () -> Error? in
+                        var failure: Error?
+                        for (item, place) in trashed {
+                            do { try MyFilesStore().relocate(place, to: item.url) } catch { failure = error }
+                        }
+                        return failure
+                    }.value
+                }
                 self.reload(animated: true)
                 if let error { self.presentError(error) }
             }

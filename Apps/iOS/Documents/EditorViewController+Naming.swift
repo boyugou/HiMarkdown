@@ -47,15 +47,32 @@ extension EditorViewController {
     /// no title or when the move fails; its text is not affected either way.
     func takeNameFromTitle() async {
         namingDelay?.cancel()
-        guard followsTitle, let name = Self.name(fromTitleOf: document.source) else { return }
-        let current = document.fileURL.deletingPathExtension().lastPathComponent
-        guard !Self.base(of: current, comesFrom: name) else { return }
-        _ = await move(toName: name, isUnique: false)
+        guard nameFromTitle != nil else { return }
+        _ = await rename(isUnique: false) { self.nameFromTitle }
     }
 
-    /// Renames the open file in its folder. With `isUnique` false a number is added when
-    /// the name is taken; otherwise a taken name is an error.
-    func move(toName name: String, isUnique: Bool) async -> (any Error)? {
+    /// What the title calls the file, unless that is its name already.
+    private var nameFromTitle: String? {
+        guard followsTitle, let name = Self.name(fromTitleOf: document.source) else { return nil }
+        let current = document.fileURL.deletingPathExtension().lastPathComponent
+        return Self.base(of: current, comesFrom: name) ? nil : name
+    }
+
+    /// Renames the open file in its folder once nothing else moves, and asks for the name only
+    /// then, because an earlier rename can have given it. With `isUnique` false a number is added
+    /// when the name is taken; otherwise a taken name is an error.
+    private func rename(isUnique: Bool, to name: @escaping @MainActor () -> String?) async -> (any Error)? {
+        let renaming = Task {
+            await FileMoves.shared.inTurn { () -> (any Error)? in
+                guard !self.closesWithItsName, let name = name() else { return nil }
+                return await self.moveInTurn(toName: name, isUnique: isUnique)
+            }
+        }
+        self.renaming = renaming
+        return await renaming.value
+    }
+
+    private func moveInTurn(toName name: String, isUnique: Bool) async -> (any Error)? {
         let file = document.fileURL
         let folder = file.deletingLastPathComponent()
         let target = isUnique
@@ -65,8 +82,29 @@ extension EditorViewController {
         let error = await withCheckedContinuation { done in
             document.move(to: target) { done.resume(returning: $0) }
         }
-        if error == nil { updateLocation() }
+        if error == nil {
+            updateLocation()
+            updateLinksToItself(from: file, to: target)
+            onRename?(file, target)
+        }
         return error
+    }
+
+    private func updateLinksToItself(from old: URL, to new: URL) {
+        var source = isDocumentReady ? controller.source : document.source
+        var text = MyFilesStore.text(source, ofNoteRenamedFrom: old, to: new)
+        // Another change of the text would end the input of a Chinese or Japanese word.
+        guard !text.isLiterallyEqual(to: source), controller.textView.markedTextRange == nil else { return }
+        if isDocumentReady {
+            // A table cell in which somebody writes keeps its text to itself until it closes, and
+            // drops it when the document has changed before.
+            controller.commitActiveCellEditor()
+            source = controller.source
+            text = MyFilesStore.text(source, ofNoteRenamedFrom: old, to: new)
+        }
+        document.source = text
+        document.updateChangeCount(.done)
+        takeIn(text)
     }
 
     static func isUntitled(_ file: URL) -> Bool {
@@ -112,7 +150,7 @@ extension EditorViewController: UINavigationItemRenameDelegate {
         followsTitle = false
         namingDelay?.cancel()
         Task {
-            let error = await move(toName: name, isUnique: true)
+            let error = await rename(isUnique: true) { name }
             showName()
             guard let error else { return }
             let alert = UIAlertController(

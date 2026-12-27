@@ -333,7 +333,7 @@ final class DocumentLifecycleTests: XCTestCase {
         split.openDocument(second)
         XCTAssertNil(split.currentOpenDocumentURL, "The editor waits for the final path")
 
-        let moved = try MyFilesStore().move(items, into: target)
+        let moved = try MyFilesStore().move(items, into: target).places
         finishMove?(items.map { ($0, moved[$0.url]) })
         let expected = try XCTUnwrap(moved[second])
         try await waitFor { split.currentOpenDocumentURL == expected }

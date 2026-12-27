@@ -262,3 +262,17 @@
 
 /* What VoiceOver says for a footnote */
 "footnote %d" = "脚注 %d";
+
+/* Links in other notes to a file that is renamed or moved */
+"Update the links to “%@”?" = "要更新指向“%@”的链接吗？";
+"Update the links to the moved files?" = "要更新指向这些文件的链接吗？";
+"1 document has links to update." = "有 1 个文稿的链接需要更新。";
+"%d documents have links to update." = "有 %d 个文稿的链接需要更新。";
+"Update Links" = "更新链接";
+"Always Update Links" = "始终更新链接";
+"Don’t Update" = "不更新";
+"Some links could not be updated." = "有些链接未能更新。";
+"Links in these documents may lead to the wrong place now: %@" = "这些文稿中的链接现在可能指向错误的位置：%@";
+"When a linked file is renamed or moved" = "链接的文件改名或移动后";
+"Ask" = "询问";
+"Leave Links Unchanged" = "保持链接不变";

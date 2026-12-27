@@ -6,9 +6,39 @@ import PlatformKit
 extension MyFilesStore {
     private static let moveQueue = DispatchQueue(label: "com.boyugou.himarkdown.my-files-move")
 
+    struct Moved {
+        /// The new places by the old ones.
+        var places: [URL: URL] = [:]
+        /// Notes that are only in the cloud, at their new places. Their own links may lead to the
+        /// wrong place now.
+        var unread: [URL] = []
+    }
+
+    /// Gives notes that are only in the cloud a short time to arrive before they move, because a
+    /// relative link in them needs a change.
+    static func getFromCloud(_ items: [MyFilesItem], into destination: URL, outsideFolders: [URL]) async {
+        await Task.detached(priority: .userInitiated) {
+            let store = MyFilesStore(), target = place(of: destination, outsideFolders: outsideFolders)
+            var coming = items.filter { place(of: $0.url, outsideFolders: outsideFolders) == target }
+                .flatMap { (try? store.markdownDocuments(in: $0)) ?? [] }
+                .filter { store.isOnlyInCloud($0) }
+                .filter { (try? FileManager.default.startDownloadingUbiquitousItem(at: $0)) != nil }
+            let end = ContinuousClock.now + .seconds(5)
+            while !coming.isEmpty, ContinuousClock.now < end {
+                try? await Task.sleep(for: .milliseconds(100))
+                coming.removeAll { !store.isOnlyInCloud($0) }
+            }
+        }.value
+    }
+
+    /// The added folder, or My Files, that has this file.
+    private static func place(of url: URL, outsideFolders: [URL]) -> URL? {
+        (outsideFolders + [documentsRoot]).first { url.path(inside: $0) != nil }
+    }
+
     static func moveInBackground(
         _ items: [MyFilesItem], into destination: URL, outsideFolders: [URL]
-    ) async throws -> [URL: URL] {
+    ) async throws -> Moved {
         try await withCheckedThrowingContinuation { continuation in
             moveQueue.async {
                 continuation.resume(with: Result {
@@ -18,7 +48,7 @@ extension MyFilesStore {
         }
     }
 
-    private struct Move {
+    struct Move {
         let item: MyFilesItem
         let destination: URL
     }
@@ -31,7 +61,7 @@ extension MyFilesStore {
 
     @discardableResult
     func move(_ item: MyFilesItem, into destination: URL) throws -> URL {
-        try move([item], into: destination)[item.url] ?? item.url
+        try move([item], into: destination).places[item.url] ?? item.url
     }
 
     /// Plans all names before inspecting references, then relocates the selected
@@ -42,11 +72,8 @@ extension MyFilesStore {
     @discardableResult
     func move(
         _ items: [MyFilesItem], into destination: URL, outsideFolders: [URL] = []
-    ) throws -> [URL: URL] {
-        func place(of url: URL) -> URL? {
-            (outsideFolders + [Self.documentsRoot]).first { url.path(inside: $0) != nil }
-        }
-        let target = place(of: destination)
+    ) throws -> Moved {
+        let target = Self.place(of: destination, outsideFolders: outsideFolders)
         let targetFolder = destination.resolvingSymlinksInPath().standardizedFileURL
         let caseSensitive = try destination.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
             .volumeSupportsCaseSensitiveNames ?? true
@@ -80,8 +107,28 @@ extension MyFilesStore {
             reserved.insert(nameKey(target))
             moves.append(Move(item: item, destination: target))
         }
-        guard !moves.isEmpty else { return [:] }
+        guard !moves.isEmpty else { return Moved() }
+        let followers = moves.filter { Self.place(of: $0.item.url, outsideFolders: outsideFolders) == target }
+        let unread = try relocateWithLinks(moves, rewriting: followers, caseSensitive: caseSensitive)
+        return Moved(
+            places: Dictionary(uniqueKeysWithValues: moves.map { ($0.item.url, $0.destination) }), unread: unread
+        )
+    }
 
+    /// Moves all of them or none, with the relative links in them.
+    func relocateWithLinks(_ moves: [Move]) throws {
+        guard let folder = moves.first?.destination.deletingLastPathComponent() else { return }
+        let values = try folder.resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
+        try relocateWithLinks(
+            moves, rewriting: moves, caseSensitive: values.volumeSupportsCaseSensitiveNames ?? true
+        )
+    }
+
+    /// Returns the new places of notes that it could not read.
+    @discardableResult
+    private func relocateWithLinks(
+        _ moves: [Move], rewriting followers: [Move], caseSensitive: Bool
+    ) throws -> [URL] {
         // Keep snapshots on disk so a folder full of large notes never holds
         // two in-memory copies of every document during the transaction.
         let staging = fileManager.temporaryDirectory.appendingPathComponent(
@@ -90,8 +137,8 @@ extension MyFilesStore {
         )
         try fileManager.createDirectory(at: staging, withIntermediateDirectories: false)
         defer { try? fileManager.removeItem(at: staging) }
-        let rewrites = try referenceRewrites(
-            for: moves.filter { place(of: $0.item.url) == target }, caseSensitive: caseSensitive, staging: staging
+        let (rewrites, unread) = try referenceRewrites(
+            for: followers, caseSensitive: caseSensitive, staging: staging
         )
         var moved: [Move] = []
         var rewritten: [Rewrite] = []
@@ -104,19 +151,18 @@ extension MyFilesStore {
                 // A concurrent edit during move preparation must win over our
                 // rewritten snapshot. Abort the batch and try to restore the
                 // original paths if the bytes no longer match.
-                guard try Data(contentsOf: rewrite.destination) == Data(contentsOf: rewrite.originalSnapshot) else {
+                guard try replace(
+                    rewrite.originalSnapshot, with: rewrite.rewrittenSnapshot, at: rewrite.destination
+                ) else {
                     throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: rewrite.destination])
                 }
-                try Data(contentsOf: rewrite.rewrittenSnapshot).replaceContents(ofFileAt: rewrite.destination)
                 rewritten.append(rewrite)
             }
         } catch {
             let log = Logger(subsystem: "com.boyugou.himarkdown", category: "MyFilesMove")
             for rewrite in rewritten.reversed() {
                 do {
-                    let current = try Data(contentsOf: rewrite.destination)
-                    guard current == (try Data(contentsOf: rewrite.rewrittenSnapshot)) else { continue }
-                    try Data(contentsOf: rewrite.originalSnapshot).replaceContents(ofFileAt: rewrite.destination)
+                    _ = try replace(rewrite.rewrittenSnapshot, with: rewrite.originalSnapshot, at: rewrite.destination)
                 } catch {
                     log
                         .error(
@@ -135,10 +181,12 @@ extension MyFilesStore {
             }
             throw error
         }
-        return Dictionary(uniqueKeysWithValues: moved.map { ($0.item.url, $0.destination) })
+        return unread
     }
 
-    private func referenceRewrites(for moves: [Move], caseSensitive: Bool, staging: URL) throws -> [Rewrite] {
+    private func referenceRewrites(
+        for moves: [Move], caseSensitive: Bool, staging: URL
+    ) throws -> (rewrites: [Rewrite], unread: [URL]) {
         // Direct targets are indexed once. The folder pass maps any descendant,
         // including non-Markdown attachments, without indexing the filesystem.
         func pathKey(_ path: String) -> String {
@@ -159,15 +207,20 @@ extension MyFilesStore {
             return nil
         }
 
-        var rewrites: [Rewrite] = []
+        var rewrites: [Rewrite] = [], unread: [URL] = []
         for move in moves {
             for original in try markdownDocuments(in: move.item) {
                 guard let destination = relocatedTarget(original.standardizedFileURL) else { continue }
+                // Reading it would get it from there first, however long that takes.
+                if isOnlyInCloud(original) { unread.append(destination); continue }
                 let bytes = try Data(contentsOf: original)
-                guard let decoded = MarkdownFileEncoding.decode(bytes) else { continue }
+                guard let decoded = MarkdownFileEncoding.decode(bytes),
+                      // Without this, no link leads out of the folder that moves.
+                      !move.item.isDirectory || decoded.text.contains("..")
+                      || decoded.text.range(of: "%2e", options: .caseInsensitive) != nil else { continue }
                 let source = MarkdownRelativeReferenceRebaser.rebase(
                     decoded.text, from: original, to: destination, relocatedTarget: relocatedTarget,
-                    isMissing: Self.isMissing
+                    isMissing: { Self.isMissing($0) && !FileMoves.isElsewhere($0, linkedIn: original) }
                 )
                 guard !source.utf8.elementsEqual(decoded.text.utf8) else { continue }
                 guard let body = source.data(using: decoded.encoding.encoding) else {
@@ -184,7 +237,32 @@ extension MyFilesStore {
                 ))
             }
         }
-        return rewrites
+        return (rewrites, unread)
+    }
+
+    /// Returns false if the file has other contents than `old`. Nobody else writes between the look
+    /// and the change.
+    private func replace(_ old: URL, with new: URL, at place: URL) throws -> Bool {
+        var isSame = false
+        try coordinate(writing: place, options: []) { file in
+            isSame = try Data(contentsOf: file) == Data(contentsOf: old)
+            if isSame { try Data(contentsOf: new).replaceContents(ofFileAt: file) }
+        }
+        return isSame
+    }
+
+    /// The text of a note after it has got another name in its folder, with its links to itself.
+    static func text(_ text: String, ofNoteRenamedFrom old: URL, to new: URL) -> String {
+        let values = try? new.deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeSupportsCaseSensitiveNamesKey])
+        let options: String.CompareOptions = values?.volumeSupportsCaseSensitiveNames == false ? .caseInsensitive : []
+        return MarkdownRelativeReferenceRebaser.rebase(
+            text, from: old, to: new, relocatedTarget: { target in
+                // Nothing is at the old place any more, so only its folder can be compared.
+                target.lastPathComponent.compare(old.lastPathComponent, options: options) == .orderedSame
+                    && target.deletingLastPathComponent().isSameFile(as: old.deletingLastPathComponent()) ? new : nil
+            }
+        )
     }
 
     /// iCloud Drive can keep `.map.png.icloud` in the place of a file that is not on

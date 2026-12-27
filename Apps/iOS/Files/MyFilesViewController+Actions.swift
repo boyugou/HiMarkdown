@@ -185,10 +185,12 @@ extension MyFilesViewController: UICollectionViewDelegate {
             title: NSLocalizedString("Rename", comment: ""),
             initial: item.displayName,
             placeholder: ""
-        ) { [weak self] name in
-            self?.changeFiles([item], by: { try MyFilesStore().rename($0, to: name) }, destination: { $0 }) { results in
-                if case .failure(let error)? = results.first?.result { self?.presentError(error) }
-            }
+        ) { [weak self] name in self?.rename(item, to: name) }
+    }
+
+    func rename(_ item: MyFilesItem, to name: String) {
+        changeFiles([item], by: { try MyFilesStore().rename($0, to: name) }, destination: { $0 }) { [weak self] in
+            if case .failure(let error)? = $0.first?.result { self?.presentError(error) }
         }
     }
 
@@ -226,16 +228,17 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
             Task {
                 do {
-                    let locations = try await MyFilesStore.moveInBackground(
+                    let moved = try await MyFilesStore.moveInBackground(
                         items, into: destination, outsideFolders: self.locations.folders.map(\.url)
                     )
-                    if !locations.isEmpty {
+                    if !moved.places.isEmpty {
                         self.endSelecting()
                         Haptics.success()
                     }
                     self.reload(animated: true)
                     finish()
-                    complete(items.compactMap { item in locations[item.url].map { (item, $0) } })
+                    complete(items.compactMap { item in moved.places[item.url].map { (item, $0) } })
+                    self.workspace?.movedNotes.report(moved.unread)
                 } catch {
                     self.reload(animated: true)
                     self.presentError(error)
@@ -245,7 +248,11 @@ extension MyFilesViewController: UICollectionViewDelegate {
             }
         }
         if let split = workspace {
-            split.changeFiles(items, onCloseFailure: finish, perform: change)
+            split.changeFiles(items, onCloseFailure: finish, after: {
+                await MyFilesStore.getFromCloud(
+                    items, into: destination, outsideFolders: self.locations.folders.map(\.url)
+                )
+            }, perform: change)
         } else {
             change { _ in }
         }
