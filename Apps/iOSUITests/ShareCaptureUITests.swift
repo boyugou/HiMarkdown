@@ -21,7 +21,8 @@ final class ShareCaptureUITests: EditorUITestCase {
         XCTAssertTrue(target.waitForExistence(timeout: 6), app.debugDescription)
         target.tap()
         let field = app.textFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 6), app.debugDescription)
+        // The first launch of the extension takes eight seconds on a slow machine.
+        XCTAssertTrue(field.waitForExistence(timeout: 30), app.debugDescription)
         capture("share-extension-document", app: app)
         field.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 4))
