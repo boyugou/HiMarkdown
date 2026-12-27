@@ -521,8 +521,8 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertEqual(controller.source, before)
     }
 
-    /// Behind a typed word, the system takes Escape for its suggestions unless a command comes first.
-    func testEscapeCancelsBeforeTheSystemUsesItForItsSuggestions() throws {
+    /// ⌘. arrives as this command.
+    func testTheEscapeCommandCancelsUnlessAWordIsComposed() throws {
         let (controller, field) = try editor()
         let before = controller.source
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))

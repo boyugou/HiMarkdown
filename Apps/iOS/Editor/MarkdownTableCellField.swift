@@ -180,9 +180,8 @@ final class TableCellField: UITextView, UITextViewDelegate {
         if !revealAdjacentDelimiter(forward: false) { super.deleteBackward() }
     }
 
-    /// The system keeps Escape for its word suggestions and does not report the press. Only a
-    /// command that comes before them gets it. While a word is composed, Escape belongs to the
-    /// input method.
+    /// The system passes ⌘. on as Escape, and only to a key command. While a word is composed,
+    /// Escape belongs to the input method.
     override var keyCommands: [UIKeyCommand]? {
         guard markedTextRange == nil else { return nil }
         let cancel = UIKeyCommand(

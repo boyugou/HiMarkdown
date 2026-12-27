@@ -282,8 +282,8 @@ final class TableCellEditingUITests: EditorUITestCase {
         let reopened = app.textViews["table-cell.editor"]
         XCTAssertTrue(reopened.waitForExistence(timeout: 5))
         reopened.typeText(" discarded")
-        // Right behind a typed word, the system would like to have Escape for its suggestions.
-        if isPhone { app.buttons["table-cell.cancel"].tap() } else { reopened.typeKey(.escape, modifierFlags: []) }
+        // XCTest sends no Escape to an app. The system passes this on as one.
+        if isPhone { app.buttons["table-cell.cancel"].tap() } else { reopened.typeKey(".", modifierFlags: .command) }
         XCTAssertTrue(waitForValue(spoken.replacingOccurrences(of: "Alpha", with: "AlphaX"), in: textView))
         XCTAssertFalse(reopened.exists)
 
