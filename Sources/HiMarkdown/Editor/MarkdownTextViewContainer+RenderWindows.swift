@@ -58,7 +58,9 @@ extension MarkdownTextViewContainer {
             let pending = pendingReparseRange.clamped(to: fullRange)
             guard pending.length < fullRange.length else { return nil }
             pieces.append(MarkdownRenderRange.paragraphsAffectedByHardBreakEdit(pending, in: source))
-            pieces.append(MarkdownRenderRange.linesStyled(withEditOf: pending, in: source))
+            pieces.append(MarkdownRenderRange.linesStyled(
+                withEditOf: pending, in: source, orderedBlocks: expansionBlocks ?? []
+            ))
             pieces += dependents.map { source.paragraphRange(for: $0.clamped(to: fullRange)) }
             // Quote rows are separate parser blocks. An edit in a lower cell must also refresh
             // the grid on the first row, and one that ends the table every row it had.

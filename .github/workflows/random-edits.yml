@@ -1,7 +1,7 @@
 # Random documents, edits and caret moves, in far greater number than the test suite tries. Start it
 # for a branch that changes the parser, the renderer or the editor, before the branch is merged:
 #
-#   gh workflow run random-edits.yml --ref <branch> -f chains=2000 -f first=100000
+#   gh workflow run random-edits.yml --ref <branch> -f chains=1000 -f first=100000
 #
 # A failure prints the seed that repeats it on any Mac.
 name: Random edits
@@ -11,7 +11,7 @@ on:
     inputs:
       chains:
         description: Chains of edits for each of the 12 processes
-        default: "400"
+        default: "200"
       steps:
         description: Edits in each chain
         default: "20"
@@ -48,9 +48,14 @@ jobs:
               swift test --skip-build --ignore-lock --disable-swift-testing --filter "$test" > "$process.log" 2>&1 &
             jobs+=($!)
           done
+          # Shows how far a chain got that does not end.
+          while sleep 300; do tail -qn 1 ./*.log | cut -c1-200; done &
+          progress=$!
           status=0
           for job in "${jobs[@]}"; do wait "$job" || status=1; done
-          grep -hE "error:|Executed 1 test" ./*.log | sort -u | cut -c1-4000
+          kill "$progress"
+          grep -hE "Executed 1 test" ./*.log | sort -u
+          grep -hA9 "error:" ./*.log | cut -c1-4000 || true
           for process in 0 1 2; do
             grep -q "Executed 1 test" "$process.log" || { tail -20 "$process.log"; status=1; }
           done

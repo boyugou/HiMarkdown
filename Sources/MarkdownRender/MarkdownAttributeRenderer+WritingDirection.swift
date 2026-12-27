@@ -11,6 +11,7 @@ extension MarkdownAttributeRenderer {
     func applyWritingDirections(
         to attributed: NSMutableAttributedString,
         orderedBlocks blocks: [MarkdownBlock],
+        blockIndex: MarkdownSourceRangeIndex?,
         source: String,
         restrictedTo: NSRange?
     ) {
@@ -23,10 +24,10 @@ extension MarkdownAttributeRenderer {
 
         var styles = DirectedParagraphStyles()
         var lists = MarkdownListIndent.DepthResolver(source: ns)
-        var index = Self.firstBlockIndex(startingAtOrAfter: window.location, in: blocks)
-        // A block of several lines can start above the window.
-        while index > 0, NSMaxRange(blocks[index - 1].sourceRange) >= window.location { index -= 1 }
-        while index < blocks.count, blocks[index].sourceRange.location <= NSMaxRange(window) {
+        // A block of several lines can start above the window, with shorter ones inside it.
+        let indices = restrictedTo.flatMap { blockIndex?.candidateIndices(touching: $0) } ?? blocks.indices
+        var index = indices.lowerBound
+        while index < indices.upperBound {
             let group = MarkdownWritingDirection.textGroup(around: index, in: blocks, source: ns)
             let location = blocks[group.lowerBound].sourceRange.location
             let text = NSRange(
