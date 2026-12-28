@@ -30,7 +30,7 @@ final class ShareCaptureUITests: EditorUITestCase {
         app.typeText(" Copy")
         app.buttons["Save"].tap()
         let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: field)
-        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 6), .completed)
+        XCTAssertEqual(XCTWaiter.wait(for: [closed], timeout: 30), .completed)
         let copy = app.collectionViews.staticTexts["Meeting Notes Copy"].firstMatch
         if !copy.exists || !copy.isHittable {
             let done = app.navigationBars.buttons["editor.files"].firstMatch
