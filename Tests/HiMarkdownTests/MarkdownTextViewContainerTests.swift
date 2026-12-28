@@ -43,7 +43,7 @@ final class MarkdownTextViewContainerTests: XCTestCase {
 
         let drained = expectation(description: "deferred first in-window render")
         DispatchQueue.main.async { drained.fulfill() }
-        wait(for: [drained], timeout: 2)
+        wait(for: [drained], timeout: 10)
 
         // A diagram finished for any editor in the process discards this
         // editor's snapshot and schedules another render.

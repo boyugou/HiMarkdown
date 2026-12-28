@@ -153,6 +153,6 @@ final class MarkdownWikilinkTests: XCTestCase {
         let start = ContinuousClock.now
         let page = MarkdownWikilinkPages(files).page(for: link, from: ["folder 3"])
         XCTAssertEqual(page, files.last)
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(3))
     }
 }

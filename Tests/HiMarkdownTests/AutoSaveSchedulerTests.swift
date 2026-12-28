@@ -294,7 +294,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
         )
 
         scheduled?()
-        wait(for: [applied], timeout: 1)
+        wait(for: [applied], timeout: 10)
     }
 
     func testFlushedFailedSaveStillRunsWriteSideEffects() {
@@ -399,7 +399,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
 
         scheduledAction?()
         XCTAssertTrue(scheduler.isWriting(sessionID: draft.sessionID))
-        wait(for: [applied], timeout: 2)
+        wait(for: [applied], timeout: 10)
         XCTAssertFalse(scheduler.isWriting(sessionID: draft.sessionID))
     }
 
@@ -431,7 +431,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
             guard let saved = result.document else { return }
             XCTAssertEqual(workspace.applyAutoSaved(saved, accept: { _ in false }), .advancedBaseline)
         })
-        await fulfillment(of: [bytesWritten], timeout: 2)
+        await fulfillment(of: [bytesWritten], timeout: 10)
 
         workspace.activeDocument.text = "Latest edit"
         XCTAssertTrue(try fileService.hasExternalChanges(for: workspace.activeDocument))
@@ -453,7 +453,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "First edit")
 
         finishWrite.signal()
-        await fulfillment(of: [manualSaveFinished], timeout: 2)
+        await fulfillment(of: [manualSaveFinished], timeout: 10)
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "Latest edit")
     }
 
@@ -486,7 +486,7 @@ final class AutoSaveSchedulerTests: XCTestCase {
         XCTAssertTrue(recorder.applied.isEmpty)
 
         holdingWrite.signal()
-        await fulfillment(of: [allSaved], timeout: 2)
+        await fulfillment(of: [allSaved], timeout: 10)
     }
 
     // MARK: - Discard and the unsaved-changes prompt

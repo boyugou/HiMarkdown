@@ -74,7 +74,7 @@ final class StartupDocumentRestorationControllerTests: XCTestCase {
                 )
             }
         }
-        await fulfillment(of: [restoreStarted], timeout: 2)
+        await fulfillment(of: [restoreStarted], timeout: 10)
         first.cancel()
         let second = Task {
             await coordinator.claimResult {

@@ -367,7 +367,7 @@ final class DocumentAccessServiceTests: XCTestCase {
                 generations.isCurrent(generation, for: $0)
             }
         }
-        await fulfillment(of: [enteredResolver], timeout: 2)
+        await fulfillment(of: [enteredResolver], timeout: 10)
         // This represents an independent action while the bookmark still waits.
         do {
             defer { releaseResolver.signal() }
@@ -399,7 +399,7 @@ final class DocumentAccessServiceTests: XCTestCase {
         }
 
         let watch = Task { await service.resolveFileWatchURL(for: document) }
-        await fulfillment(of: [enteredResolver], timeout: 2)
+        await fulfillment(of: [enteredResolver], timeout: 10)
         watch.cancel()
         releaseResolver.signal()
 

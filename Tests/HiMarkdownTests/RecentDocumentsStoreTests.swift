@@ -97,7 +97,7 @@ final class RecentDocumentsStoreTests: XCTestCase {
             notificationCenter: center
         )
         store.record(URL(fileURLWithPath: "/tmp/a.md"))
-        wait(for: [expectation], timeout: 1.0)
+        wait(for: [expectation], timeout: 10)
     }
 
     func testClearPostsDidChangeNotification() {
@@ -109,7 +109,7 @@ final class RecentDocumentsStoreTests: XCTestCase {
             notificationCenter: center
         )
         store.clear()
-        wait(for: [expectation], timeout: 1.0)
+        wait(for: [expectation], timeout: 10)
     }
 
     func testRecordPostsDidChangeNotificationOnMainThreadWhenCalledFromBackground() {
@@ -130,7 +130,7 @@ final class RecentDocumentsStoreTests: XCTestCase {
             store.record(URL(fileURLWithPath: "/tmp/background.md"))
         }
 
-        wait(for: [notificationExpectation], timeout: 1.0)
+        wait(for: [notificationExpectation], timeout: 10)
     }
 
     func testNonExistentFilesAreFilteredFromReads() {

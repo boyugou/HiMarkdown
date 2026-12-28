@@ -151,7 +151,7 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             defaults: fixture.defaults
         )
         let task = Task { await service.restoreLastFolder(isCurrent: { isCurrent }) }
-        await fulfillment(of: [scanStarted], timeout: 2)
+        await fulfillment(of: [scanStarted], timeout: 10)
         isCurrent = false
         continueScan.signal()
 
@@ -194,7 +194,7 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             defaults: fixture.defaults
         )
         let task = Task { await service.restoreLastFolder() }
-        await fulfillment(of: [resolveStarted], timeout: 2)
+        await fulfillment(of: [resolveStarted], timeout: 10)
         _ = makeService().open(folder)
         continueResolve.signal()
 

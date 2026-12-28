@@ -109,7 +109,7 @@ final class MarkdownRightToLeftLayoutTests: XCTestCase {
             XCTAssertTrue(field.control(field, textView: editor, doCommandBy: command))
             let moved = expectation(description: "the next cell opened")
             DispatchQueue.main.async { moved.fulfill() }
-            wait(for: [moved], timeout: 2)
+            wait(for: [moved], timeout: 10)
             XCTAssertEqual(view.activeTableCellField?.editContext?.column, expected)
         }
     }

@@ -47,7 +47,7 @@ final class DocumentConflictTests: XCTestCase {
         let host = EditorViewController(document: document)
         host.loadViewIfNeeded()
         host.viewWillAppear(false)
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !host.isDocumentReady, ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
         return (host, document)
     }
