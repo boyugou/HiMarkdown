@@ -12,8 +12,14 @@ extension ContentView {
 
     var workspaceSplitView: some View {
         withWorkspaceSidebar {
-            if documentSessionState.shouldShowWelcome(for: document) {
-                WelcomeView()
+            if showsWelcome {
+                WelcomeView(
+                    newDocument: { addDocument() },
+                    openDocument: openDocument,
+                    openFolder: openWorkspaceFolder,
+                    openRecentDocument: { requestDocumentOpen([$0]) },
+                    openRecentFolder: { openWorkspaceFolder(at: $0) }
+                )
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
@@ -22,8 +28,12 @@ extension ContentView {
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
                     saveConflictCopy: saveDocumentAs,
                     revertConflict: revertDocument,
+                    outline: outlineVisibility,
+                    outlineWidthChanged: { sideColumns.measured(.outline, width: $0) },
+                    documentPositions: documentWindow.positions,
                     linkedHeading: linkedHeading,
                     onOpenLocalDocumentLink: followLocalDocumentLink,
+                    folderLinks: folderLinkActions,
                     workspaceImageAccess: WorkspaceImageAccess(
                         folderURL: workspaceFolder?.url, revision: workspaceImageAccessRevision
                     ),

@@ -251,6 +251,8 @@ public enum MarkdownOrderedListRenumber {
         }
 
         for block in MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks) {
+            // Code behind the marker of an item does not end the list.
+            if block.startsWithinLine(of: text) { continue }
             switch block.kind {
             case .orderedListItem, .taskListItem(_, isOrdered: true):
                 guard let item = orderedItem(block, in: text) else {

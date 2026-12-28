@@ -62,7 +62,7 @@ final class MarkdownRevealConsistencyTests: XCTestCase {
         let color = rendered.attribute(.foregroundColor, at: para2, effectiveRange: nil) as? NSColor
         XCTAssertEqual(
             color,
-            ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.68),
+            MarkdownAttributeRenderer.fadedInFocusMode(.labelColor),
             "a selection ending at a paragraph's start touches no character of it, so it stays dimmed"
         )
     }

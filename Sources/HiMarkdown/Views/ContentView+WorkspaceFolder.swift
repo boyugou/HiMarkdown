@@ -3,34 +3,53 @@ import SwiftUI
 
 extension ContentView {
     func withWorkspaceSidebar<Detail: View>(@ViewBuilder detail: () -> Detail) -> some View {
-        NavigationSplitView(columnVisibility: $sidebarVisibility) {
-            SidebarView(
-                workspace: workspace,
-                onSelectDocument: activateDocument(id:),
-                onAddDocument: { addDocument() },
-                onCloseDocument: closeDocument(at:),
-                workspaceFolder: workspaceFolder,
-                onOpenFolder: openWorkspaceFolder,
-                onCloseFolder: closeWorkspaceFolder,
-                onOpenFile: openFileFromWorkspaceFolder,
-                onNewFile: newFileInWorkspaceFolder,
-                onNewFolder: newFolderInWorkspaceFolder,
-                onRevealInFinder: revealInFinder,
-                onCopyPath: copyPathToPasteboard,
-                onRename: renameWorkspaceFile,
-                onDuplicate: duplicateWorkspaceFile,
-                onMoveToTrash: moveWorkspaceFileToTrash,
-                onSortChanged: refreshWorkspaceFolder,
-                onOpenFolderURL: { openWorkspaceFolder(at: $0) }
-            )
+        NavigationSplitView(columnVisibility: sidebarVisibility) {
+            SidebarView(workspace: workspace, folder: workspaceFolder, undo: folderUndo, actions: sidebarActions)
+                .onGeometryChange(for: CGFloat.self, of: \.size.width) {
+                    sideColumns.measured(.sidebar, width: $0)
+                }
+                // The split view reads this only from the outermost modifier.
+                .navigationSplitViewColumnWidth(min: SideColumns.minimumSidebarWidth, ideal: 240, max: 320)
         } detail: {
             detail()
         }
-        .onChange(of: sidebarVisibility) { _, visibility in
+        .onChange(of: sideColumns.wantsSidebar) { _, isWanted in
             if let folder = workspaceFolder {
-                workspaceFolderService.rememberSidebarVisibility(visibility != .detailOnly, for: folder.bookmarkURL)
+                workspaceFolderService.rememberSidebarVisibility(isWanted, for: folder.bookmarkURL)
             }
         }
+    }
+
+    private var sidebarActions: SidebarActions {
+        SidebarActions(
+            showDocument: activateDocument(id:),
+            closeDocument: { id in
+                if let index = workspace.documents
+                    .firstIndex(where: { $0.sessionID == id }) { closeDocument(at: index) }
+            },
+            openDocumentInNewWindow: openInNewWindow(sessionID:),
+            newDocument: { addDocument() },
+            openFiles: { $0.forEach(openFileFromWorkspaceFolder) },
+            openFileInNewWindow: { openInNewWindow($0) },
+            newFile: newFileInWorkspaceFolder,
+            newFolder: newFolderInWorkspaceFolder,
+            rename: renameWorkspaceFile,
+            duplicate: duplicateWorkspaceFile,
+            move: moveWorkspaceFiles(_:into:),
+            undo: { undoInSidebar(.undo) },
+            redo: { undoInSidebar(.redo) },
+            moveToTrash: moveWorkspaceFileToTrash,
+            revealInFinder: revealInFinder,
+            copyPath: copyPathToPasteboard,
+            openFolder: openWorkspaceFolder,
+            openRecentFolder: { openWorkspaceFolder(at: $0) },
+            closeFolder: closeWorkspaceFolder,
+            sortChanged: refreshWorkspaceFolder,
+            focusEditor: {
+                guard let editor = documentWindow.positions.editor?.textView else { return }
+                editor.window?.makeFirstResponder(editor)
+            }
+        )
     }
 
     /// Prompts for a folder and shows its Markdown file tree in the sidebar.
@@ -56,6 +75,8 @@ extension ContentView {
     /// successfully here.
     func openWorkspaceFolder(at url: URL) {
         workspaceFolderRefreshGeneration.value &+= 1
+        folderUndo.forgetAll()
+        documentWindow.movedLinks.finish()
         let folder = workspaceFolderService.open(url)
         workspaceFolder = folder
         workspaceImageAccessRevision &+= 1
@@ -98,6 +119,8 @@ extension ContentView {
     /// Closes the browsed folder and stops restoring it on next launch.
     func closeWorkspaceFolder() {
         workspaceFolderRefreshGeneration.value &+= 1
+        folderUndo.forgetAll()
+        documentWindow.movedLinks.finish()
         workspaceFolderWatcher.stop()
         if let folder = workspaceFolder {
             workspaceFolderService.closeFolder(folder.bookmarkURL)
@@ -143,7 +166,7 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             let url = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileCreation.createMarkdownFile(in: directory)
+                try WorkspaceFileCreation.createMarkdownFile(in: directory, isTaken: { documentWindows.isTaken($0) })
             }
             refreshWorkspaceFolder()
             openFileFromWorkspaceFolder(url)
@@ -152,55 +175,79 @@ extension ContentView {
         }
     }
 
-    /// Renames a file or folder after prompting for a new name. Runs under the
-    /// folder's security scope, re-points any open tab to the new URL, and
-    /// refreshes the tree. Surfaces a modal error on failure (name taken, etc.).
+    /// Asks for a new name of a file or a folder.
     func renameWorkspaceFile(_ url: URL) {
-        guard let folder = workspaceFolder,
-              let newName = promptForFileName(currentName: url.lastPathComponent) else { return }
+        guard let name = prompts.newName(url.lastPathComponent) else { return }
         do {
-            let newURL = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.rename(url, to: newName)
-            }
-            workspace.updateFileURL(from: url, to: newURL)
-            refreshWorkspaceFolder()
+            let new = try WorkspaceFileMutation.renamedURL(url, to: name)
+            guard new.standardizedFileURL != url.standardizedFileURL else { return }
+            relocateWorkspaceFiles(.init([FileMove(from: url, to: new)], kind: .rename))
         } catch {
             presentFileOperationFailure(.rename, url: url, error: error)
         }
     }
 
-    /// Renames the active document's file to `newName` from the window title
-    /// bar's click-to-rename accessory. Reuses the same file-mutation and
-    /// tab-re-point machinery the sidebar rename uses, choosing the security
-    /// scope from how the document was opened:
-    ///
-    /// - **Folder-opened** (a folder is browsed in the sidebar): the folder's
-    ///   scope covers the parent-directory write, exactly as
-    ///   ``renameWorkspaceFile(_:)`` does.
-    /// - **Standalone** (`workspaceFolder == nil`): the document's own per-file
-    ///   security-scoped bookmark is held for the move, so a sandboxed rename of
-    ///   a single opened file is not silently denied.
-    ///
-    /// A no-op when the active document has no file on disk yet (nothing to
-    /// rename). Surfaces a modal error on failure (taken name, sandbox denial)
-    /// rather than failing silently, then refreshes the folder tree when one is
-    /// open.
-    func renameActiveDocument(to newName: String) {
-        guard let url = workspace.activeDocument.fileURL,
-              !workspace.activeDocument.isAutosavedUntitled else { return }
-        let scope: TitlebarRenameService.Scope
-        if let folder = workspaceFolder {
-            scope = .workspaceFolder(folder.url)
-        } else {
-            scope = .standaloneFile
+    /// Moves files that were dragged onto a folder of the sidebar, all of them or none.
+    func moveWorkspaceFiles(_ urls: [URL], into directory: URL) {
+        let moves = urls.compactMap { url -> FileMove? in
+            // A file in a folder that was dragged, too, goes with that.
+            guard !urls.contains(where: { url.path(below: $0)?.isEmpty == false }) else { return nil }
+            let destination = directory.appendingPathComponent(url.lastPathComponent)
+            return destination.isSameDocument(as: url) ? nil : FileMove(from: url, to: destination)
         }
-        do {
-            let newURL = try titlebarRenameService.rename(url, to: newName, scope: scope)
-            workspace.updateFileURL(from: url, to: newURL)
-            if workspaceFolder != nil { refreshWorkspaceFolder() }
-        } catch {
-            presentFileOperationFailure(.rename, url: url, error: error)
+        if !moves.isEmpty { relocateWorkspaceFiles(.init(moves, kind: .move)) }
+    }
+
+    private var folderUndo: SidebarUndo { documentWindow.folderUndo }
+
+    private func undoInSidebar(_ command: SidebarUndo.Command) {
+        // The way back has to know what has become of the links.
+        let work = documentWindow.movedLinks
+        if let next = folderUndo.next(command), work.isUnderWay(besides: next) {
+            return work.whenFinished { undoInSidebar(command) }
         }
+        guard let change = folderUndo.take(command) else { return }
+        switch (change.kind, command) {
+        case (.trash, .undo): putBack(change)
+        case (.trash, _): moveToTrash(change, for: command)
+        default: relocateWorkspaceFiles(change, for: command)
+        }
+    }
+
+    /// Gives files or folders another place in the open folder. A file is easily
+    /// dragged by accident, so the sidebar can undo that.
+    private func relocateWorkspaceFiles(_ change: SidebarUndo.Change, for command: SidebarUndo.Command = .change) {
+        guard let folder = workspaceFolder else { return }
+        let moves = change.moves, new = moves.map(\.to)
+        documentWindows.relocate(
+            moves.map(\.from), returning: change.files.map(\.texts), isElsewhere: movedBefore,
+            { relocation in
+                if let taken = new.first(where: relocation.isTaken) {
+                    throw WorkspaceFileMutation.MutationError.destinationExists(taken)
+                }
+                try workspaceFolderService.withFolderAccess(folder) {
+                    let places = places(of: moves.map(\.from), in: folder)
+                    try WorkspaceFileMutation.move(moves)
+                    // The move can have waited for a document to be written.
+                    guard workspaceFolder?.url == folder.url else {
+                        _ = relocation.finish(new)
+                        return
+                    }
+                    folderUndo.make(change, for: command) { made in
+                        for (index, texts) in relocation.finish(new).enumerated() { made.files[index].texts = texts }
+                    }
+                    updateLinks(from: places, to: new, change: change.id)
+                }
+                refreshWorkspaceFolder()
+            }, failed: { error in
+                folderUndo.giveUp(change)
+                let failure = error as? WorkspaceFileMutation.Failure
+                presentFileOperationFailure(
+                    change.kind == .rename ? .rename : .move, url: failure?.file ?? moves[0].from,
+                    error: failure?.error ?? error
+                )
+            }
+        )
     }
 
     /// Duplicates a file or folder (`name copy.ext`) under the folder's
@@ -209,25 +256,11 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             _ = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.duplicate(url)
+                try WorkspaceFileMutation.duplicate(url, isTaken: { documentWindows.isTaken($0) })
             }
             refreshWorkspaceFolder()
         } catch {
             presentFileOperationFailure(.duplicate, url: url, error: error)
-        }
-    }
-
-    /// Moves a file or folder to the Trash after confirmation, then refreshes
-    /// the tree. An open tab keeps its in-memory content (no data loss).
-    func moveWorkspaceFileToTrash(_ url: URL) {
-        guard let folder = workspaceFolder, confirmMoveToTrash(url) else { return }
-        do {
-            _ = try workspaceFolderService.withFolderAccess(folder) {
-                try WorkspaceFileMutation.moveToTrash(url)
-            }
-            refreshWorkspaceFolder()
-        } catch {
-            presentFileOperationFailure(.moveToTrash, url: url, error: error)
         }
     }
 
@@ -240,7 +273,9 @@ extension ContentView {
         guard let folder = workspaceFolder else { return }
         do {
             let fileURL = try workspaceFolderService.withFolderAccess(folder) { () -> URL in
-                let newFolder = try WorkspaceFileMutation.createFolder(in: directory)
+                let newFolder = try WorkspaceFileMutation.createFolder(
+                    in: directory, isTaken: { documentWindows.isTaken($0) }
+                )
                 return try WorkspaceFileCreation.createMarkdownFile(in: newFolder)
             }
             refreshWorkspaceFolder()
@@ -313,25 +348,6 @@ extension ContentView {
         NotificationCenter.default.post(name: .consumeHiMarkdownPendingReveal, object: nil)
     }
 
-    /// Opens the file a `[[wikilink]]` points to. When the target is inside the
-    /// open workspace folder it is created if missing (an empty note) under the
-    /// folder's security scope and the tree is refreshed — the note-taking
-    /// "click a link to make the page" behavior. Outside any open folder the
-    /// target is opened only if it already exists.
-    func openWikilinkTarget(_ url: URL) {
-        if let folder = workspaceFolder,
-           MarkdownWikilinkResolver.path(url.standardizedFileURL.path, isWithin: folder.url.standardizedFileURL.path) {
-            let created = workspaceFolderService.withFolderAccess(folder) { () -> Bool in
-                guard !FileManager.default.fileExists(atPath: url.path) else { return false }
-                return (try? Data().write(to: url)) != nil
-            }
-            if created { refreshWorkspaceFolder() }
-            openFileFromWorkspaceFolder(url)
-        } else if FileManager.default.fileExists(atPath: url.path) {
-            openDocument(at: url)
-        }
-    }
-
     /// Re-opens the workspace folder browsed in the previous session, if its
     /// security-scoped bookmark still resolves. Silent when none was stored.
     func restoreWorkspaceFolderIfAvailable() async {
@@ -344,39 +360,17 @@ extension ContentView {
             workspaceFolder == nil && workspaceFolderRefreshGeneration.value == generation
         }) else { return }
         workspaceFolder = restored
-        sidebarVisibility = workspaceFolderService.isLastFolderSidebarVisible ? .all : .detailOnly
+        sideColumns.wantsSidebar = workspaceFolderService.isLastFolderSidebarVisible
         startWatchingWorkspaceFolder(restored.url)
     }
 
-    /// Reveals the workspace sidebar once a second document is open. Called from
-    /// the new/open-document paths rather than a view `.onChange` so the body's
-    /// modifier chain stays small enough for the Swift type-checker. The sidebar
-    /// is not force-hidden when the count drops back to one — once shown, the
-    /// user controls dismissal.
-    func autoShowSidebarIfMultipleDocuments() {
-        if workspace.documents.count > 1, sidebarVisibility != .all {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Reveals the sidebar if it is currently collapsed, so a freshly opened
-    /// workspace folder is visible.
-    func revealSidebar() {
-        if sidebarVisibility == .detailOnly {
-            revealSidebarAnimated()
-        }
-    }
-
-    /// Sets `sidebarVisibility = .all`, animated unless the system's Reduce
-    /// Motion accessibility setting is on, in which case the change is
-    /// instant.
-    private func revealSidebarAnimated() {
-        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            sidebarVisibility = .all
-            return
-        }
-        withAnimation(.easeInOut(duration: 0.16)) {
-            sidebarVisibility = .all
-        }
+    /// Shows the folder a returning window had.
+    func restoreWorkspaceFolder(at url: URL) async {
+        let generation = workspaceFolderRefreshGeneration.value
+        guard let restored = await workspaceFolderService.restoreFolder(at: url),
+              workspaceFolder == nil, workspaceFolderRefreshGeneration.value == generation else { return }
+        workspaceFolder = restored
+        workspaceImageAccessRevision &+= 1
+        startWatchingWorkspaceFolder(restored.url)
     }
 }

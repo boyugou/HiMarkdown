@@ -65,17 +65,37 @@ extension ContentView {
         }
         guard !Task.isCancelled else { return }
 
+        if let restoredWindowID {
+            documentWindow.id = restoredWindowID
+        } else {
+            restoredWindowID = documentWindow.id
+        }
+        let request = documentWindows.takeRequest(for: documentWindow)
+        let session = documentWindows.claimSession(for: documentWindow)
+
         let external = PendingExternalOpenURLs.shared
         let externalOpenURLs = hostingWindow.isExternalOpenTarget ? external.drain() : []
         let servicesTexts = PendingServicesText.shared.drain()
-        if !externalOpenURLs.isEmpty || !servicesTexts.isEmpty {
-            requestDocumentOpen(externalOpenURLs)
-            for text in servicesTexts { createDocument(fromServicesText: text) }
-            await restoreStartupDocumentIfAvailable(includeRecentDocument: false)
-        } else {
-            async let folderRestore: Void = restoreWorkspaceFolderIfAvailable()
-            await restoreStartupDocumentIfAvailable(includeRecentDocument: !external.hasPendingFiles)
-            await folderRestore
+        if let request { start(with: request) }
+        if let session { reopenDocuments(of: session) }
+        requestDocumentOpen(externalOpenURLs)
+        for text in servicesTexts { createDocument(fromServicesText: text) }
+
+        let isFresh = request == nil && session == nil && externalOpenURLs.isEmpty && servicesTexts.isEmpty
+        async let folderRestore: Void = restoreFolder(of: session, orLastFolder: isFresh)
+        // Unsaved text of the last run comes back in any case.
+        await restoreStartupDocumentIfAvailable(includeRecentDocument: isFresh && !external.hasPendingFiles)
+        await documentOpenRequests.waitUntilIdle()
+        await folderRestore
+        documentWindow.returningSession = nil
+        documentWindows.saveSession(of: documentWindow)
+    }
+
+    private func restoreFolder(of session: WindowSession?, orLastFolder isWanted: Bool) async {
+        if let path = session?.folderPath {
+            await restoreWorkspaceFolder(at: URL(fileURLWithPath: path, isDirectory: true))
+        } else if isWanted {
+            await restoreWorkspaceFolderIfAvailable()
         }
     }
 
@@ -83,17 +103,21 @@ extension ContentView {
         let firstDocumentID = workspace.activeDocumentID
         let recoveryStore = crashRecoveryStore
         let restoreRecent = includeRecentDocument && !documentOpenRequests.hasRequestedDocuments
-        guard let result = await StartupDocumentRestoreCoordinator.shared.claimResult({
+        guard let result = await startupRestoration.claimResult({
             StartupDocumentRestorationController(
                 recoveryDraftStore: recoveryStore, includeRecentDocument: restoreRecent
             )
         }, waitingFor: documentOpenRequests) else { return }
 
         let canOpenRecent = restoreRecent && !documentOpenRequests.hasRequestedDocuments
-        let canActivate = (canOpenRecent || result.source == .recovery)
-            && firstDocumentID == workspace.activeDocumentID
+        let isUntouched = firstDocumentID == workspace.activeDocumentID
             && workspace.isLoneEmptyDefault
             && !documentSessionState.hasEnteredEditor
+        // Recovered text is newer than the file of a tab that returned, so it
+        // is what the person has to see first.
+        let hasOnlyReturned = documentWindow.reopenedDocument == workspace.activeDocumentID
+        let canActivate = result.source == .recovery ? isUntouched || hasOnlyReturned : canOpenRecent && isUntouched
+        if canActivate, hasOnlyReturned { finishEditingActiveTab() }
         if workspace.applyStartupRestoration(result, canActivateRestoredDocument: canActivate) {
             if canActivate { externalChangeWarningState.update(for: workspace.activeDocument) }
             documentSessionState.markEnteredEditor()

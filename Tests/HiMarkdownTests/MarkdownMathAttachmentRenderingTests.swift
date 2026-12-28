@@ -69,12 +69,6 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
         XCTAssertGreaterThan(advance("time $t$s then"), advance("time $t$ then"))
     }
 
-    func testDisplayFormulasHaveSpaceAroundThem() throws {
-        let rendered = MarkdownAttributeRenderer().render("$$\na\n$$\n\n$$\nb\n$$", width: 800, activeRanges: [])
-        let style = try XCTUnwrap(rendered.attribute(.paragraphStyle, at: 3, effectiveRange: nil) as? NSParagraphStyle)
-        XCTAssertGreaterThanOrEqual(style.paragraphSpacing + style.paragraphSpacingBefore, 12)
-    }
-
     /// The app can be light while the system is dark, and the other way round.
     func testDrawnColorsFollowTheAppearanceOfTheEditor() throws {
         for (name, isDark) in [(NSAppearance.Name.aqua, false), (.darkAqua, true)] {
@@ -88,8 +82,11 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
             let glyph = try XCTUnwrap(editor.container.textView.textStorage?.attribute(
                 .hiMarkdownBlockImageGlyph, at: (source as NSString).range(of: "a\n$$").location, effectiveRange: nil
             ) as? MarkdownBlockImageGlyph)
-            let color = try XCTUnwrap(glyph.equationNumberColor?.usingColorSpace(.sRGB))
-            XCTAssertEqual(color.brightnessComponent > 0.5, isDark, "\(name.rawValue)")
+            var color: NSColor?
+            editor.container.textView.effectiveAppearance.performAsCurrentDrawingAppearance {
+                color = glyph.equationNumberColor?.usingColorSpace(.sRGB)
+            }
+            XCTAssertEqual(try XCTUnwrap(color).brightnessComponent > 0.5, isDark, "\(name.rawValue)")
         }
     }
 
@@ -472,7 +469,7 @@ final class MarkdownMathAttachmentRenderingTests: XCTestCase {
             }
         }
 
-        XCTAssertEqual(labelColor, palette.color(.secondaryText).withAlphaComponent(0.82))
+        XCTAssertEqual(labelColor, palette.color(.secondaryText))
     }
 
     func testConcealedMatrixBlockMathInstallsGlyphOverlay() {

@@ -206,7 +206,7 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Saved"], "已存储")
         XCTAssertEqual(strings["Edited"], "已编辑")
         XCTAssertEqual(strings["words"], "词")
-        XCTAssertEqual(strings["Changed on disk"], "磁盘上已更改")
+        XCTAssertEqual(strings["This file was deleted or moved"], "此文件已被删除或移走")
         XCTAssertEqual(strings["stored at %@"], "存储于 %@")
         // Encoding recovery prompts are localized too.
         XCTAssertEqual(strings["Reopen with Encoding"], "以编码重新打开")
@@ -237,10 +237,6 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Reset Appearance settings to their defaults?"], "将“外观”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset General settings to their defaults?"], "将“通用”设置恢复为默认值？")
         XCTAssertEqual(strings["Reset Markdown settings to their defaults?"], "将“Markdown”设置恢复为默认值？")
-        XCTAssertEqual(
-            strings["Disabling an extension stops it from being parsed in newly opened documents."],
-            "禁用某个扩展后，将不再在新打开的文档中解析它。"
-        )
         XCTAssertEqual(strings[#"LaTeX math delimiters (\(…\), \[…\])"#], #"LaTeX 公式分隔符（\(…\)、\[…\]）"#)
         XCTAssertEqual(
             strings[
@@ -256,8 +252,8 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(strings["Create a new Markdown document."], "创建一个新的 Markdown 文档。")
         XCTAssertEqual(strings["New Tab"], "新建标签页")
         XCTAssertEqual(strings["Open a new untitled Markdown document tab."], "打开一个新的未命名 Markdown 文档标签页。")
-        XCTAssertEqual(strings["Close Document"], "关闭文档")
-        XCTAssertEqual(strings["Close the active Markdown document tab."], "关闭当前 Markdown 文档标签页。")
+        XCTAssertEqual(strings["Close Window"], "关闭窗口")
+        XCTAssertEqual(strings["Close the window with all its documents."], "关闭窗口及其中的所有文档。")
         XCTAssertEqual(strings["Reopen Closed File"], "重新打开已关闭文件")
         XCTAssertEqual(strings["Reopen the most recently closed Markdown file tab."], "重新打开最近关闭的 Markdown 文件标签页。")
         XCTAssertEqual(strings["Save the current Markdown file."], "保存当前 Markdown 文件。")
@@ -339,7 +335,7 @@ final class LocalizationTests: XCTestCase {
     @MainActor
     func testViewMenuToggleMetadataHasChineseEntries() throws {
         let strings = try zhStrings()
-        let keys = AppMenuToggleDefinition.viewToggles.flatMap {
+        let keys = (AppMenuToggleDefinition.viewToggles + [.smartPunctuation]).flatMap {
             [$0.title, $0.helpText, $0.accessibilityLabel]
         }
         let missing = keys.filter { strings[$0] == nil }
@@ -400,20 +396,14 @@ final class LocalizationTests: XCTestCase {
         }
     }
 
-    /// Every translated language must cover the full key set (the keys present
-    /// in the reference zh-Hans table). A missing key would silently fall back
-    /// to English for that one string in an otherwise-translated UI.
-    func testEveryTranslatedLanguageCoversTheFullKeySet() throws {
+    /// New strings are translated before a release, where `strings_check.py --every-language`
+    /// looks for missing ones. A string that nothing uses any more has to go at once.
+    func testNoLanguageKeepsAStringThatIsNoLongerUsed() throws {
         let canonical = Set(try zhStrings().keys)
         XCTAssertGreaterThan(canonical.count, 400, "reference key set looks too small")
         for localization in try translatedLocalizations() {
-            let keys = Set(try strings(for: localization).keys)
-            let missing = canonical.subtracting(keys)
-            let extra = keys.subtracting(canonical)
-            XCTAssertTrue(
-                missing.isEmpty && extra.isEmpty,
-                "\(localization) key set differs from zh-Hans — missing \(missing.count) \(missing.prefix(3)), extra \(extra.count) \(extra.prefix(3))"
-            )
+            let extra = Set(try strings(for: localization).keys).subtracting(canonical)
+            XCTAssertEqual(extra, [], "\(localization) translates strings that zh-Hans does not have")
         }
     }
 

@@ -50,6 +50,18 @@ extension AppCommandDefinition {
         ),
     ]
 
+    /// Beside the commands for one document in Edit > Find.
+    static let folderFindCommands: [AppCommandDefinition] = [
+        .notification(
+            id: "find-in-folder",
+            title: "Find in Folder…",
+            name: .showHiMarkdownFindInFolder,
+            shortcut: AppCommandShortcut(key: "f", modifiers: [.command, .shift]),
+            availability: .workspaceFolder,
+            helpDescription: "Search the contents of files in the open workspace folder."
+        ),
+    ]
+
     static let textSystemCommands: [AppCommandDefinition] = [
         .responderAction(
             id: "show-spelling-and-grammar",
@@ -63,20 +75,23 @@ extension AppCommandDefinition {
             selectorName: "checkSpelling:",
             shortcut: AppCommandShortcut(key: ";", modifiers: .command)
         ),
-        .responderAction(
+        .behaviorMode(
             id: "check-spelling-while-typing",
             title: "Check Spelling While Typing",
-            selectorName: "toggleContinuousSpellChecking:"
+            target: .textChecking(.checkSpelling),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "check-grammar-with-spelling",
             title: "Check Grammar With Spelling",
-            selectorName: "toggleGrammarChecking:"
+            target: .textChecking(.checkGrammar),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "correct-spelling-automatically",
             title: "Correct Spelling Automatically",
-            selectorName: "toggleAutomaticSpellingCorrection:"
+            target: .textChecking(.correctSpelling),
+            availability: .editableEditor
         ),
     ]
 
@@ -104,30 +119,35 @@ extension AppCommandDefinition {
             title: "Show Substitutions",
             selectorName: "orderFrontSubstitutionsPanel:"
         ),
-        .responderAction(
+        .behaviorMode(
             id: "smart-copy-paste",
             title: "Smart Copy/Paste",
-            selectorName: "toggleSmartInsertDelete:"
+            target: .textChecking(.smartCopyPaste),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "smart-quotes",
             title: "Smart Quotes",
-            selectorName: "toggleAutomaticQuoteSubstitution:"
+            target: .textChecking(.smartQuotes),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "smart-dashes",
             title: "Smart Dashes",
-            selectorName: "toggleAutomaticDashSubstitution:"
+            target: .textChecking(.smartDashes),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "smart-links",
             title: "Smart Links",
-            selectorName: "toggleAutomaticLinkDetection:"
+            target: .textChecking(.smartLinks),
+            availability: .editableEditor
         ),
-        .responderAction(
+        .behaviorMode(
             id: "text-replacement",
             title: "Text Replacement",
-            selectorName: "toggleAutomaticTextReplacement:"
+            target: .textChecking(.textReplacement),
+            availability: .editableEditor
         ),
     ]
 
@@ -146,13 +166,14 @@ extension AppCommandDefinition {
             id: "focus-mode",
             title: "Focus Mode",
             target: .focusMode,
-            shortcut: AppCommandShortcut(key: "\u{F70B}", modifiers: [])
+            // Not Control-Command-F: that is the system's Full Screen.
+            shortcut: AppCommandShortcut(key: "o", modifiers: [.command, .control])
         ),
         .behaviorMode(
             id: "typewriter-mode",
             title: "Typewriter Mode",
             target: .typewriterMode,
-            shortcut: AppCommandShortcut(key: "\u{F70C}", modifiers: [])
+            shortcut: AppCommandShortcut(key: "t", modifiers: [.command, .control])
         ),
         .behaviorMode(
             id: "active-line-highlight",
@@ -185,6 +206,7 @@ extension AppCommandDefinition {
         writingCommands +
         tableCommands +
         findCommands +
+        folderFindCommands +
         textSystemCommands +
         textSubstitutionCommands +
         textTransformationCommands +

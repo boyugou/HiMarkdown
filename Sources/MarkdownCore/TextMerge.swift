@@ -55,6 +55,68 @@ public enum TextMerge {
         )
     }
 
+    /// Everything that has to be replaced in `old` to get `new`, from the start to the end. Of a
+    /// line that has changed, it is only the part from the first to the last difference.
+    public static func replacements(from old: String, to new: String) -> [(range: NSRange, text: String)] {
+        let lines = lines(of: old)
+        var result: [(range: NSRange, text: String)] = []
+        var line = 0, location = 0
+        func add(_ old: ArraySlice<Line>, _ new: ArraySlice<Line>) {
+            let before = Array(String(decoding: old.joined(), as: UTF8.self).unicodeScalars)
+            let after = Array(String(decoding: new.joined(), as: UTF8.self).unicodeScalars)
+            let part = differingPart(before, after)
+            func length(_ scalars: ArraySlice<Unicode.Scalar>) -> Int {
+                scalars.reduce(0) { $0 + UTF16.width($1) }
+            }
+            if !part.old.isEmpty || !part.new.isEmpty {
+                var text = String.UnicodeScalarView()
+                text.append(contentsOf: after[part.new])
+                result.append((
+                    NSRange(
+                        location: location + length(before[..<part.old.lowerBound]), length: length(before[part.old])
+                    ),
+                    String(text)
+                ))
+            }
+            location += length(before[...])
+        }
+        for change in changes(from: lines, to: Self.lines(of: new)) {
+            for index in line..<change.range
+                .lowerBound { location += String(decoding: lines[index], as: UTF8.self).utf16.count }
+            if change.range.count == change.lines.count {
+                for (old, new) in zip(change.range, change.lines) { add(lines[old...old], [new]) }
+            } else {
+                add(lines[change.range], change.lines)
+            }
+            line = change.range.upperBound
+        }
+        return result
+    }
+
+    /// Where a selection is after these replacements, which are in the order of the text. A caret
+    /// is left of one that begins or ends in a replaced part.
+    public static func selection(
+        _ selection: NSRange,
+        after replacements: [(range: NSRange, text: String)]
+    ) -> NSRange {
+        func moved(_ offset: Int) -> Int {
+            var shift = 0
+            for (range, text) in replacements {
+                // Right before a change, a caret stays where it is.
+                guard range.location < offset else { break }
+                let length = text.utf16.count
+                if offset < NSMaxRange(range) { return range.location + shift + min(offset - range.location, length) }
+                shift += length - range.length
+            }
+            return offset + shift
+        }
+        let start = moved(selection.location), ends = [selection.location, NSMaxRange(selection)]
+        let isWhole = !replacements.contains { range, _ in
+            ends.contains { range.location < $0 && $0 < NSMaxRange(range) }
+        }
+        return NSRange(location: start, length: isWhole ? moved(NSMaxRange(selection)) - start : 0)
+    }
+
     private typealias Line = ArraySlice<UInt8>
 
     /// Lines of the changed text that stand where `range` was in the original.
@@ -76,7 +138,9 @@ public enum TextMerge {
         return lines
     }
 
-    private static func differingPart(_ old: [Line], _ new: [Line]) -> (old: Range<Int>, new: Range<Int>) {
+    private static func differingPart<Part: Equatable>(
+        _ old: [Part], _ new: [Part]
+    ) -> (old: Range<Int>, new: Range<Int>) {
         let limit = min(old.count, new.count)
         var start = 0
         while start < limit, old[start] == new[start] { start += 1 }

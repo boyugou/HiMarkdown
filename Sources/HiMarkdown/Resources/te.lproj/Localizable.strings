@@ -22,7 +22,6 @@
 "New Document" = "కొత్త పత్రం";
 "New Tab" = "కొత్త ట్యాబ్";
 "Open…" = "తెరువు…";
-"Close Document" = "పత్రాన్ని మూసివేయి";
 "Reopen Closed File" = "మూసిన ఫైల్‌ను మళ్లీ తెరువు";
 "Open Quickly…" = "త్వరగా తెరువు…";
 "Open Folder…" = "ఫోల్డర్ తెరువు…";
@@ -70,6 +69,15 @@
 "Export this document as a rich text file." = "ఈ పత్రాన్ని రిచ్ టెక్స్ట్ ఫైల్‌గా ఎగుమతి చేయి.";
 "Export this document as a Word (.docx) file." = "ఈ పత్రాన్ని Word (.docx) ఫైల్‌గా ఎగుమతి చేయి.";
 "Export this document as a PNG image." = "ఈ పత్రాన్ని PNG చిత్రంగా ఎగుమతి చేయి.";
+"Paper size:" = "కాగితం పరిమాణం:";
+"Margins:" = "అంచులు:";
+"Narrow" = "ఇరుకు";
+"Normal" = "సాధారణం";
+"Wide" = "వెడల్పు";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "పేజీలకు సంఖ్యలు ఇవ్వండి";
+"Start each Heading 1 on a new page" = "ప్రతి శీర్షిక 1ని కొత్త పేజీలో ప్రారంభించండి";
 
 /* Inline styles */
 "Bold" = "బోల్డ్";
@@ -241,7 +249,6 @@
 "Focus mode by default" = "డిఫాల్ట్‌గా ఫోకస్ మోడ్";
 "Typewriter mode by default" = "డిఫాల్ట్‌గా టైప్‌రైటర్ మోడ్";
 "Open documents in source mode" = "పత్రాలను సోర్స్ మోడ్‌లో తెరువు";
-"Restore last open document on launch" = "ప్రారంభంలో చివరిగా తెరిచిన పత్రాన్ని పునరుద్ధరించు";
 "Image folder name" = "చిత్ర ఫోల్డర్ పేరు";
 "Save untitled documents automatically" = "శీర్షిక లేని పత్రాలను స్వయంచాలకంగా సేవ్ చేయి";
 "Match theme to system appearance" = "థీమ్‌ను సిస్టమ్ రూపానికి సరిపోల్చు";
@@ -286,7 +293,6 @@
 "Unpin Folder" = "ఫోల్డర్‌ను అన్‌పిన్ చేయి";
 
 /* Welcome */
-"Native macOS Markdown writing" = "స్థానిక macOS Markdown రాత";
 "Recent" = "ఇటీవలివి";
 "Hi Markdown" = "Hi Markdown";
 
@@ -323,8 +329,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "“%@” కోసం కొత్త పేరును నమోదు చేయండి.";
-"Move “%@” to the Trash?" = "“%@”ని ట్రాష్‌కు తరలించాలా?";
-"You can restore it from the Trash." = "మీరు దానిని ట్రాష్ నుండి పునరుద్ధరించవచ్చు.";
 "Could not %@ “%@”." = "“%@”ని %@ చేయలేకపోయింది.";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” చెల్లుబాటు అయ్యే థీమ్ ఫైల్ కాదు (పేరు మరియు రంగులతో కూడిన JSON ఆశించబడింది). %@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "“ఎన్‌కోడింగ్‌తో మళ్లీ తెరువు” డిస్క్‌లోని ఫైల్‌ను మళ్లీ చదువుతుంది, కాబట్టి పత్రాన్ని మరో ఎన్‌కోడింగ్‌లో మళ్లీ తెరవడానికి ముందు దానిని ఫైల్‌గా సేవ్ చేయాలి.";
@@ -361,16 +365,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "మీరు సేవ్ చేయి ఎంచుకునే వరకు ఈ శీర్షిక లేని పత్రం స్థానిక ఆటోసేవ్ ద్వారా రక్షించబడుతోంది.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "ప్రస్తుతం డిస్క్‌లో ఉన్న వెర్షన్‌ను మళ్లీ లోడ్ చేయి.";
-"Revert to the disk version" = "డిస్క్ వెర్షన్‌కు తిరిగి వెళ్లు";
-"Changed on disk" = "డిస్క్‌లో మార్చబడింది";
-"changed on disk" = "డిస్క్‌లో మార్చబడింది";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "ఈ ఫైల్ డిస్క్‌లో మార్చబడింది. స్థానిక మార్పులను ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా డిస్క్ వెర్షన్‌ను మళ్లీ లోడ్ చేయడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
-"Deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
-"deleted on disk" = "డిస్క్‌లో తొలగించబడింది";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "ఈ ఫైల్ డిస్క్‌లో తొలగించబడింది. ఈ పత్రాన్ని కొత్త Markdown ఫైల్‌లో ఉంచుకోవడానికి “ఇలా సేవ్ చేయి” ఉపయోగించండి, లేదా స్థానిక పత్ర స్థితిని విస్మరించడానికి “సేవ్ చేసిన దానికి తిరిగి వెళ్లు” ఉపయోగించండి.";
-"Discard the local document state for the deleted file." = "తొలగించిన ఫైల్ కోసం స్థానిక పత్ర స్థితిని విస్మరించు.";
-"Discard local state for the deleted file" = "తొలగించిన ఫైల్ కోసం స్థానిక స్థితిని విస్మరించు";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "కత్తిరించు";
@@ -399,8 +393,6 @@
 "Heading 6" = "శీర్షిక 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "ఫైల్ తెరువు…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N కొత్త · ⌘O ఫైల్ తెరువు · ⌘⇧O ఫోల్డర్ తెరువు · ⌘⇧P త్వరగా తెరువు";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "థీమ్ పేరు";
@@ -449,7 +441,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "తెరిచిన ఫైల్‌లు";
-"New Markdown Document" = "కొత్త Markdown పత్రం";
 "New document" = "కొత్త పత్రం";
 "Unsaved changes" = "సేవ్ చేయని మార్పులు";
 "Close tab" = "ట్యాబ్‌ను మూసివేయి";
@@ -461,7 +452,6 @@
 "Filter headings" = "శీర్షికలను వడపోత చేయి";
 "Clear filter" = "వడపోతను తొలగించు";
 "No matching headings" = "సరిపోలే శీర్షికలు లేవు";
-"Outline" = "రూపరేఖ";
 "Heading level %d: %@" = "శీర్షిక స్థాయి %d: %@";
 "No headings yet" = "ఇంకా శీర్షికలు లేవు";
 "(untitled heading)" = "(శీర్షిక లేని శీర్షిక)";
@@ -469,7 +459,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "ఈ ఫోల్డర్‌లో Markdown ఫైల్‌లు లేవు.";
 "Folder" = "ఫోల్డర్";
-"Open folder" = "ఫోల్డర్ తెరువు";
 "New Markdown File" = "కొత్త Markdown ఫైల్";
 "New Folder" = "కొత్త ఫోల్డర్";
 "Close Folder" = "ఫోల్డర్‌ను మూసివేయి";
@@ -491,8 +480,6 @@
 "Hide outline" = "రూపరేఖను దాచు";
 "Show outline" = "రూపరేఖను చూపించు";
 "Word and character count of the current selection" = "ప్రస్తుత ఎంపిక యొక్క పద మరియు అక్షర సంఖ్య";
-"Keep your local edits by saving this document to a new file." = "ఈ పత్రాన్ని కొత్త ఫైల్‌కు సేవ్ చేయడం ద్వారా మీ స్థానిక మార్పులను ఉంచుకోండి.";
-"Save local edits as a new file" = "స్థానిక మార్పులను కొత్త ఫైల్‌గా సేవ్ చేయి";
 "%d word" = "%d పదం";
 "%d words" = "%d పదాలు";
 "%d char" = "%d అక్షరం";
@@ -503,7 +490,6 @@
 "Reset General settings to their defaults?" = "“సాధారణం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 "Reset Editor settings to their defaults?" = "“ఎడిటర్” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 "Reset Markdown settings to their defaults?" = "“Markdown” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "ఒక పొడిగింపును నిలిపివేస్తే అది కొత్తగా తెరిచిన పత్రాలలో పార్స్ చేయబడటం ఆగిపోతుంది.";
 "Reset Appearance settings to their defaults?" = "“రూపం” సెట్టింగ్‌లను వాటి డిఫాల్ట్‌లకు రీసెట్ చేయాలా?";
 
 /* Code block theme */
@@ -523,7 +509,6 @@
 "Create a new Markdown document." = "కొత్త Markdown పత్రాన్ని సృష్టించు.";
 "Open a new untitled Markdown document tab." = "కొత్త శీర్షిక లేని Markdown పత్ర ట్యాబ్‌ను తెరువు.";
 "Open an existing Markdown file." = "ఇప్పటికే ఉన్న Markdown ఫైల్‌ను తెరువు.";
-"Close the active Markdown document tab." = "సక్రియ Markdown పత్ర ట్యాబ్‌ను మూసివేయి.";
 "Reopen the most recently closed Markdown file tab." = "ఇటీవల మూసిన Markdown ఫైల్ ట్యాబ్‌ను మళ్లీ తెరువు.";
 "Browse a folder's Markdown files in the sidebar." = "సైడ్‌బార్‌లో ఫోల్డర్‌లోని Markdown ఫైల్‌లను బ్రౌజ్ చేయి.";
 "Fuzzy-find a file in the open workspace folder." = "తెరిచిన వర్క్‌స్పేస్ ఫోల్డర్‌లో ఫైల్‌ను అస్పష్ట శోధనతో కనుగొను.";
@@ -666,7 +651,6 @@
 "Clear the recent document history." = "ఇటీవలి పత్రాల చరిత్రను తొలగించు.";
 "Default Language" = "డిఫాల్ట్ భాష";
 "No Default" = "డిఫాల్ట్ లేదు";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "టూల్‌బార్, సందర్భ మెనూ లేదా Format మెనూ నుండి చొప్పించిన code block‌లకు ఉపయోగించబడుతుంది.";
 "Refresh Math Preview" = "గణిత ప్రివ్యూను రిఫ్రెష్ చేయి";
 "Refresh rendered math and diagram previews in the current document." = "ప్రస్తుత పత్రంలోని render చేసిన గణితం మరియు డయాగ్రామ్ ప్రివ్యూలను రిఫ్రెష్ చేస్తుంది.";
 
@@ -734,7 +718,6 @@
 "Language" = "భాష";
 "A file named “%@” already exists." = "“%@” అనే పేరుగల ఫైల్ ఇప్పటికే ఉంది.";
 "The name can’t be empty or contain a slash." = "పేరు ఖాళీగా ఉండకూడదు లేదా స్లాష్ కలిగి ఉండకూడదు.";
-"Click to rename" = "పేరు మార్చడానికి క్లిక్ చేయండి";
 "Privacy Policy" = "గోప్యతా విధానం";
 "Edit Link" = "లింక్‌ను సవరించండి";
 "Link address" = "లింక్ చిరునామా";
@@ -743,3 +726,67 @@
 "Open the folder containing the image to show it." = "చిత్రాన్ని చూపించడానికి అది ఉన్న ఫోల్డర్‌ను తెరవండి.";
 "Replacement canceled" = "భర్తీ రద్దయింది";
 "A match covers only part of a character. Search for the full character and try again." = "ఒక శోధన ఫలితం అక్షరంలోని కొంత భాగంతో మాత్రమే సరిపోలింది. పూర్తి అక్షరాన్ని వెతికి మళ్లీ ప్రయత్నించండి.";
+"There is no page “%@” yet." = "“%@” పేజీ ఇంకా లేదు.";
+"This file was deleted or moved" = "ఈ ఫైల్ తొలగించబడింది లేదా తరలించబడింది";
+"macOS lets Hi Markdown rename this file after you confirm its new place here." = "ఈ కొత్త స్థానాన్ని నిర్ధారించిన తర్వాతే macOS Hi Markdown ఈ ఫైల్ పేరు మార్చడానికి అనుమతిస్తుంది.";
+"Don’t Update" = "నవీకరించవద్దు";
+"Pack the binoculars" = "బైనాక్యులర్‌లు తీసుకో";
+"Could not be loaded from %@." = "%@ నుండి లోడ్ చేయలేకపోయాం.";
+"New Window" = "కొత్త విండో";
+"“%@” could not be found." = "“%@” కనుగొనబడలేదు.";
+"Open recent folder %@ in %@" = "ఇటీవలి ఫోల్డర్ %@ను తెరువు (%@లో)";
+"Update Links" = "లింక్‌లను నవీకరించు";
+"Links in these documents may lead to the wrong place now: %@" = "ఈ పత్రాల్లోని లింక్‌లు ఇప్పుడు తప్పు స్థానాన్ని చూపవచ్చు: %@";
+"%1$d documents in “%2$@” have links to update." = "“%2$@”లో %1$d పత్రాల లింక్‌లను నవీకరించాలి.";
+"Delete" = "తొలగించు";
+"The image has no address." = "చిత్రానికి చిరునామా లేదు.";
+"%1$d document in “%2$@” has links to update." = "“%2$@”లో %1$d పత్రం లింక్‌లను నవీకరించాలి.";
+"Delete “%@” permanently?" = "“%@”ను శాశ్వతంగా తొలగించాలా?";
+"Open in New Window" = "కొత్త విండోలో తెరువు";
+"Could not put “%@” back. It is still in the Trash." = "“%@”ను తిరిగి దాని స్థానానికి ఉంచలేకపోయాం. అది ఇంకా ట్రాష్‌లోనే ఉంది.";
+"Save the document to show images from its folder." = "ఫోల్డర్‌లోని చిత్రాలను చూపించాలంటే పత్రాన్ని సేవ్ చేయండి.";
+"Some links could not be updated." = "కొన్ని లింక్‌లను నవీకరించలేకపోయాం.";
+"Write down the times" = "సమయాలు రాసుకో";
+"Pages" = "పేజీలు";
+"Close it there first, or choose another name or folder." = "ముందుగా దాన్ని అక్కడ మూసివేయండి, లేదా వేరే పేరు లేదా ఫోల్డర్‌ను ఎంచుకోండి.";
+"This file is not an image." = "ఈ ఫైల్ చిత్రం కాదు.";
+"Could not delete “%@”." = "“%@”ను తొలగించలేకపోయాం.";
+"Recent Documents" = "ఇటీవలి పత్రాలు";
+"“%@” is open in another tab or window." = "“%@” మరో ట్యాబ్ లేదా విండోలో తెరిచి ఉంది.";
+"Revert to load the changed file." = "మార్చిన ఫైల్‌ను లోడ్ చేయడానికి తిరిగి వెళ్లు.";
+"Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them." = "మీ మార్పులు సేవ్ కాలేదు. వాటిని కొత్త ఫైల్‌గా సేవ్ చేయండి; తిరిగి వెళ్లు ఎంచుకుంటే మార్చిన ఫైల్ లోడ్ అవుతుంది, మరియు మీ మార్పులు పోతాయి.";
+"Don’t ask again" = "ఇకపై అడగవద్దు";
+"Move" = "తరలించు";
+"Theme sample" = "థీమ్ నమూనా";
+"Not found: %@" = "కనుగొనబడలేదు: %@";
+"Close Window" = "విండోను మూసివేయి";
+"This disk has no Trash, so you can’t undo this." = "ఈ డిస్క్‌లో ట్రాష్ లేదు, కాబట్టి దీన్ని రద్దు చేయలేరు.";
+"Open the folder of this document. Then the link makes a new page there." = "ముందుగా ఈ పత్రం ఉన్న ఫోల్డర్‌ను తెరవండి. అప్పుడు లింక్ అక్కడ కొత్త పేజీని సృష్టిస్తుంది.";
+"Its text is still in this window. Save it as a new file to keep it." = "దీని కంటెంట్ ఇంకా ఈ విండోలోనే ఉంది. దాన్ని ఉంచుకోవాలంటే కొత్త ఫైల్‌గా సేవ్ చేయండి.";
+"Reopen windows and documents on launch" = "ప్రారంభంలో విండోలు మరియు పత్రాలను మళ్లీ తెరువు";
+"Move this document to a window of its own." = "ఈ పత్రాన్ని ప్రత్యేక విండోలోకి తరలించు.";
+"Could not move “%@”." = "“%@”ను తరలించలేకపోయాం.";
+"footnote %d" = "ఫుట్‌నోట్ %d";
+"When a linked file is renamed or moved" = "లింక్ చేసిన ఫైల్ పేరు మార్చినప్పుడు లేదా తరలించినప్పుడు";
+"Close the window with all its documents." = "విండోను దాని అన్ని పత్రాలతో మూసివేయి.";
+"Open an unsaved copy of this document." = "ఈ పత్రం యొక్క సేవ్ చేయని నకలును తెరువు.";
+"Update the links to the moved files?" = "తరలించిన ఫైళ్లకు ఉన్న లింక్‌లను నవీకరించాలా?";
+"The harbor is quietest before the first ferry." = "మొదటి ఫెర్రీ రాకముందు రేవు అత్యంత నిశ్శబ్దంగా ఉంటుంది.";
+"Close" = "మూసివేయి";
+"Give the file of this document another name." = "ఈ పత్రం ఫైల్‌కు మరో పేరు ఇవ్వండి.";
+"Open another window." = "మరో విండోను తెరువు.";
+"Sidebar" = "సైడ్‌బార్";
+"Update links" = "లింక్‌లను నవీకరించు";
+"Ask" = "అడుగు";
+"When an option is off, its syntax shows as plain text in every document. Your files stay as they are." = "ఒక ఎంపికను ఆఫ్ చేస్తే, ప్రతి పత్రంలో దాని సింటాక్స్ సాధారణ టెక్స్ట్‌గా కనిపిస్తుంది. మీ ఫైళ్లు మారవు.";
+"Move To…" = "దీనికి తరలించు…";
+"Remote images are turned off in Settings." = "సెట్టింగ్‌లలో రిమోట్ చిత్రాలు ఆఫ్ చేయబడ్డాయి.";
+"This file was changed outside Hi Markdown" = "ఈ ఫైల్ Hi Markdown వెలుపల మార్చబడింది";
+"Update the links to “%@”?" = "“%@”కు ఉన్న లింక్‌లను నవీకరించాలా?";
+"The tide **turned** at nine. The [map](https://example.com) shows ==three boats== and `two buoys`." = "తొమ్మిది గంటలకు ఆటుపోటు **మారింది**. [మ్యాప్](https://example.com)లో ==మూడు పడవలు== మరియు `రెండు బోయ్‌లు` కనిపిస్తున్నాయి.";
+"Close the document, or the window when it has none." = "పత్రాన్ని మూసివేయి; పత్రం లేకపోతే విండోను మూసివేయి.";
+"Choose the folder for this file." = "ఈ ఫైల్ కోసం ఫోల్డర్‌ను ఎంచుకోండి.";
+"Move the file of this document to another folder." = "ఈ పత్రం ఫైల్‌ను మరో ఫోల్డర్‌కు తరలించు.";
+"Morning walk" = "ఉదయపు నడక";
+"Leave links unchanged" = "లింక్‌లను మార్చవద్దు";
+"Used for code blocks inserted from the Format menu or the context menu." = "ఫార్మాట్ మెనూ లేదా సందర్భ మెనూ నుండి చొప్పించిన కోడ్ బ్లాక్‌ల కోసం ఉపయోగిస్తారు.";

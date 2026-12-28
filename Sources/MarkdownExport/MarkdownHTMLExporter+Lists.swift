@@ -17,16 +17,22 @@ extension MarkdownHTMLExporter {
         var orderedStart: Int?
         /// Whether a list that this item opens at the top level starts at the right edge.
         var startsAtRight = false
-        /// Already-rendered HTML for continuations that appear in source BEFORE
-        /// the item's first sublist child — paragraph continuations pre-wrapped
-        /// as `<p>…</p>`, plus indented fenced code, blockquotes, headings,
-        /// thematic breaks, math, alerts, and pipe tables. Non-empty implies
-        /// the list element is loose.
-        var bodyContinuations: [String] = []
+        struct Continuation {
+            var html: String
+            /// Inline HTML, which gets a `<p>` in a loose list.
+            let isParagraph: Bool
+        }
+
+        /// Already-rendered continuations that appear in source BEFORE the
+        /// item's first sublist child: paragraphs, code, blockquotes, headings,
+        /// thematic breaks, math, alerts, and pipe tables.
+        var bodyContinuations: [Continuation] = []
         /// Continuations that appear in source AFTER the item's sublist
         /// children, emitted just before the item's `</li>` so the sublist
         /// sits between pre and post continuations.
-        var postChildrenContinuations: [String] = []
+        var postChildrenContinuations: [Continuation] = []
+        /// Whether a blank line separates two blocks of the item. That makes the list element loose.
+        var separatesBlocks = false
         /// Whether a blank line separated this item from the preceding block in the
         /// run. A blank between two siblings of the same list element makes that
         /// element loose (CommonMark); a blank before a list's first item does not.
@@ -37,6 +43,17 @@ extension MarkdownHTMLExporter {
         /// indent, so `- a\n  - nested\n  > outer` attaches the quote to `a`,
         /// not the nested item.
         var contentIndent: Int = 0
+
+        /// Adds a source line to the paragraph that the item ends with, with a soft break.
+        mutating func continueParagraph(with inline: String) {
+            if let last = postChildrenContinuations.indices.last {
+                postChildrenContinuations[last].html += "\n" + inline
+            } else if let last = bodyContinuations.indices.last {
+                bodyContinuations[last].html += "\n" + inline
+            } else {
+                contentHTML += contentHTML.isEmpty ? inline : "\n" + inline
+            }
+        }
     }
 
     enum ListMarker: Equatable {
@@ -93,9 +110,9 @@ extension MarkdownHTMLExporter {
     ///
     /// Loose-ness follows CommonMark and is decided per list element, not per run:
     /// a list element is loose when any of its direct child items is separated from
-    /// a previous sibling by a blank line, or carries a continuation paragraph.
-    /// Loose items wrap their inline text in `<p>` (and each continuation paragraph
-    /// in its own `<p>`); a tight list emits bare `<li>` text. An outer list can be
+    /// a previous sibling by a blank line, or holds two blocks with a blank line
+    /// between them. Loose items wrap their inline text in `<p>` (and each continuation
+    /// paragraph in its own `<p>`); a tight list emits bare `<li>` text. An outer list can be
     /// loose while a nested sublist stays tight, and vice versa.
     static func renderNestedList(_ entries: [ListEntry]) -> String {
         var html = ""
@@ -107,11 +124,16 @@ extension MarkdownHTMLExporter {
         var ownerStack: [Int] = []
         func closeCurrentLI() {
             if let owner = ownerStack.popLast() {
-                html += entries[owner].postChildrenContinuations.joined()
+                html += entries[owner].postChildrenContinuations
+                    .map { rendered($0, loose: looseStack.last ?? false) }.joined()
             }
             html += "</li>"
         }
+        func rendered(_ block: ListEntry.Continuation, loose: Bool) -> String {
+            block.isParagraph && loose ? "<p>\(block.html)</p>" : block.html
+        }
 
+        // The item's text and the blocks below it, in source order. An item can start with a block.
         func itemBody(_ entry: ListEntry, loose: Bool) -> String {
             let inline: String
             if let checked = entry.marker.taskCompletion {
@@ -120,10 +142,8 @@ extension MarkdownHTMLExporter {
             } else {
                 inline = entry.contentHTML
             }
-            if !loose && entry.bodyContinuations.isEmpty { return inline }
-            // Loose items wrap inline content in `<p>`; continuations
-            // (paragraphs, fenced code, blockquotes) follow in source order.
-            return (["<p>\(inline)</p>"] + entry.bodyContinuations).joined()
+            let text = inline.isEmpty || !loose ? inline : "<p>\(inline)</p>"
+            return text + entry.bodyContinuations.map { rendered($0, loose: loose) }.joined()
         }
 
         // The opening tag, carrying `start` when an ordered list begins past 1.
@@ -137,15 +157,14 @@ extension MarkdownHTMLExporter {
 
         // Whether the list element opened at `entries[i]` is loose: scan its direct
         // children (entries at the same depth and family, before depth drops below
-        // it or the family changes) for an internal blank or a continuation.
+        // it or the family changes) for an internal blank.
         func elementIsLoose(openingAt i: Int) -> Bool {
             let depth = entries[i].depth, marker = entries[i].marker
             var j = i, seenFirst = false
             while j < entries.count, entries[j].depth >= depth {
                 if entries[j].depth == depth {
                     if !marker.sharesListElement(with: entries[j].marker) { break }
-                    if !entries[j].bodyContinuations.isEmpty { return true }
-                    if !entries[j].postChildrenContinuations.isEmpty { return true }
+                    if entries[j].separatesBlocks { return true }
                     if seenFirst, entries[j].precededByBlank { return true }
                     // A blank line between this item's own content and its first
                     // nested sublist makes the *containing* list loose: the item
@@ -195,6 +214,7 @@ extension MarkdownHTMLExporter {
             closeCurrentLI()
             html += marker.closeTag
             stack.removeLast()
+            looseStack.removeLast()
         }
         return html
     }

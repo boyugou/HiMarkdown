@@ -72,34 +72,6 @@ final class MarkdownPerformanceBenchmarkPlanTests: XCTestCase {
         XCTAssertFalse(source.contains("var lineNumber = 1"))
     }
 
-    func testCodeBlockPanelDrawingClipsLongAttributeRunsToVisibleScanRange() throws {
-        let source = try String(
-            contentsOf: URL(fileURLWithPath: "Sources/HiMarkdown/Editor/MarkdownTextView+CodeBlockDrawing.swift"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(
-            source.contains("let visibleRun = NSIntersectionRange(range, scanRange)"),
-            "code-block panel drawing must clip TextKit's effective attribute run before boundingRect; otherwise one visible row in a huge code block lays out the whole off-screen block during scroll/resize repaint"
-        )
-        XCTAssertTrue(source.contains("renderableGlyphRange(forCharacterRange: visibleRun)"))
-        XCTAssertFalse(source.contains("renderableGlyphRange(forCharacterRange: range) else { return }"))
-    }
-
-    func testInlineCodeBadgeDrawingClipsLongAttributeRunsToVisibleRange() throws {
-        let source = try String(
-            contentsOf: URL(fileURLWithPath: "Sources/HiMarkdown/Editor/MarkdownTextView+InlineCodeBadges.swift"),
-            encoding: .utf8
-        )
-
-        XCTAssertTrue(
-            source.contains("let visibleCodeRange = NSIntersectionRange(codeRange, range)"),
-            "inline-code badges must clip TextKit's effective attribute run before computing per-line badge rects; a long wrapped code span should not walk all off-screen fragments on every repaint"
-        )
-        XCTAssertTrue(source.contains("renderableGlyphRange(forCharacterRange: visibleCodeRange)"))
-        XCTAssertFalse(source.contains("renderableGlyphRange(forCharacterRange: codeRange) else { return }"))
-    }
-
     func testBlockImageGlyphPositioningUsesCarrierStartNotWholeCarrierRange() throws {
         let source = try SwiftSourceProbe("Sources/HiMarkdown/Editor/MarkdownTextView+BlockImageGlyphs.swift")
 

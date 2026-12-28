@@ -41,7 +41,6 @@ extension MarkdownHTMLExporter {
         let escapedTitle = escapeHTML(title ?? "Untitled")
         let language = MarkdownDocumentLanguage.tag(for: parsed).map { " lang=\"\($0)\"" } ?? ""
         let mathScript = documentContainsMath(parsed: parsed) ? mathJaxHead : ""
-        let mermaidScript = documentContainsMermaid(parsed: parsed) ? mermaidHead : ""
         // When styles are excluded ("HTML without styles"), emit the semantic
         // body inside a bare document so the receiving site/CMS applies its own
         // CSS. Math/diagrams still inline as self-contained SVG (they carry
@@ -61,7 +60,7 @@ extension MarkdownHTMLExporter {
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
-        <title>\(escapedTitle)</title>\(styleBlock)\(mathScript)\(mermaidScript)
+        <title>\(escapedTitle)</title>\(styleBlock)\(mathScript)
         </head>
         <body>
         \(body)

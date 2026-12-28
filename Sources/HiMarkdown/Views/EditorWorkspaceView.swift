@@ -9,8 +9,12 @@ struct EditorWorkspaceView: View {
     var externalChangeWarning: ExternalChangeWarning?
     let saveConflictCopy: () -> Void
     let revertConflict: () -> Void
+    @Binding var outline: Bool
+    var outlineWidthChanged: (CGFloat) -> Void = { _ in }
+    var documentPositions: EditorDocumentPositions?
     var linkedHeading: WorkspaceHeadingReveal?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
+    var folderLinks: FolderLinkActions?
     var workspaceImageAccess: WorkspaceImageAccess?
     var onOpenImageFolder: (URL) -> Void = { _ in }
     @State private var imageAccessNotice: (session: UUID, folder: URL)?
@@ -66,8 +70,6 @@ struct EditorWorkspaceView: View {
     @AppStorage(EditorPreferences.markdownLatexMathDelimitersKey)
     private var enableLatexMathDelimiters =
         EditorPreferences.defaultMarkdownLatexMathDelimiters
-    @AppStorage(EditorPreferences.outlineVisibleKey)
-    private var showOutline = EditorPreferences.defaultOutlineVisible
     @AppStorage(EditorPreferences.statusBarVisibleKey)
     private var showStatusBar = EditorPreferences.defaultStatusBarVisible
     @AppStorage(ThemeStore.selectedIDKey)
@@ -111,6 +113,7 @@ struct EditorWorkspaceView: View {
             if let externalChangeWarning {
                 ExternalChangeNotice(
                     fileExists: externalChangeWarning.fingerprint.exists,
+                    hasUnsavedEdits: document.isDirty,
                     saveCopy: saveConflictCopy,
                     revert: revertConflict
                 )
@@ -133,16 +136,11 @@ struct EditorWorkspaceView: View {
 
             editorSurface
         }
-        // The outline is a native trailing inspector column, mirroring the
-        // leading folder sidebar's split-view column. The system split layout
-        // reflows the editor to the reserved width — text rewraps instead of
-        // being clipped by an overlaid panel — and gives a real drag-resizable
-        // divider for free.
-        .inspector(isPresented: $showOutline) {
+        .inspector(isPresented: $outline) {
             OutlineSidebarView(
-                text: document.text,
-                baseFontSize: editorFontSize
+                text: document.text
             )
+            .onGeometryChange(for: CGFloat.self, of: \.size.width, action: outlineWidthChanged)
             .inspectorColumnWidth(
                 min: OutlineSidebarPresentation.minWidth,
                 ideal: OutlineSidebarPresentation.idealWidth,
@@ -183,11 +181,11 @@ struct EditorWorkspaceView: View {
             // available without the optional statistics bar.
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    showOutline.toggle()
+                    outline.toggle()
                 } label: {
-                    Label(showOutline ? L("Hide outline") : L("Show outline"), systemImage: "sidebar.right")
+                    Label(outline ? L("Hide outline") : L("Show outline"), systemImage: "sidebar.right")
                 }
-                .help(showOutline ? L("Hide outline") : L("Show outline"))
+                .help(outline ? L("Hide outline") : L("Show outline"))
             }
         }
 
@@ -223,13 +221,16 @@ struct EditorWorkspaceView: View {
             documentSessionID: document.sessionID,
             newDocumentFocusRequest: newDocumentFocusRequest,
             openDocumentSessionIDs: openDocumentSessionIDs,
+            documentPositions: documentPositions,
             linkedHeading: linkedHeading,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
+            folderLinks: folderLinks,
             workspaceImageAccess: workspaceImageAccess,
             onImageFolderAccessNeeded: { session, folder in
                 guard let session, session == document.sessionID else { return }
                 imageAccessNotice = folder.map { (session, $0) }
             },
+            onOpenImageFolder: onOpenImageFolder,
             lineEnding: document.lineEnding,
             renderSettings: renderSettings,
             syntaxOptions: syntaxOptions,

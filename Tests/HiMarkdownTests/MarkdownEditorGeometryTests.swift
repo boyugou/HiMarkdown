@@ -190,14 +190,13 @@ final class MarkdownEditorGeometryTests: XCTestCase {
     }
 
     private func assertReturnAfterTallTOC(settlesPaste: Bool, switchesScrollerStyle: Bool = false) async throws {
-        let editor = makeMarkdownTextViewFocusedEditor()
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 650, height: 360))
         let container = editor.container
         let view = container.textView
         if switchesScrollerStyle {
             container.scrollView.scrollerStyle = .overlay
             container.scrollView.autohidesScrollers = false
         }
-        editor.window.setContentSize(NSSize(width: 650, height: 360))
         editor.window.layoutIfNeeded()
         let headings = (1...24).map { "## Section \($0)\n\nNotes about this section." }.joined(separator: "\n\n")
         let intro = "# Field notes\n\nIntroduction."
@@ -339,10 +338,9 @@ final class MarkdownEditorGeometryTests: XCTestCase {
     }
 
     private func assertReturnLeavingATerminalTOC(newline: String) async throws {
-        let editor = makeMarkdownTextViewFocusedEditor()
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 650, height: 310))
         let container = editor.container
         let view = container.textView
-        editor.window.setContentSize(NSSize(width: 650, height: 310))
         editor.window.layoutIfNeeded()
         let headings = (1...24).map { "## Section \($0)" }.joined(separator: newline + newline)
         let source = headings + newline + newline + "[toc]"
@@ -380,9 +378,8 @@ final class MarkdownEditorGeometryTests: XCTestCase {
     func testNativeCaretAcrossLongTOCStaysTextSizedIncludingAtEOF() throws {
         let headings = (1...28).map { "## Section \($0)" }.joined(separator: "\n\n")
         for source in ["[toc]\n\n" + headings, headings + "\n\n[toc]"] {
-            let editor = makeMarkdownTextViewFocusedEditor()
+            let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 700, height: 3200))
             let view = editor.container.textView
-            editor.window.setContentSize(NSSize(width: 700, height: 3200))
             editor.window.orderFront(nil)
             defer { editor.window.orderOut(nil) }
             editor.window.layoutIfNeeded()

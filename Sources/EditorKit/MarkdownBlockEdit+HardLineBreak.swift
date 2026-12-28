@@ -15,16 +15,12 @@ public extension MarkdownBlockEditor {
         // SEPARATOR) — an invisible non-newline character written into the
         // Markdown source. When the content-return helper declines (unindented
         // line, selection spanning past the line), insert a verbatim newline.
-        if isInsideOpenFence(source: source, before: selectedRange.location) {
-            guard NSMaxRange(selectedRange) <= NSMaxRange(lineRange) else {
-                return plainNewlineEdit(source: source, selectedRange: selectedRange, lineRange: lineRange)
-            }
-
+        if let fence = openFence(in: source, around: selectedRange.location) {
             return fencedCodeContentReturnEdit(
                 source: source,
                 selectedRange: selectedRange,
                 lineRange: lineRange,
-                currentLine: currentLine
+                fence: fence
             ) ?? plainNewlineEdit(source: source, selectedRange: selectedRange, lineRange: lineRange)
         }
 

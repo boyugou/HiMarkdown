@@ -40,14 +40,22 @@ final class HostingWindowBox: ObservableObject {
     /// Whether this view's window should act on a window-broadcast command.
     /// A nil window opens the gate: that is the headless test environment
     /// (views are exercised without windows) and the brief pre-attachment
-    /// moment, neither of which can be a *background* window. A real
-    /// background window has a window that is not key and is blocked; when
-    /// no window is key at all the gate also opens, matching the editor
-    /// bridge so a command isn't dropped in the gap between a window closing
-    /// and the next becoming key.
+    /// moment, neither of which can be a *background* window.
     var isCommandTargetWindow: Bool {
         guard let window else { return true }
-        return window.isKeyWindow || NSApp.keyWindow == nil
+        return Self.isCommandTarget(window)
+    }
+
+    /// The key window acts on a command. In the gap between a window closing
+    /// and the next becoming key, the frontmost document window does, and no
+    /// other: a command must never run in two windows.
+    static func isCommandTarget(
+        _ window: NSWindow, key: NSWindow? = NSApp?.keyWindow,
+        ordered: [NSWindow] = NSApp?.orderedWindows.filter(\.isVisible) ?? []
+    ) -> Bool {
+        if let key { return window === key }
+        let front = ordered.first { documentWindows.contains($0) }
+        return front == nil || window === front
     }
 
     /// Whether `notification` was posted by an object living in this view's

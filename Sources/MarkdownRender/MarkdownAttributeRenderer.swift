@@ -19,14 +19,19 @@ public struct MarkdownAttributeRenderer {
     public let tableGridImageCache: MarkdownTableGridImageCache
     public let inlineGlyphImageCache: MarkdownInlineGlyphImageCache
     /// Synchronous cache probe for an `http`/`https` image; see `MarkdownRemoteImageLoader`.
-    public let remoteImageProvider: ((String) -> PlatformImage?)?
+    /// Nil if the person does not want such images.
+    public let remoteImageProvider: ((String) -> RemotePicture)?
     /// Hosts that have explicit folder access can hold it during a local read.
     public var localImageLoader: ((URL, MarkdownImageCache) -> MarkdownLocalImageLoadResult)?
+    /// Says in the language of the app why a picture is missing.
+    public var missingPictureText: (MissingPictureReason) -> String? = { _ in nil }
     /// Per-render image root from front matter. Nil keeps absolute filesystem paths.
     public var imageRootURL: URL?
     /// The commands the document defines for its formulas. Nil finds them with
     /// every render; see `updateMathDefinitions(for:)`.
     var mathDefinitions: MathDefinitions?
+    /// The notes of the document. Nil finds them with every render that needs them.
+    public var footnotes: MarkdownFootnotes?
 
     /// Whether edited math and diagrams reserve room for a preview beneath the source.
     public var drawsActiveMathBlockPreview = true
@@ -37,7 +42,7 @@ public struct MarkdownAttributeRenderer {
         imageCache: MarkdownImageCache = MarkdownImageCache(),
         tableGridImageCache: MarkdownTableGridImageCache = MarkdownTableGridImageCache(),
         inlineGlyphImageCache: MarkdownInlineGlyphImageCache = MarkdownInlineGlyphImageCache(),
-        remoteImageProvider: ((String) -> PlatformImage?)? = nil
+        remoteImageProvider: ((String) -> RemotePicture)? = nil
     ) {
         self.settings = settings
         self.syntaxOptions = syntaxOptions
@@ -93,7 +98,7 @@ public struct MarkdownAttributeRenderer {
         sourceOrderedSpans: [MarkdownSpan]? = nil,
         sourceOrderedBlockIndex: MarkdownSourceRangeIndex? = nil,
         sourceOrderedSpanIndex: MarkdownSourceRangeIndex? = nil,
-        mermaidImageProvider: ((String) -> PlatformImage?)? = nil,
+        diagramProvider: ((String) -> DiagramPicture?)? = nil,
         literalTableCaret: Int? = nil,
         forTextStorage: Bool = false
     ) -> NSAttributedString {
@@ -138,7 +143,7 @@ public struct MarkdownAttributeRenderer {
             restrictedTo: restrictedTo,
             sourceOrderedBlocks: orderedBlocks,
             sourceOrderedBlockIndex: blockIndex,
-            mermaidImageProvider: mermaidImageProvider
+            diagramProvider: diagramProvider
         )
         formulaRenderer.applyInlineStyles(
             to: attributed,
@@ -200,12 +205,6 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlocks: sourceOrderedBlocks,
             precomputedTablePlan: tablePlan
         )
-        styleAlertBodyFencedCode(
-            to: attributed,
-            document: document,
-            restrictedTo: restrictedTo,
-            sourceOrderedBlocks: sourceOrderedBlocks
-        )
         formulaRenderer.reapplyQuotedTableConcealment(
             to: attributed,
             document: document,
@@ -217,10 +216,15 @@ public struct MarkdownAttributeRenderer {
         if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
             applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
         }
+        layOutPage(
+            attributed, document: document, blocks: orderedBlocks, blockIndex: blockIndex, width: width,
+            activeRanges: activeRanges, restrictedTo: restrictedTo
+        )
 
         applyWritingDirections(
             to: attributed,
             orderedBlocks: orderedBlocks,
+            blockIndex: blockIndex,
             source: document.source,
             restrictedTo: restrictedTo
         )
@@ -251,7 +255,7 @@ public struct MarkdownAttributeRenderer {
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .foregroundColor: settings.palette.color(.text),
-            .paragraphStyle: bodyParagraphStyle(paragraphSpacing: bodyParagraphSpacing)
+            .paragraphStyle: bodyParagraphStyle()
         ]
     }
 
@@ -263,7 +267,7 @@ public struct MarkdownAttributeRenderer {
         }
 
         attributed.addAttributes([
-            .foregroundColor: settings.palette.color(.secondaryText).withAlphaComponent(0.72)
+            .foregroundColor: settings.palette.color(.secondaryText)
         ], range: range)
     }
 }

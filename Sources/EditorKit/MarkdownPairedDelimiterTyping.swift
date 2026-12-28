@@ -302,7 +302,9 @@ public enum MarkdownPairedDelimiterTyping {
     /// literally. A shorter run inside double-backtick code is content.
     private static func hasUnclosedLeadingCodeRun(in prefix: Substring) -> Bool {
         let lineStart = prefix.lastIndex(where: \.isNewline).map { prefix.index(after: $0) } ?? prefix.startIndex
-        let line = prefix[lineStart...].drop { $0 == " " || $0 == "\t" }
+        let source = String(prefix[lineStart...]) as NSString
+        let start = blockStart(in: source, line: NSRange(location: 0, length: source.length))
+        let line = Substring(source.substring(from: start)).drop { $0 == " " || $0 == "\t" }
         let opener = line.prefix { $0 == "`" }
         guard !opener.isEmpty, opener.count <= 2 else { return false }
 
@@ -327,10 +329,17 @@ public enum MarkdownPairedDelimiterTyping {
         }
 
         let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
-        let line = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
+        let content = lineContentRange(in: source, lineRange: lineRange)
+        let start = blockStart(in: source, line: content)
+        let line = source.substring(with: NSRange(location: start, length: NSMaxRange(content) - start))
         return line.allSatisfy { character in
             character == " " || character == "\t" || character == "`"
         }
+    }
+
+    /// Where a code fence can start in a line: at its beginning, or behind the marker of a list item.
+    private static func blockStart(in source: NSString, line: NSRange) -> Int {
+        MarkdownListMarkerGeometry(in: source, line: line)?.contentLocation ?? line.location
     }
 
     private static func isInsideFencedCodeBlock(
@@ -345,25 +354,12 @@ public enum MarkdownPairedDelimiterTyping {
         }
 
         let currentLineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
-        var location = 0
-        var openFence: MarkdownFenceMarker?
-        while location < currentLineRange.location {
-            let lineRange = source.lineRange(for: NSRange(location: location, length: 0))
-            let line = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
-            if let fence = MarkdownFenceMarkerParser.marker(in: line) {
-                if openFence == nil {
-                    openFence = fence
-                } else if fence.closes(openFence) {
-                    openFence = nil
-                }
-            }
-
-            let next = NSMaxRange(lineRange)
-            if next <= location { break }
-            location = next
+        guard let fence = MarkdownFenceScanner.openFence(in: source, before: currentLineRange.location) else {
+            return false
         }
-
-        return openFence != nil
+        let line = lineContentRange(in: source, lineRange: currentLineRange)
+        let isBlank = MarkdownListMarkerGeometry.leadingIndent(in: source, line: line).length == line.length
+        return isBlank || !fence.isOutsideItem(line, in: source)
     }
 
     private static func lineContentRange(in source: NSString, lineRange: NSRange) -> NSRange {

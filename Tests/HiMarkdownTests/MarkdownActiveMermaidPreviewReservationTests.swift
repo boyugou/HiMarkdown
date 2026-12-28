@@ -13,7 +13,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
         let source = "```mermaid\nflowchart TD\nA --> B\n```\n\nNext section.\n"
         let ns = source as NSString
         let caret = ns.range(of: "flowchart").location
-        let previewImage = NSImage(size: NSSize(width: 360, height: 280))
+        let previewImage = SampleDiagram.picture(width: 360, height: 280)
 
         let renderer = MarkdownAttributeRenderer()
         let document = renderer.parse(source)
@@ -21,7 +21,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [NSRange(location: caret, length: 0)],
-            mermaidImageProvider: { _ in previewImage }
+            diagramProvider: { _ in previewImage }
         )
 
         // The closing ``` fence line carries the reservation.
@@ -48,7 +48,7 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
         let source = "```mermaid\nflowchart TD\nA --> B\n```\n\nNext section.\n"
         let ns = source as NSString
         let caret = ns.range(of: "flowchart").location
-        let previewImage = NSImage(size: NSSize(width: 360, height: 280))
+        let previewImage = SampleDiagram.picture(width: 360, height: 280)
 
         let renderer = MarkdownAttributeRenderer()
         let document = renderer.parse(source)
@@ -63,20 +63,14 @@ final class MarkdownActiveMermaidPreviewReservationTests: XCTestCase {
             activeRanges: [NSRange(location: caret, length: 0)],
             restrictedTo: window,
             sourceOrderedBlocks: sourceOrdered,
-            mermaidImageProvider: { _ in previewImage }
+            diagramProvider: { _ in previewImage }
         )
 
         let para = try XCTUnwrap(
             rendered.attribute(.paragraphStyle, at: closingFence.location, effectiveRange: nil) as? NSParagraphStyle,
             "closing fence should have a paragraph style"
         )
-        XCTAssertEqual(
-            para.headIndent,
-            MarkdownCodeBlockMetrics.sourceHorizontalInset,
-            accuracy: 0.5,
-            "opened closing fence keeps the code-panel indent, not zero indent"
-        )
-        XCTAssertEqual(para.firstLineHeadIndent, MarkdownCodeBlockMetrics.sourceHorizontalInset, accuracy: 0.5)
+        XCTAssertEqual(para.firstLineHeadIndent, MarkdownPageMetrics(bodySize: 17).codeInset, accuracy: 0.5)
         XCTAssertGreaterThan(para.paragraphSpacing, 200, "still reserves the preview height below the opened fence")
     }
 }

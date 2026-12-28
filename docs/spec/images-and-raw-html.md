@@ -42,17 +42,34 @@ from Finder. Exports use those same folder permissions.
 **Status:** Supported
 
 An `http`/`https` image is fetched and rendered inline. The fetch is
-asynchronous and cached: the first render shows nothing for that image and it
-appears on the follow-up render once the bytes arrive, so a render pass never
-blocks on the network. Loading is on by default and gated by the **Load remote
-images** preference (General > Images); with it off, remote references stay as
-source text and no network request is made (local-file and `data:` images are
+asynchronous and cached: the first render shows a panel with the description of
+the image, and the image appears once the bytes arrive, so a render pass never
+blocks on the network. An address that gave no image is asked again after a
+minute. Loading is on by default and gated by the **Load remote images**
+preference (General > Images); with it off, no network request is made (local-file and `data:` images are
 unaffected either way). The fetch is deliberately narrow: only `http`/`https`
 URLs, an ephemeral session with no cookies or stored credentials, redirects
 refused if they leave `http`/`https`, a response-size cap and request timeout,
 and the payload must decode as a real image. The sandbox and Developer ID
 builds carry only the outbound-only `com.apple.security.network.client`
 entitlement (no server entitlement).
+
+### Images that cannot be shown
+
+**Status:** Supported
+
+An image on a line of its own that cannot be shown becomes a panel as wide as
+the text. It has the description of the image, or the name of its file, and the
+reason: the file was not found (with its path), it is not a picture, its folder
+needs access, the document is not saved and the path is relative, there is no
+address, the host did not answer with a picture, or remote images are turned
+off. While an image is on its way, the panel gives no reason and has the same
+height. An image in a sentence becomes a label with its description. VoiceOver
+reads both.
+
+The caret shows the source, as for every image in a sentence. On the Mac, a
+click on the panel puts the caret at the end of the address. Exports are not
+affected: they keep the reference.
 
 ### Badge / linked-image rendering
 
@@ -232,7 +249,7 @@ structural tag lines are concealed and collapsed to leave no blank gap, and thei
 inner content renders styled:
 
 - `<details>` / `<summary>`: the disclosure tags conceal and the summary text
-  renders as a bold disclosure title.
+  renders as a bold disclosure title. Text on the same line as a tag stays visible.
 - `<figure>` / `<figcaption>`: the figure tags conceal and the caption text
   renders as a centered, smaller, italic caption in the secondary text color.
 
@@ -245,7 +262,7 @@ asterisks. The styling is editor display only and never alters the bytes on disk
 
 All raw HTML blocks — rich or shown as source — are emitted verbatim on HTML
 export, with their attributes sanitized: event handlers (`on*`) and `style` are
-stripped, and `href`/`src` values are run through the URL-scheme sanitizer (see
+stripped (only a [page break](export.md#pdf-page-breaks) in a `style` is kept), and `href`/`src` values are run through the URL-scheme sanitizer (see
 "Escaped executable and interactive tags"). The element structure is preserved,
 so a collapsible `<details>` still renders in the browser.
 
@@ -255,6 +272,7 @@ so a collapsible `<details>` still renders in the browser.
 
 `<!-- … -->` comments, including multi-line comments, are recognized and rendered
 as de-emphasized metadata. They are omitted from exported and printed output.
+Text behind `-->` on the same line is ordinary text and is exported.
 Toggle Comment (⌘⌥/) wraps a selection in `<!-- … -->` for hiding draft passages.
 
 ### Escaped executable and interactive tags
@@ -266,7 +284,8 @@ elements are not allow-listed. They are not rendered and are shown as escaped,
 literal text in both the editor and exported output. The safety boundary has
 three parts, all enforced at the export emit site (the export HTML is rendered by
 the app's own WebKit and shared as a file): non-allow-listed tags are escaped;
-allow-listed raw-HTML tags keep only safe attributes (`on*` and `style` stripped);
+allow-listed raw-HTML tags keep only safe attributes (`on*` stripped, and `style`
+reduced to a page break or stripped);
 and every `href`/`src` — from Markdown links/images and from raw HTML — is passed
 through a URL-scheme sanitizer that blocks `javascript:`, `vbscript:`, and
 non-image `data:` URLs (matching browser normalization: entity-decoded,

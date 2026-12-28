@@ -18,14 +18,8 @@ extension MarkdownTextViewContainer {
         textView.registerForDraggedTypes([.fileURL, .png, .tiff])
         textView.allowsUndo = true
         configureStructuredSelectionUndo()
-        textView.isAutomaticQuoteSubstitutionEnabled = false
-        textView.isAutomaticDashSubstitutionEnabled = false
-        textView.isAutomaticTextReplacementEnabled = false
-        textView.isAutomaticLinkDetectionEnabled = false
         textView.isAutomaticDataDetectionEnabled = false
-        textView.isContinuousSpellCheckingEnabled = true
-        textView.isAutomaticSpellingCorrectionEnabled = false
-        textView.isGrammarCheckingEnabled = false
+        applyTextCheckingOptions()
         textView.placeholderText = L("Start writing in Markdown…")
         textView.usesFindBar = true
         textView.isIncrementalSearchingEnabled = true
@@ -200,5 +194,6 @@ extension MarkdownTextViewContainer {
         updateLayoutForViewportWidthChange()
         textView.refreshTableOfContentsHover()
         textView.tableToolbar?.updateViewport(textView.visibleRect)
+        textView.wikilinkNames.place()
     }
 }

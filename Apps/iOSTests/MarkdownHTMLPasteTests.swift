@@ -145,6 +145,34 @@ final class MarkdownHTMLPasteTests: XCTestCase {
         XCTAssertTrue(controller.source.contains("| **One**<br>Two \\<BR /> | Z |"), controller.source)
     }
 
+    func testAnAddressPastedOverWordsLinksThem() throws {
+        let address = "https://example.com/map"
+        let text: (UIPasteboard) -> Void = { $0.string = address }
+        let link: (UIPasteboard) throws -> Void = { $0.url = try XCTUnwrap(URL(string: address)) }
+        func pasted(over words: String, in source: String, _ fill: (UIPasteboard) throws -> Void) throws -> String {
+            let board = UIPasteboard.withUniqueName()
+            defer { UIPasteboard.remove(withName: board.name) }
+            try fill(board)
+            let controller = makeController(source: source, caret: 0)
+            controller.textView.selectedRange = (source as NSString).range(of: words)
+            XCTAssertTrue(controller.paste(from: board))
+            return controller.source
+        }
+        for fill in [text, link] as [(UIPasteboard) throws -> Void] {
+            XCTAssertEqual(
+                try pasted(over: "the map", in: "See the map here.", fill), "See [the map](\(address)) here."
+            )
+            XCTAssertEqual(
+                try pasted(over: "map", in: "See [the map](https://example.com/old).", fill),
+                "See [the map](\(address))."
+            )
+        }
+        XCTAssertEqual(
+            try pasted(over: "old", in: "Run `open old` now", text), "Run `open \(address)` now", "Code takes the text"
+        )
+        XCTAssertEqual(try pasted(over: "map", in: "See the map") { $0.string = "chart" }, "See the chart")
+    }
+
     func testPasteHTMLSourceFidelityHolds() {
         // The inserted Markdown must be exactly what textStorage carries (no
         // presentation characters leak into the source).

@@ -158,7 +158,7 @@ final class MarkdownNestedInlineFormatsTests: XCTestCase {
     func testOneMarkerCharacterInTheTextDoesNotEndAFormat() {
         XCTAssertEqual(shown("Some ==x = 1== and ~~5~6 days~~ here."), "Some x = 1 and 5~6 days here.")
         XCTAssertEqual(shown("Some ==[a](https://a.b/?q=1)== here."), "Some a here.")
-        XCTAssertTrue(look("Some ==word = 1== here.").contains("background"))
+        XCTAssertTrue(look("Some ==word = 1== here.").contains("highlight"))
         XCTAssertTrue(look("Some ~~word 5~6~~ here.").contains("strikethrough"))
         for literal in ["a == b == c", "a ==== b", "==a", "~~ a ~~", "== a =="] {
             XCTAssertEqual(shown("Some \(literal) here."), "Some \(literal) here.")
@@ -231,7 +231,8 @@ final class MarkdownNestedInlineFormatsTests: XCTestCase {
         }
         if (attributes[.underlineStyle] as? Int ?? 0) != 0 { look.insert("underline") }
         if (attributes[.strikethroughStyle] as? Int ?? 0) != 0 { look.insert("strikethrough") }
-        if attributes[.backgroundColor] != nil { look.insert("background") }
+        // The picture of a table draws the color itself.
+        if attributes[.hiMarkdownHighlight] ?? attributes[.backgroundColor] != nil { look.insert("highlight") }
         if attributes[.hiMarkdownInlineCode] != nil { look.insert("code") }
         if attributes[.hiMarkdownKeyBadge] != nil { look.insert("badge") }
         if (attributes[.baselineOffset] as? NSNumber)?.doubleValue ?? 0 != 0 { look.insert("offset") }

@@ -95,23 +95,14 @@ public enum MarkdownEPUBImageBundler {
         return Result(html: result, images: images)
     }
 
-    /// Replaces each `<pre class="mermaid">` diagram in the EPUB body with a
-    /// bundled PNG `<img>`, so diagrams render in a reader (which runs no Mermaid
-    /// script). `diagramImageProvider` returns the rendered PNG for a diagram's
-    /// source; a diagram with no available image is left as its source block.
-    /// Mirrors the needle the HTML body emits (`MarkdownExportMermaidPreRenderer`).
-    ///
-    /// The provider is `async` because rendering a diagram to a bitmap runs
-    /// through an offscreen WebKit view (macOS drives `MermaidDiagramRenderer`
-    /// per call and rasterizes its SVG); a provider that only reads a cache (iOS)
-    /// simply returns without suspending. `@MainActor` because that provider
-    /// drives a main-actor renderer.
+    /// Replaces each `<pre class="mermaid">` diagram in the EPUB body with a bundled PNG image, since a
+    /// reader runs no script. A diagram without a drawing keeps its source.
     @MainActor
     public static func substitutingMermaid(
         bodyHTML html: String,
         source: String,
         syntaxOptions: MarkdownSyntaxOptions,
-        diagramImageProvider provider: (String) async -> Data?
+        diagramProvider: (String) async -> DiagramPicture?
     ) async -> Result {
         let parsed = MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
         let ns = source as NSString
@@ -120,26 +111,16 @@ public enum MarkdownEPUBImageBundler {
         for block in parsed.blocks {
             guard case let .fencedCodeBlock(language) = block.kind,
                   language?.lowercased() == "mermaid" else { continue }
-            let raw = ns.substring(with: block.contentRange)
-            let stripped = stripCommonLeadingIndent(raw)
-            let data: Data
-            if let strippedData = await provider(stripped) {
-                data = strippedData
-            } else if let rawData = await provider(raw) {
-                data = rawData
-            } else {
-                continue
-            }
+            let diagram = block.fencedCodeText(in: ns)
+            guard let picture = await diagramProvider(diagram),
+                  let data = picture.pngData(pixelsPerPoint: 3) else { continue }
             let id = "diagram-\(images.count + 1)"
             let packagePath = "images/\(id).png"
             images.append(BundledImage(packagePath: packagePath, manifestID: id, mediaType: "image/png", data: data))
-            let replacement = "<img src=\"\(packagePath)\" alt=\"diagram\"/>"
-            // The exporter emits the raw body for a top-level fence and the
-            // stripped body for a list-nested one; replace whichever appears.
-            for body in Set([raw, stripped]) {
-                let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(body))</pre>"
-                result = result.replacingOccurrences(of: needle, with: replacement)
-            }
+            let width = Int(picture.size.width.rounded(.up))
+            let replacement = "<img src=\"\(packagePath)\" alt=\"diagram\" style=\"width: \(width)px; max-width: 100%;\"/>"
+            let needle = "<pre spellcheck=\"false\" class=\"mermaid\">\(escapeHTML(diagram))</pre>"
+            result = result.replacingOccurrences(of: needle, with: replacement)
         }
         return Result(html: result, images: images)
     }

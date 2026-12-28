@@ -34,11 +34,9 @@ final class QuickLookPreviewHTMLTests: XCTestCase {
         XCTAssertFalse(out.contains("\\frac"), "raw LaTeX should not leak")
     }
 
-    func testMermaidCDNLoaderStrippedAndSourceKeptAsText() {
+    func testADiagramStaysCodeWithoutAScript() {
         let out = html("```mermaid\ngraph TD; A-->B;\n```\n")
-        // Mermaid is not pre-rendered in the extension; its CDN loader must be
-        // dropped (no network), leaving the diagram source as styled text.
-        XCTAssertFalse(out.contains("mermaid@"), "mermaid CDN loader should be stripped")
+        XCTAssertFalse(out.contains("<script"), out)
         XCTAssertTrue(out.contains("class=\"mermaid\""), "diagram source kept as styled preformatted text")
     }
 

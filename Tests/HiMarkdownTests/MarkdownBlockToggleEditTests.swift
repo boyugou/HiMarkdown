@@ -269,8 +269,8 @@ struct MarkdownBlockToggleEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 6, length: 0))
-        #expect(result.replacementString == "\n```\n\n```")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 11, length: 0))
+        #expect(result.replacementString == "\n\n```\n\n```")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 12, length: 0))
     }
 
     @Test("Removes fenced code block around selected content")
@@ -332,8 +332,8 @@ struct MarkdownBlockToggleEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 6, length: 0))
-        #expect(result.replacementString == "\n$$\n\n$$")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 0))
+        #expect(result.replacementString == "\n\n$$\n\n$$")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 11, length: 0))
     }
 
     @Test("Inserts thematic break on its own line")
@@ -345,8 +345,8 @@ struct MarkdownBlockToggleEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 5, length: 0))
-        #expect(result.replacementString == "\n---\n")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 0))
+        #expect(result.replacementString == "\n\n---\n")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 11, length: 0))
     }
 
     @Test("Inserts thematic break using CRLF line endings")
@@ -358,21 +358,8 @@ struct MarkdownBlockToggleEditTests {
         ))
 
         #expect(result.replacementRange == NSRange(location: 11, length: 0))
-        #expect(result.replacementString == "\r\n---\r\n")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 18, length: 0))
-    }
-
-    @Test("Replaces selected lines with thematic break")
-    func replacesSelectedLinesWithThematicBreak() throws {
-        let text = "Intro\nreplace me\nOutro"
-        let result = try #require(MarkdownBlockEditor.thematicBreakEdit(
-            text: text,
-            selectedRange: NSRange(location: 6, length: 10)
-        ))
-
-        #expect(result.replacementRange == NSRange(location: 6, length: 11))
-        #expect(result.replacementString == "---\n")
-        #expect(result.selectedRangeAfterEdit == NSRange(location: 10, length: 0))
+        #expect(result.replacementString == "\r\n\r\n---\r\n")
+        #expect(result.selectedRangeAfterEdit == NSRange(location: 20, length: 0))
     }
 
     @Test("Wraps paragraph line as blockquote")

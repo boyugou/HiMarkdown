@@ -4,81 +4,6 @@ import MarkdownRender
 import UIKit
 
 extension MarkdownEditorController {
-    /// The block-format keys active for the line the caret sits on, so the
-    /// toolbar can highlight the current heading/list/quote. Detection is by the
-    /// line's leading marker (reliable and nesting-free); inline styles are not
-    /// reflected.
-    func activeBlockKeys() -> Set<String> {
-        let ns = textView.textStorage.string as NSString
-        guard ns.length > 0 else { return [] }
-        let lineRange = ns.lineRange(for: NSRange(location: min(textView.selectedRange.location, ns.length), length: 0))
-        var line = ns.substring(with: lineRange)
-        if line.hasSuffix("\n") { line.removeLast() }
-
-        var keys: Set<String> = []
-        if MarkdownBlockMarkerParser.headingLevel(in: line) > 0 { keys.insert("heading") }
-        if MarkdownBlockMarkerParser.blockquoteMarker(in: line) != nil { keys.insert("quote") }
-        if MarkdownBlockMarkerParser.taskListMarker(in: line) != nil {
-            keys.insert("task")
-        } else if MarkdownBlockMarkerParser.unorderedListMarker(in: line) != nil {
-            keys.insert("bullet")
-        } else if MarkdownBlockMarkerParser.orderedListMarker(in: line) != nil {
-            keys.insert("numbered")
-        }
-        return keys
-    }
-
-    /// The inline-style keys (bold/italic/code/strike) whose span contains the
-    /// caret, consulting both the top-level spans and the nested-emphasis
-    /// recovery so a caret inside `**bold _and italic_**` marks both.
-    func activeInlineKeys() -> Set<String> {
-        let length = textView.textStorage.length
-        let caret = min(textView.selectedRange.location, length)
-        let parsed = parseCache.current()
-        var keys: Set<String> = []
-        for style in pendingInlineFormat?.format.styles ?? [] {
-            switch style {
-            case .strong: keys.insert("bold")
-            case .emphasis: keys.insert("italic")
-            case .code: keys.insert("code")
-            case .strikethrough: keys.insert("strike")
-            case .highlight, .inlineMath: break
-            }
-        }
-        for spans in [parsed.document.spans, parsed.nestedEmphasis] {
-            for span in spans where NSLocationInRange(caret, span.sourceRange) {
-                switch span.kind {
-                case .strong: keys.insert("bold")
-                case .emphasis: keys.insert("italic")
-                case .strongEmphasis: keys.formUnion(["bold", "italic"])
-                case .code: keys.insert("code")
-                case .strikethrough: keys.insert("strike")
-                default: break
-                }
-            }
-        }
-        return keys
-    }
-
-    /// Buttons whose command would only add stray symbols where the caret is.
-    func unavailableFormatKeys() -> Set<String> {
-        let commands: [(String, MarkdownFormatCommand)] = [
-            ("heading", .heading), ("bold", .bold), ("italic", .italic), ("code", .inlineCode),
-            ("strike", .strikethrough), ("bullet", .list), ("numbered", .list), ("task", .list),
-            ("quote", .quote), ("codeblock", .codeBlock), ("mathblock", .mathBlock), ("link", .link),
-            ("image", .image)
-        ]
-        guard let availability = formatAvailability else { return [] }
-        return Set(commands.filter { !availability.allows($0.1) }.map(\.0))
-    }
-
-    /// Block- and inline-format keys for the line and span the caret sits in.
-    func activeFormatKeys() -> Set<String> {
-        activeBlockKeys().union(activeInlineKeys())
-    }
-
-    // MARK: - Formatting commands (keyboard toolbar)
-
     /// Toggles an inline style (bold/italic/code/strikethrough) over the
     /// selection, applying the EditorKit edit and re-rendering.
     func toggleInlineStyle(_ style: MarkdownInlineStyle) {
@@ -111,36 +36,18 @@ extension MarkdownEditorController {
         }
     }
 
-    func wrapInLink() {
+    /// Markdown has no mark of its own for underlined words, so they get the `<u>` tag.
+    func toggleUnderline() {
         if textView.markedTextRange != nil { textView.unmarkText() }
-        guard allowsFormat(.link), allowsLinkCommand() else { return }
-        // With a non-empty selection and a URL on the clipboard, wrap the
-        // selection straight into a link to that URL (`[selection](url)`) instead
-        // of an empty destination — the same convenience as the macOS Link
-        // command. Otherwise fall back to the empty-destination scaffold.
-        if textView.selectedRange.length > 0, let url = Self.supportedClipboardURLString() {
-            applyInlineEdit { source, range in
-                MarkdownInlineEditor.linkEdit(text: source, selectedRange: range, destination: url)
-            }
-            return
-        }
+        let selection = textView.selectedRange
+        guard allowsFormat(.underline), MarkdownInlineCodeEdit.allowsProseFormatting(
+            selection, across: parseCache.current().document.spans
+        ) else { return }
+        let inMath = typingRegion(at: selection.location) == .math
         applyInlineEdit { source, range in
-            MarkdownInlineEditor.linkEdit(text: source, selectedRange: range)
+            (inMath ? MarkdownMathInlineFormatEdit.underlineEdit(text: source, selectedRange: range) : nil)
+                ?? MarkdownUnderlineEditor.edit(text: source, selectedRange: range)
         }
-    }
-
-    /// The clipboard's plain-text payload when it is a supported absolute URL
-    /// (http/https/mailto/file), for the Link command's auto-destination.
-    /// Mirrors the macOS `supportedPastedURLString` scheme allow-list.
-    private static func supportedClipboardURLString() -> String? {
-        guard UIPasteboard.general.hasStrings,
-              let pasted = UIPasteboard.general.string?.trimmingCharacters(in: .whitespacesAndNewlines),
-              let url = URL(string: pasted),
-              let scheme = url.scheme?.lowercased(),
-              ["http", "https", "mailto", "file"].contains(scheme) else {
-            return nil
-        }
-        return pasted
     }
 
     func setHeadingLevel(_ level: Int) {
@@ -151,19 +58,27 @@ extension MarkdownEditorController {
         }
     }
 
-    /// Cycles the caret line's heading through paragraph -> H1 -> H2 -> H3 ->
-    /// paragraph, so the single toolbar control reaches every common level
-    /// (deeper headings can still be typed directly).
-    func cycleHeading() {
-        let next = currentHeadingLevel >= 3 ? 0 : currentHeadingLevel + 1
-        setHeadingLevel(next)
+    /// Takes every line style off: a heading, a list marker, a quote or the fences of code.
+    func makeBodyText() {
+        guard !toggleCodeBlockStyle(onlyRemoving: true), allowsFormat(.heading) else { return }
+        setHeadingLevel(0)
+        let source = textView.textStorage.string as NSString
+        if MarkdownBlockEditor.lineType(at: textView.selectedRange.location, in: source).isQuoted { toggleBlockquote() }
     }
 
-    /// The ATX heading level (0 for none) of the line the caret sits on.
-    var currentHeadingLevel: Int {
-        MarkdownBlockEditor.headingLevel(
-            onLineAt: textView.selectedRange.location, in: textView.textStorage.string as NSString
-        )
+    /// Returns whether the document changed.
+    @discardableResult
+    func toggleCodeBlockStyle(onlyRemoving: Bool = false) -> Bool {
+        let blocks = parseCache.current().sourceOrderedBlocks
+        let source = textView.textStorage.string
+        let selection = textView.selectedRange
+        guard MarkdownBlockEditor.fencedBlock(enclosing: selection, blocks: blocks, in: source as NSString) != nil
+            || !onlyRemoving && allowsFormat(.codeBlock),
+            let edit = MarkdownBlockEditor.codeStyleEdit(
+                text: source, selectedRange: selection, sourceOrderedBlocks: blocks
+            ) else { return false }
+        apply(edit)
+        return true
     }
 
     func toggleBulletList() {
@@ -204,6 +119,32 @@ extension MarkdownEditorController {
     func insertMathBlock() {
         guard allowsFormat(.mathBlock) else { return }
         applyBlockEdit { MarkdownBlockEditor.mathBlockEdit(text: $0, selectedRange: $1) }
+    }
+
+    /// A formula within the line, or a block of its own where there is no text on the line.
+    func insertMath() {
+        let source = textView.textStorage.string as NSString
+        let line = source.substring(with: source.lineRange(for: textView.selectedRange))
+        if textView.selectedRange.length == 0, line.allSatisfy(\.isWhitespace) {
+            insertMathBlock()
+        } else {
+            toggleInlineStyle(.inlineMath)
+        }
+    }
+
+    /// Adds the reference at the caret and goes on with the note at the end of the document.
+    func insertFootnote() {
+        if textView.markedTextRange != nil { textView.unmarkText() }
+        guard allowsFormat(.footnote), let edit = MarkdownFootnoteEdit.edit(
+            text: textView.textStorage.string, selectedRange: textView.selectedRange
+        ) else { return }
+        applyInlineReplacements(edit.replacements, selectedAfter: edit.selectedRangeAfterEdit)
+        textView.scrollRangeToVisible(textView.selectedRange)
+    }
+
+    func toggleCallout(_ kind: MarkdownBlock.AlertKind) {
+        guard allowsFormat(.quote) else { return }
+        applyBlockEdit { MarkdownBlockEditor.alertEdit(kind: kind, text: $0, selectedRange: $1) }
     }
 
     /// Strips inline markup (bold, italic, code, links, …) from the selection,
@@ -248,7 +189,7 @@ extension MarkdownEditorController {
         applyInlineEdit { MarkdownInlineEditor.htmlCommentEdit(text: $0, selectedRange: $1) }
     }
 
-    private func applyInlineEdit(_ make: (String, NSRange) -> MarkdownInlineEdit?) {
+    func applyInlineEdit(_ make: (String, NSRange) -> MarkdownInlineEdit?) {
         let source = textView.textStorage.string
         guard let edit = make(source, textView.selectedRange) else { return }
         apply(edit)

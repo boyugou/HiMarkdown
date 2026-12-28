@@ -42,7 +42,9 @@ enum MarkdownExportWriter {
         }.value
         // Math (JavaScriptCore) and Mermaid (offscreen WebKit) pre-render only on
         // the main actor; the head-stripping in the helper is cheap and rides along.
-        let html = await selfContainedHTML(from: baseHTML, source: source, parsed: parsed, syntaxOptions: syntaxOptions)
+        let html = await selfContainedHTML(
+            from: baseHTML, source: source, parsed: parsed, diagramLook: MarkdownExportThemeCSS.diagramLook(for: .page)
+        )
         // Self-contained includes the document's local images: the file stops
         // rendering them the moment it leaves the document's folder otherwise.
         // Reading and base64-encoding those images, and the disk write, are pure
@@ -88,7 +90,9 @@ enum MarkdownExportWriter {
         }.value
         // Math (JavaScriptCore) and Mermaid (offscreen WebKit) pre-render only on
         // the main actor; the head-stripping in the helper is cheap and rides along.
-        let html = await selfContainedHTML(from: baseHTML, source: source, parsed: parsed, syntaxOptions: syntaxOptions)
+        let html = await selfContainedHTML(
+            from: baseHTML, source: source, parsed: parsed, diagramLook: .paper
+        )
         // Self-contained includes the document's local images: the file stops
         // rendering them the moment it leaves the document's folder otherwise.
         // Reading and base64-encoding those images, and the disk write, are pure
@@ -109,30 +113,26 @@ enum MarkdownExportWriter {
         }.value
     }
 
-    /// Inlines math (synchronously, JSCore) and Mermaid (async, offscreen
-    /// WebKit) as SVG, then drops the now-dead CDN `<head>` loaders once
-    /// nothing un-inlined remains — yielding HTML with no external references.
-    /// An expression/diagram that fails to pre-render keeps its CDN markup, so
-    /// the loader stays as an online fallback in that case.
+    /// Puts math and diagrams into the page as SVG, so that it refers to nothing
+    /// outside. A formula that could not be drawn keeps its source, and then the
+    /// page keeps the script that typesets it. A diagram with a mistake stays code.
     @MainActor
     private static func selfContainedHTML(
         from baseHTML: String,
         source: String,
         parsed: ParsedMarkdown,
-        syntaxOptions: MarkdownSyntaxOptions
+        diagramLook: DiagramLook
     ) async -> String {
         var html = MarkdownExportMathPreRenderer.substitutingMath(in: baseHTML, source: source, parsed: parsed)
-        html = await MarkdownExportMermaidPreRenderer.substitutingMermaid(in: html, source: source, parsed: parsed)
+        html = await MarkdownExportDiagrams.substitutingDiagrams(
+            in: html, source: source, parsed: parsed, look: diagramLook, renderer: .shared
+        )
 
         let hasUninlinedMath = html.contains(#"math-block">\["#)
             || html.contains(#"math-inline">\("#)
             || html.contains(#"math-block">\("#)
         if !hasUninlinedMath {
             html = html.replacingOccurrences(of: MarkdownHTMLExporter.mathJaxHead, with: "")
-        }
-        let hasUninlinedMermaid = html.contains(#"<pre spellcheck="false" class="mermaid">"#)
-        if !hasUninlinedMermaid {
-            html = html.replacingOccurrences(of: MarkdownHTMLExporter.mermaidHead, with: "")
         }
         return html
     }

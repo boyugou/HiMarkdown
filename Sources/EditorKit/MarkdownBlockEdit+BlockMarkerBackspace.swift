@@ -32,12 +32,19 @@ public extension MarkdownBlockEditor {
             )
         }
 
-        if let markerLength = atxHeadingMarkerLength(in: source, lineRange: lineRange),
-           selectedRange.location == lineRange.location + markerLength {
+        // A heading can stand in a quote and behind a list marker, whose own markers stay.
+        var headingStart = NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source).range)
+        let text = NSRange(location: headingStart, length: max(0, NSMaxRange(lineRange) - headingStart))
+        if let item = MarkdownListMarkerGeometry(in: source, line: text), item.hasSeparatingWhitespace {
+            headingStart = NSMaxRange(item.prefixRange)
+        }
+        let heading = NSRange(location: headingStart, length: max(0, NSMaxRange(lineRange) - headingStart))
+        if let markerLength = atxHeadingMarkerLength(in: source, lineRange: heading),
+           selectedRange.location == headingStart + markerLength {
             return MarkdownBlockEdit(
-                replacementRange: NSRange(location: lineRange.location, length: markerLength),
+                replacementRange: NSRange(location: headingStart, length: markerLength),
                 replacementString: "",
-                selectedRangeAfterEdit: NSRange(location: lineRange.location, length: 0)
+                selectedRangeAfterEdit: NSRange(location: headingStart, length: 0)
             )
         }
 

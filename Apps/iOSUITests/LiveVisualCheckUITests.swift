@@ -84,7 +84,8 @@ final class LiveVisualCheckUITests: XCTestCase {
         let textView = app.textViews.firstMatch
         XCTAssertTrue(textView.waitForExistence(timeout: 15), "the editor presents")
         // The sample auto-focuses; confirm the toolbar is up before shooting.
-        XCTAssertTrue(app.buttons["Bold"].waitForExistence(timeout: 10), "the keyboard toolbar shows")
+        // Beside the word suggestions of an iPad, Bold is in the menu of the styles.
+        XCTAssertTrue(app.buttons["editor.styles"].waitForExistence(timeout: 10), "the keyboard toolbar shows")
         attach("keyboard-toolbar", app)
     }
 }

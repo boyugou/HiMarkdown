@@ -22,7 +22,6 @@
 "New Document" = "新增文件";
 "New Tab" = "新增標籤頁";
 "Open…" = "打開…";
-"Close Document" = "關閉文件";
 "Reopen Closed File" = "重新打開已關閉的檔案";
 "Open Quickly…" = "快速打開…";
 "Open Folder…" = "打開檔案夾…";
@@ -71,6 +70,15 @@
 "Export this document as a rich text file." = "將此文件輸出為富文字檔案。";
 "Export this document as a Word (.docx) file." = "將此文件輸出為 Word（.docx）檔案。";
 "Export this document as a PNG image." = "將此文件輸出為 PNG 圖片。";
+"Paper size:" = "紙張大小：";
+"Margins:" = "邊界：";
+"Narrow" = "窄";
+"Normal" = "標準";
+"Wide" = "寬";
+"US Letter" = "美國信紙";
+"US Legal" = "美國法律用紙";
+"Number the pages" = "加入頁碼";
+"Start each Heading 1 on a new page" = "每個標題 1 另起一頁";
 
 /* Inline styles */
 "Bold" = "粗體";
@@ -242,7 +250,6 @@
 "Focus mode by default" = "預設使用專注模式";
 "Typewriter mode by default" = "預設使用打字機模式";
 "Open documents in source mode" = "以原始碼模式打開文件";
-"Restore last open document on launch" = "啟動時回復上次打開的文件";
 "Image folder name" = "圖片檔案夾名稱";
 "Save untitled documents automatically" = "自動儲存未命名文件";
 "Match theme to system appearance" = "佈景主題符合系統外觀";
@@ -287,7 +294,6 @@
 "Unpin Folder" = "取消釘選檔案夾";
 
 /* Welcome */
-"Native macOS Markdown writing" = "原生 macOS Markdown 寫作";
 "Recent" = "最近項目";
 "Hi Markdown" = "Hi Markdown";
 
@@ -324,8 +330,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "為「%@」輸入新名稱。";
-"Move “%@” to the Trash?" = "要將「%@」移到垃圾桶嗎？";
-"You can restore it from the Trash." = "你可以從垃圾桶將其回復。";
 "Could not %@ “%@”." = "無法%@「%@」。";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "「%@」不是有效的佈景主題檔案（應為包含名稱與色彩的 JSON）。%@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "「以編碼重新打開」會重新讀取磁碟上的檔案，因此必須先將文件儲存為檔案，才能以另一種編碼重新打開。";
@@ -362,16 +366,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "在你選擇「儲存」之前，此未命名文件由本機自動儲存保護。";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "重新載入磁碟上目前的版本。";
-"Revert to the disk version" = "還原至磁碟版本";
-"Changed on disk" = "磁碟上已變更";
-"changed on disk" = "磁碟上已變更";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "此檔案在磁碟上已變更。使用「另存為」可保留本機編輯，或使用「還原至已儲存版本」以重新載入磁碟版本。";
-"Deleted on disk" = "磁碟上已刪除";
-"deleted on disk" = "磁碟上已刪除";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "此檔案在磁碟上已刪除。使用「另存為」可將此文件儲存到新的 Markdown 檔案，或使用「還原至已儲存版本」以放棄本機文件狀態。";
-"Discard the local document state for the deleted file." = "放棄已刪除檔案的本機文件狀態。";
-"Discard local state for the deleted file" = "放棄已刪除檔案的本機狀態";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "剪下";
@@ -400,8 +394,6 @@
 "Heading 6" = "標題 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "打開檔案…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N 新增 · ⌘O 打開檔案 · ⌘⇧O 打開檔案夾 · ⌘⇧P 快速打開";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "佈景主題名稱";
@@ -450,7 +442,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "打開的檔案";
-"New Markdown Document" = "新增 Markdown 文件";
 "New document" = "新增文件";
 "Unsaved changes" = "未儲存的更動";
 "Close tab" = "關閉標籤頁";
@@ -462,7 +453,6 @@
 "Filter headings" = "篩選標題";
 "Clear filter" = "清除篩選條件";
 "No matching headings" = "沒有符合的標題";
-"Outline" = "大綱";
 "Heading level %d: %@" = "標題層級 %d：%@";
 "No headings yet" = "尚無標題";
 "(untitled heading)" = "（無標題的標題）";
@@ -470,7 +460,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "此檔案夾中沒有 Markdown 檔案。";
 "Folder" = "檔案夾";
-"Open folder" = "打開檔案夾";
 "New Markdown File" = "新增 Markdown 檔案";
 "New Folder" = "新增檔案夾";
 "Close Folder" = "關閉檔案夾";
@@ -492,8 +481,6 @@
 "Hide outline" = "隱藏大綱";
 "Show outline" = "顯示大綱";
 "Word and character count of the current selection" = "目前選取範圍的字數與字元數";
-"Keep your local edits by saving this document to a new file." = "將此文件儲存到新檔案以保留你的本機編輯。";
-"Save local edits as a new file" = "將本機編輯儲存為新檔案";
 "%d word" = "%d 個字";
 "%d words" = "%d 個字";
 "%d char" = "%d 個字元";
@@ -504,7 +491,6 @@
 "Reset General settings to their defaults?" = "要將「一般」設定回復為預設值嗎？";
 "Reset Editor settings to their defaults?" = "要將「編輯器」設定回復為預設值嗎？";
 "Reset Markdown settings to their defaults?" = "要將「Markdown」設定回復為預設值嗎？";
-"Disabling an extension stops it from being parsed in newly opened documents." = "停用某項擴充功能後，將不再於新打開的文件中解析它。";
 "Reset Appearance settings to their defaults?" = "要將「外觀」設定回復為預設值嗎？";
 
 /* Code block theme */
@@ -524,7 +510,6 @@
 "Create a new Markdown document." = "建立新的 Markdown 文件。";
 "Open a new untitled Markdown document tab." = "打開新的未命名 Markdown 文件標籤頁。";
 "Open an existing Markdown file." = "打開現有的 Markdown 檔案。";
-"Close the active Markdown document tab." = "關閉作用中的 Markdown 文件標籤頁。";
 "Reopen the most recently closed Markdown file tab." = "重新打開最近關閉的 Markdown 檔案標籤頁。";
 "Browse a folder's Markdown files in the sidebar." = "在側邊欄中瀏覽檔案夾中的 Markdown 檔案。";
 "Fuzzy-find a file in the open workspace folder." = "在已打開的工作區檔案夾中模糊尋找檔案。";
@@ -667,7 +652,6 @@
 "Clear the recent document history." = "清除最近文件歷史記錄。";
 "Default Language" = "預設語言";
 "No Default" = "無預設值";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "用於從工具列、內容選單或格式選單插入的程式碼區塊。";
 "Refresh Math Preview" = "重新整理公式預覽";
 "Refresh rendered math and diagram previews in the current document." = "重新整理目前文件中已算繪的公式與圖表預覽。";
 
@@ -735,7 +719,6 @@
 "Language" = "語言";
 "A file named “%@” already exists." = "名稱為「%@」的檔案已經存在。";
 "The name can’t be empty or contain a slash." = "名稱不能為空，也不能包含斜線。";
-"Click to rename" = "點按以重新命名";
 "Edit Link" = "編輯連結";
 "Link address" = "連結位址";
 "Changes apply to this link only." = "變更只會套用至這處連結。";
@@ -743,3 +726,67 @@
 "Open the folder containing the image to show it." = "打開圖片所在的資料夾即可顯示圖片。";
 "Replacement canceled" = "已取消取代";
 "A match covers only part of a character. Search for the full character and try again." = "有相符項目只包含一個字元的一部分。請搜尋完整字元後再試一次。";
+"There is no page “%@” yet." = "還沒有頁面「%@」。";
+"This file was deleted or moved" = "此檔案已被刪除或移動";
+"macOS lets Hi Markdown rename this file after you confirm its new place here." = "在此確認新位置後，macOS 才允許 Hi Markdown 重新命名此檔案。";
+"Don’t Update" = "不更新";
+"Pack the binoculars" = "帶上望遠鏡";
+"Could not be loaded from %@." = "無法從 %@ 載入。";
+"New Window" = "新增視窗";
+"“%@” could not be found." = "找不到「%@」。";
+"Open recent folder %@ in %@" = "打開最近的檔案夾 %@（位於 %@）";
+"Update Links" = "更新連結";
+"Links in these documents may lead to the wrong place now: %@" = "這些文件中的連結現在可能指向錯誤的位置：%@";
+"%1$d documents in “%2$@” have links to update." = "「%2$@」中有 %1$d 個文件的連結需要更新。";
+"Delete" = "刪除";
+"The image has no address." = "圖片沒有位址。";
+"%1$d document in “%2$@” has links to update." = "「%2$@」中有 %1$d 個文件的連結需要更新。";
+"Delete “%@” permanently?" = "要永久刪除「%@」嗎？";
+"Open in New Window" = "在新視窗中打開";
+"Could not put “%@” back. It is still in the Trash." = "無法將「%@」放回原處。它仍在垃圾桶中。";
+"Save the document to show images from its folder." = "儲存文件後即可顯示其檔案夾中的圖片。";
+"Some links could not be updated." = "部分連結無法更新。";
+"Write down the times" = "記下時間";
+"Pages" = "頁面";
+"Close it there first, or choose another name or folder." = "請先在那裡將其關閉，或選擇其他名稱或檔案夾。";
+"This file is not an image." = "此檔案不是圖片。";
+"Could not delete “%@”." = "無法刪除「%@」。";
+"Recent Documents" = "最近的文件";
+"“%@” is open in another tab or window." = "「%@」已在另一個標籤頁或視窗中打開。";
+"Revert to load the changed file." = "還原後即可載入已更改的檔案。";
+"Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them." = "你的編輯尚未儲存。請將其儲存為新檔案；若選擇還原，會載入已更改的檔案，並捨棄這些編輯。";
+"Don’t ask again" = "不再詢問";
+"Move" = "移動";
+"Theme sample" = "佈景主題範例";
+"Not found: %@" = "找不到：%@";
+"Close Window" = "關閉視窗";
+"This disk has no Trash, so you can’t undo this." = "此磁碟沒有垃圾桶，因此無法還原這項操作。";
+"Open the folder of this document. Then the link makes a new page there." = "請先打開此文件所在的檔案夾，之後點按連結時會在那裡新增該頁面。";
+"Its text is still in this window. Save it as a new file to keep it." = "它的內容仍在此視窗中。若要保留，請將它儲存為新檔案。";
+"Reopen windows and documents on launch" = "啟動時重新打開視窗和文件";
+"Move this document to a window of its own." = "將此文件移到自己的視窗。";
+"Could not move “%@”." = "無法移動「%@」。";
+"footnote %d" = "註腳 %d";
+"When a linked file is renamed or moved" = "連結的檔案被重新命名或移動時";
+"Close the window with all its documents." = "關閉此視窗及其中的所有文件。";
+"Open an unsaved copy of this document." = "打開此文件的未儲存副本。";
+"Update the links to the moved files?" = "要更新指向這些已移動檔案的連結嗎？";
+"The harbor is quietest before the first ferry." = "第一班渡輪開出前，港口最安靜。";
+"Close" = "關閉";
+"Give the file of this document another name." = "為此文件的檔案更改名稱。";
+"Open another window." = "打開另一個視窗。";
+"Sidebar" = "側邊欄";
+"Update links" = "更新連結";
+"Ask" = "詢問";
+"When an option is off, its syntax shows as plain text in every document. Your files stay as they are." = "關閉某個選項後，它的語法在所有文件中都會顯示為一般文字。你的檔案內容不會改變。";
+"Move To…" = "移動到…";
+"Remote images are turned off in Settings." = "「設定」中已關閉遠端圖片。";
+"This file was changed outside Hi Markdown" = "此檔案已在 Hi Markdown 之外被修改";
+"Update the links to “%@”?" = "要更新指向「%@」的連結嗎？";
+"The tide **turned** at nine. The [map](https://example.com) shows ==three boats== and `two buoys`." = "九點開始**退潮**。[地圖](https://example.com)上標示著==三艘船==和`兩個浮標`。";
+"Close the document, or the window when it has none." = "關閉文件；若沒有文件，則關閉視窗。";
+"Choose the folder for this file." = "選擇此檔案的檔案夾。";
+"Move the file of this document to another folder." = "將此文件的檔案移到其他檔案夾。";
+"Morning walk" = "晨間散步";
+"Leave links unchanged" = "保持連結不變";
+"Used for code blocks inserted from the Format menu or the context menu." = "用於從「格式」選單或內容選單插入的程式碼區塊。";

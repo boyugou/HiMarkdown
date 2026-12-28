@@ -82,6 +82,16 @@ public final class RecentDocumentsStore: @unchecked Sendable {
         postDidChangeNotification()
     }
 
+    /// Renamed and moved files keep their place in the list.
+    func follow(_ moves: [FileMove]) {
+        lock.lock()
+        let paths = storedPathsUnsafe()
+        let followed = moves.newPaths(for: paths)
+        if followed != paths { userDefaults.set(followed, forKey: Self.storageKey) }
+        lock.unlock()
+        if followed != paths { postDidChangeNotification() }
+    }
+
     /// Empties the recent list and posts ``didChangeNotification``.
     public func clear() {
         lock.lock()

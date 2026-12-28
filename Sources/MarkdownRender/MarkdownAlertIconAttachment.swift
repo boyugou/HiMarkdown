@@ -16,7 +16,8 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
             color: color,
             pointSize: pointSize
         )
-        self.attachmentRect = CGRect(x: 0, y: -pointSize * 0.04, width: cachedImage.size.width, height: pointSize)
+        // The middle of the icon is the middle of the capital letters beside it.
+        self.attachmentRect = CGRect(x: 0, y: -pointSize * 0.145, width: cachedImage.size.width, height: pointSize)
         self.trailingGap = pointSize * 1.5 - cachedImage.size.width
         super.init(data: nil, ofType: nil)
         self.image = cachedImage
@@ -64,6 +65,11 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         }
     }
 
+    /// A narrow symbol stands in the middle of the same room that a round one fills.
+    private static func slot(for symbolWidth: CGFloat?, height: CGFloat) -> CGSize {
+        CGSize(width: max(symbolWidth ?? height, height), height: height)
+    }
+
     private static func renderImage(
         height: CGFloat,
         symbolName: String,
@@ -74,7 +80,7 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         let symbol = NSImage(systemSymbolName: symbolName, accessibilityDescription: nil)?
             .withSymbolConfiguration(config)
-        let size = CGSize(width: symbol?.size.width ?? height, height: height)
+        let size = slot(for: symbol?.size.width, height: height)
         let image = NSImage(size: size)
         image.lockFocus()
         NSColor.clear.setFill()
@@ -84,7 +90,9 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
             let imageSize = tinted.size
             let drawY = (size.height - imageSize.height) / 2
             tinted.draw(
-                in: CGRect(x: 0, y: drawY, width: imageSize.width, height: imageSize.height),
+                in: CGRect(
+                    x: (size.width - imageSize.width) / 2, y: drawY, width: imageSize.width, height: imageSize.height
+                ),
                 from: CGRect(origin: .zero, size: imageSize),
                 operation: .sourceOver,
                 fraction: 1.0,
@@ -97,13 +105,15 @@ public final class MarkdownAlertIconAttachment: NSTextAttachment {
         #else
         let config = UIImage.SymbolConfiguration(pointSize: pointSize, weight: .regular)
         let symbol = UIImage(systemName: symbolName)?.applyingSymbolConfiguration(config)
-        let size = CGSize(width: symbol?.size.width ?? height, height: height)
+        let size = slot(for: symbol?.size.width, height: height)
         return PlatformGraphics.image(size: size) { _ in
             guard let symbol else { return }
             let tinted = symbol.tintedToTextColor(color)
             let imageSize = tinted.size
             let drawY = (size.height - imageSize.height) / 2
-            tinted.draw(in: CGRect(x: 0, y: drawY, width: imageSize.width, height: imageSize.height))
+            tinted.draw(in: CGRect(
+                x: (size.width - imageSize.width) / 2, y: drawY, width: imageSize.width, height: imageSize.height
+            ))
         }
         #endif
     }

@@ -307,11 +307,11 @@ final class MarkdownParserTests: XCTestCase {
         XCTAssertEqual(document.spans.map(\.kind), [.escape])
     }
 
-    func testDoesNotParseEscapedImage() {
+    func testAnEscapedExclamationMarkIsFollowedByALink() {
         let source = #"Look \![Alt](image.png)."#
         let document = MarkdownParser().parse(source)
 
-        XCTAssertEqual(document.spans.map(\.kind), [.escape])
+        XCTAssertEqual(document.spans.map(\.kind), [.escape, .link(destination: "image.png", title: nil)])
     }
 
     func testDoesNotParseBackslashBeforeLetterAsEscape() {
@@ -1233,10 +1233,7 @@ final class MarkdownParserTests: XCTestCase {
         let definition = document.blocks.first { $0.kind == .footnoteDefinition }
         XCTAssertEqual(definition?.markupRange, NSRange(location: 0, length: 5))
         XCTAssertEqual(definition?.contentRange, NSRange(location: 5, length: 4))
-        XCTAssertEqual(
-            MarkdownFootnoteIndex.definitionsByLabel(in: document)["x"],
-            "text"
-        )
+        XCTAssertEqual(MarkdownFootnotes(in: document).texts["x"], "text")
     }
 
     func testFootnoteDefinitionNotParsedAsParagraph() {

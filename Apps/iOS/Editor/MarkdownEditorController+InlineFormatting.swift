@@ -44,7 +44,7 @@ extension MarkdownEditorController {
         pendingInlineFormat = format.map {
             ($0, parseCache.characterRevision, textView.textStorage.length)
         }
-        refreshToolbarState()
+        editingControls.refresh()
     }
 
     /// Called when typed text has settled, after any input method commits.
@@ -128,6 +128,7 @@ extension MarkdownEditorController {
     /// revise. Repair the delimiters around one stand-in character first, then
     /// let the composition replace only that character.
     func prepareFormattedSelectionForComposition() {
+        indentListItemCodeForComposition()
         let range = textView.selectedRange
         guard textView.markedTextRange == nil, range.length > 0 else { return }
         switch formattedSelection(in: range)?.replacing(with: "x") {
@@ -138,6 +139,47 @@ extension MarkdownEditorController {
         }
         let caret = textView.selectedRange.location
         if caret > 0 { textView.selectedRange = NSRange(location: caret - 1, length: 1) }
+    }
+
+    /// Nothing is rendered until the composition ends, and behind a concealed
+    /// marker such as `- ` its text would take the marker's size of nothing.
+    func showComposedText() {
+        let font = textView.typingAttributes[.font] as? UIFont
+        guard font.map({ $0.pointSize <= 1 }) ?? true else { return }
+        let paragraph = textView.typingAttributes[.paragraphStyle]
+        textView.typingAttributes = renderer.bodyTypingAttributes
+        textView.typingAttributes[.paragraphStyle] = paragraph
+    }
+
+    /// An address pasted over words makes a link of them at once, or gives the link they are in its address.
+    func pasteLink(address: String) -> Bool {
+        let range = textView.selectedRange
+        let parsed = parseCache.current()
+        guard textView.markedTextRange == nil, range.length > 0, allowsFormat(.link),
+              !parsed.document.spans.contains(where: {
+                  $0.kind == .code && MarkdownInlineCodeEdit.touches(range, span: $0)
+              }) else { return false }
+        if formattedSelection(in: range)?.replacing(with: address) != nil {
+            let label = parseCache.textProjection().clipboardContent(in: [range]).text
+            guard !label.isEmpty, !label.contains(where: \.isNewline) else { return false }
+            return replaceFormattedSelection(
+                in: range, with: MarkdownLinkPaste.link(plainLabel: label, address: address)
+            )
+        }
+        let links = (parsed.document.spans + parsed.nestedLinks).filter {
+            if case .link = $0.kind { return true }
+            return false
+        }
+        guard let edit = MarkdownLinkPaste.edit(
+            address: address, over: [range], in: textView.textStorage.string as NSString, links: links
+        ) else { return false }
+        let caret = NSRange(location: edit.caret, length: 0)
+        if edit.replacements.isEmpty {
+            textView.selectedRange = caret
+        } else {
+            applyInlineReplacements(edit.replacements, selectedAfter: caret)
+        }
+        return true
     }
 
     private func formattedSelection(in range: NSRange) -> MarkdownFormattedSelection? {

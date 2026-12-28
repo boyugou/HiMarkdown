@@ -95,13 +95,7 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         var sourceChanges: [String] = []
         controller.onSourceChange = { sourceChanges.append($0) }
 
-        let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.first { $0 is UIToolbar } as? UIToolbar)
-        let action = try XCTUnwrap(
-            toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?
-                .primaryAction
-        )
-        let button = UIButton(primaryAction: action)
-        button.sendActions(for: .primaryActionTriggered)
+        try EditingControlSupport.press("table-cell.next", for: field)
 
         let edited = ">>|---|---|\r\n> > | one | 中文\\|茶 |\r\n> > |    |    |"
         XCTAssertEqual(Array(controller.source.utf8), Array(edited.utf8))

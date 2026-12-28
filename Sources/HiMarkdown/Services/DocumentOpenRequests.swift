@@ -16,7 +16,11 @@ final class DocumentOpenRequests {
     private struct Request {
         let operation: BlockOperation
         let complete: ([DocumentOpenResult], Bool) -> Void
-        let fileKeys: [URL]
+        /// The files as they were asked for.
+        let requested: [URL]
+        /// Where they are now.
+        let urls: [URL]
+        var fileKeys: [URL] { requested.map(\.standardizedFileURL) }
     }
 
     private let load: @Sendable (URL) -> DocumentOpenResult
@@ -40,22 +44,48 @@ final class DocumentOpenRequests {
         hasRequestedDocuments = true
         let id = UUID()
         activationRequest = id
-        let fileKeys = urls.map(\.standardizedFileURL)
-        for key in fileKeys { newestRequestForFile[key] = id }
+        for url in urls { newestRequestForFile[url.standardizedFileURL] = id }
+        read(id, requested: urls, at: urls, complete: complete)
+    }
+
+    private func read(
+        _ id: UUID, requested: [URL], at urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void
+    ) {
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak operation, load] in
             var results: [DocumentOpenResult] = []
-            for url in urls {
+            for (url, requested) in zip(urls, requested) {
                 guard operation?.isCancelled == false else { return }
-                results.append(load(url))
+                var result = load(url)
+                result.requestedURL = requested
+                results.append(result)
             }
             let completed = results
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async { [weak self, weak operation] in
+                // It was finished already when its files got another place.
+                guard operation?.isCancelled == false else { return }
                 self?.finish(id, results: completed)
             }
         }
-        pending[id] = Request(operation: operation, complete: complete, fileKeys: fileKeys)
+        pending[id] = Request(operation: operation, complete: complete, requested: requested, urls: urls)
         Self.ioQueue.addOperation(operation)
+    }
+
+    /// Reads that are under way in `place` begin again at its new place. Ask
+    /// before the change.
+    func follow(_ place: URL) -> @MainActor (_ new: URL) -> Void {
+        let concerned = pending.mapValues { $0.urls.map { $0.path(below: place) } }
+            .filter { _, paths in paths.contains { $0 != nil } }
+        return { [self] new in
+            for (id, paths) in concerned {
+                guard let request = pending[id] else { continue }
+                request.operation.cancel()
+                let urls = zip(request.urls, paths).map { url, path in
+                    path.map(new.appendingPath(below:)) ?? url
+                }
+                read(id, requested: request.requested, at: urls, complete: request.complete)
+            }
+        }
     }
 
     func preserveCurrentTab() {
@@ -119,6 +149,7 @@ final class DocumentOpenRequests {
             }
         }
         var result = controller.open(url)
+        result.requestedURL = url
         if result.document != nil {
             result.recentLocation = recentLocation
         }

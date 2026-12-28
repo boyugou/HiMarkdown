@@ -6,8 +6,7 @@ import XCTest
 final class MarkdownTableCellPerformanceTests: XCTestCase {
     func testSelectingCellsInRenderedGridBenchmark() throws {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1")
-        let host = makeMarkdownTextViewFocusedEditor()
-        host.window.setContentSize(NSSize(width: 720, height: 700))
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 720, height: 700))
         host.container.layoutSubtreeIfNeeded()
         let rows = (0..<24).map { "| 行 \($0) | Mixed **bold** and `code` | [Notes](work.md) |" }
         let source = (["| Row | Description | File |", "| --- | --- | --- |"] + rows).joined(separator: "\n")
@@ -32,8 +31,7 @@ final class MarkdownTableCellPerformanceTests: XCTestCase {
         guard ProcessInfo.processInfo.environment["HIMARKDOWN_RUN_BENCHMARKS"] == "1" else {
             throw XCTSkip("Set HIMARKDOWN_RUN_BENCHMARKS=1 to measure native cell typing.")
         }
-        let host = makeMarkdownTextViewFocusedEditor()
-        host.window.setContentSize(NSSize(width: 380, height: 700))
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 380, height: 700))
         host.container.scrollView.scrollerStyle = .overlay
         host.container.layoutSubtreeIfNeeded()
         let source = "| Name | Value |\n| --- | --- |\n| " + String(repeating: "Wrapped cell content. ", count: 8) + "| 1 |\n\nAfter."

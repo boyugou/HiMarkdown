@@ -44,8 +44,8 @@ final class MarkdownTextView: UITextView {
         // as cramped. Sides are re-derived per width in layoutSubviews for column
         // centering, so only the vertical inset is fixed here.
         textContainerInset = UIEdgeInsets(top: 28, left: 12, bottom: 28, right: 12)
-        autocorrectionType = .no
-        autocapitalizationType = .none
+        // The caret decides about capitals, spelling and corrections; see MarkdownTypingHelp.
+        typingHelp = .none
         smartDashesType = .no
         smartQuotesType = .no
         smartInsertDeleteType = .no
@@ -59,7 +59,6 @@ final class MarkdownTextView: UITextView {
         tableLongPress.addTarget(self, action: #selector(handleTableLongPress(_:)))
         tableLongPress.delegate = self
         addGestureRecognizer(tableLongPress)
-        spellCheckingType = .no
         alwaysBounceVertical = true
         keyboardDismissMode = .interactive
         contentMode = .redraw
@@ -71,7 +70,9 @@ final class MarkdownTextView: UITextView {
 
     /// Body point size used to scale hand-drawn glyphs (bullets), read back from
     /// the renderer's base attributes the controller applies.
-    var bodyFontSize: CGFloat = 17
+    var bodyFontSize: CGFloat = 17 {
+        didSet { if bodyFontSize != oldValue { setNeedsLayout() } }
+    }
 
     // MARK: - Hardware keyboard shortcuts
 
@@ -80,6 +81,8 @@ final class MarkdownTextView: UITextView {
     var onToggleBold: (() -> Void)?
     var onCommand: ((EditorKeyCommand) -> Void)?
     var onAppearanceChange: (() -> Void)?
+    /// It is on the screen, for the first time or again.
+    var onEnterWindow: (() -> Void)?
     /// Toggles the caret line's task checkbox, returning true when that line
     /// was a task item and the toggle applied. The controller wires this to its
     /// EditorKit edit; it backs the VoiceOver custom action in
@@ -109,6 +112,11 @@ final class MarkdownTextView: UITextView {
         }
     }
 
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil { onEnterWindow?() }
+    }
+
     /// Called when a tap lands on a task checkbox glyph (character index of
     /// the marker). Returning true means the tap was consumed as a toggle.
     var onCheckboxTap: ((Int) -> Bool)?
@@ -122,6 +130,10 @@ final class MarkdownTextView: UITextView {
     /// Returning true means the controller already made the edit.
     var onReplaceSelection: ((String) -> Bool)?
     var onBeginComposition: (() -> Void)?
+    /// The keyboard has written something. Undo and Paste do not call this.
+    var onTyping: (() -> Void)?
+    /// Takes the up and down arrows and Escape while the list of names is open.
+    var onNameListKey: ((_ key: String) -> Void)?
     /// The replacement that UIKit is making, while it makes it.
     var literalReplacement: (range: NSRange, text: String)?
     /// The find panel holds its searchable object weakly.
@@ -142,7 +154,7 @@ final class MarkdownTextView: UITextView {
     // delimiters (**, *) instead of applying font traits the source can't carry.
     override func toggleBoldface(_ sender: Any?) { onToggleBold?() }
     override func toggleItalics(_ sender: Any?) { onToggleItalic?() }
-    override func toggleUnderline(_ sender: Any?) {} // Markdown has no underline.
+    override func toggleUnderline(_ sender: Any?) { onCommand?(.underline) }
 
     override func paste(_ sender: Any?) {
         if onPaste?(.general) != true { super.paste(sender) }
@@ -174,11 +186,19 @@ final class MarkdownTextView: UITextView {
             command.wantsPriorityOverSystemBehavior = true
             commands.append(command)
         }
+        if onNameListKey != nil, markedTextRange == nil {
+            for key in [UIKeyCommand.inputUpArrow, UIKeyCommand.inputDownArrow, UIKeyCommand.inputEscape] {
+                let command = UIKeyCommand(input: key, modifierFlags: [], action: #selector(nameListCommand(_:)))
+                command.wantsPriorityOverSystemBehavior = true
+                commands.append(command)
+            }
+        }
         if selectedRange.length > 0, markedTextRange == nil {
             add("Copy as Plain Text", "c", [.command, .shift], #selector(copyPlainTextCommand))
         }
         add("Bold", "b", .command, #selector(boldCommand))
         add("Italic", "i", .command, #selector(italicCommand))
+        add("Underline", "u", .command, #selector(underlineCommand))
         add("Insert Link", "k", .command, #selector(insertLinkCommand))
         add("Inline Code", "e", .command, #selector(inlineCodeCommand))
         add("Strikethrough", "x", [.command, .shift], #selector(strikethroughCommand))
@@ -189,7 +209,7 @@ final class MarkdownTextView: UITextView {
         add("Code Block", "c", [.command, .alternate], #selector(codeBlockCommand))
         add("Math Block", "m", [.command, .alternate], #selector(mathBlockCommand))
         add("Clear Formatting", "\\", .command, #selector(clearFormattingCommand))
-        add("Thematic Break", "-", [.command, .alternate], #selector(thematicBreakCommand))
+        add("Divider", "-", [.command, .alternate], #selector(thematicBreakCommand))
         add("Toggle Comment", "/", [.command, .alternate], #selector(toggleCommentCommand))
         add("Toggle Task Completion", "u", [.command, .shift], #selector(toggleTaskCheckboxCommand))
         add("Increase Indent", "]", .command, #selector(increaseIndentCommand))
@@ -220,6 +240,7 @@ final class MarkdownTextView: UITextView {
     @objc func copyPlainTextCommand() { onCommand?(.copyPlainText) }
     @objc private func boldCommand() { onCommand?(.bold) }
     @objc private func italicCommand() { onCommand?(.italic) }
+    @objc private func underlineCommand() { onCommand?(.underline) }
     @objc private func insertLinkCommand() { onInsertLink?() }
     @objc private func inlineCodeCommand() { onCommand?(.inlineCode) }
     @objc private func strikethroughCommand() { onCommand?(.strikethrough) }
@@ -243,6 +264,10 @@ final class MarkdownTextView: UITextView {
         onCommand?(.heading(level))
     }
 
+    @objc private func nameListCommand(_ sender: UIKeyCommand) {
+        if let key = sender.input { onNameListKey?(key) }
+    }
+
     @objc private func newDocumentCommand() { onCommand?(.newDocument) }
     @objc private func exportCommand() { onCommand?(.export) }
     @objc private func zoomInCommand() { onCommand?(.zoomIn) }
@@ -254,19 +279,11 @@ final class MarkdownTextView: UITextView {
     /// rather than per-character attributes.
     var renderedIndex: MarkdownEditorRenderIndex?
     var renderedBlocks: [MarkdownBlock] { renderedIndex?.blocks ?? [] }
-    var quoteBarColor: UIColor = .tertiaryLabel
-    var thematicRuleColor: UIColor = .separator
-    /// The hairline rule drawn under H1/H2 headings, matching the Mac editor.
-    var headingDividerColor: UIColor = .separator
+    /// The theme of the last render, for what is drawn around the text.
+    var palette = ThemePalette(theme: .system)
     /// Dimmed prompt drawn when the document is empty (matches the Mac editor's
     /// "Start writing in Markdown…"). Repaints on change.
     var placeholderText: String? { didSet { setNeedsDisplay() } }
-    var tocAccentColor: UIColor = .link
-    /// Dark/light flag for alert-callout accent colors, or nil to resolve them
-    /// dynamically per the live appearance. Set from the render theme so a fixed
-    /// (non-system) theme tints callouts the same as the Mac editor.
-    var alertPrefersDark: Bool?
-    var quoteIndentStep: CGFloat = 18
 
     /// Sublayers that paint linked-image previews (`![alt](url)`). These are kept
     /// out of `draw(_:)`: a sole-line block image's carrier line also carries the
@@ -331,13 +348,10 @@ final class MarkdownTextView: UITextView {
     override func draw(_ rect: CGRect) {
         // Backgrounds first so the text paints over them, then the text, then
         // the foreground glyphs that replace concealed markup.
+        drawQuotesAndCallouts(in: rect)
         drawCodeBlockPanels(in: rect)
-        drawAlertBackgrounds(in: rect)
-        drawInlineCodeBackgrounds(in: rect)
-        drawBlockquoteBars(in: rect)
-        drawNestedAlertBackgrounds(in: rect)
+        drawTextFills(in: rect)
         drawThematicBreaks(in: rect)
-        drawHeadingDividers(in: rect)
         drawPlaceholderIfNeeded()
         super.draw(rect)
         drawTableOfContents(in: rect)
@@ -365,11 +379,9 @@ final class MarkdownTextView: UITextView {
         setNeedsDisplay()
     }
 
-    /// Widest text column kept regardless of view width, so long lines stay
-    /// readable on iPad and large windows instead of stretching edge to edge.
-    var maxContentWidth: CGFloat = 760 {
-        didSet { if maxContentWidth != oldValue { setNeedsLayout() } }
-    }
+    /// The widest text column, so that lines stay readable on iPad and in large windows.
+    /// Larger text gets a wider column, with as many characters in a line.
+    var maxContentWidth: CGFloat { 40 * max(17, bodyFontSize) }
 
     var contentWidth: CGFloat {
         max(
@@ -384,8 +396,13 @@ final class MarkdownTextView: UITextView {
     var onContentWidthChange: (() -> Void)?
     /// The flag distinguishes a new wrap width from a moved or shorter viewport.
     var onTableCellViewportChange: ((_ contentWidthChanged: Bool) -> Void)?
+    /// Called after every layout: the text has scrolled, or lines have moved without a scroll
+    /// because the text above them got its layout.
+    var onLayout: (() -> Void)?
     private var lastTableCellViewportSize: CGSize = .zero
     private var lastContentWidth: CGFloat?
+    /// Where the caret was before it moved. See `moveCaretOutOfGap`.
+    var lastCaretLocation = 0
 
     /// Makes the caret as tall as the text beside it. On the line of a drawn
     /// block, which is as tall as the block, the caret has the height of body
@@ -433,6 +450,7 @@ final class MarkdownTextView: UITextView {
         if viewportChanged || widthChanged {
             onTableCellViewportChange?(widthChanged)
         }
+        onLayout?()
     }
 }
 
@@ -485,6 +503,7 @@ enum EditorKeyCommand {
     case copyPlainText
     case bold
     case italic
+    case underline
     case inlineCode
     case strikethrough
     case highlight

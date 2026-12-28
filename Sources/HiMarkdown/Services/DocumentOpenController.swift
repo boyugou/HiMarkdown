@@ -4,6 +4,7 @@ struct DocumentOpenResult: Sendable {
     let document: MarkdownDocument?
     let alert: AppAlertPresentation?
     var recentLocation: RecentLocation? = nil
+    var requestedURL: URL? = nil
 
     struct RecentLocation: Sendable {
         let accessURL: URL

@@ -190,7 +190,12 @@ final class MarkdownIncrementalDifferentialTests: XCTestCase {
             "see [ref][rd] here", "[rd]: https://x.example", "- item",
             "- [ ] task", "1. one", "> quote", "| A | B |", "|---|---|",
             "| 1 | 2 |", "```", "code line", "Inline $m+1$ math.", "",
-            "    indented", "        deeper indented", "   three spaces"
+            "    indented", "        deeper indented", "   three spaces",
+            "- ```swift", "- # *H", "1. ## H\\", "1. ~~~", "  - ```", "  ```", "   ```", "    ```", "      ```",
+            "  code in item",
+            "    code in item",
+            "<!-- a --> tail", "end --> tail", "[rd]:", "/url", "  \"title\"", "[rd]: /url \"t\" ok",
+            "    - nested", "      - deep", "  text in item", "-     code behind"
         ]
         for _ in 0..<25 {
             var lines: [String] = []
@@ -392,7 +397,14 @@ private final class ParseComparison {
             "code", "$$", "x=1", "term", ": definition", "[^1]: note",
             "ref[^1] here", "<!-- c -->", "    indented", "- [ ] task",
             "---", "title: t", "", "        deeper indented", "   three spaces", "\tTabbed",
-            "<!-- open", "close -->", "```swift", "~~~", "<div>", "</div>", "$$ x $$"
+            "<!-- open", "close -->", "```swift", "~~~", "<div>", "</div>", "$$ x $$",
+            "- ```swift", "- # *H", "1. ## H\\", "1. ~~~", "  - ```", "  ```", "   ```", "    ```", "      ```",
+            "  code in item",
+            "    code in item",
+            "<!-- a --> tail", "end --> tail", "[rd]:", "/url", "  \"title\"", "[rd]: /url \"t\" ok",
+            "    - nested", "      - deep", "  text in item", "-     code behind",
+            "- [ ] ```", "\u{FEFF}```", "-\t```", "10) ```js", "  > q", "    # h", "\t- tab item", "\t\tcode",
+            "break\\", "- item\\", "open *emphasis", "closed* here", "`open code", "close` it"
         ]
         var lines: [String] = []
         for _ in 0..<(6 + pick(14)) { lines.append(fragments[pick(fragments.count)]) }

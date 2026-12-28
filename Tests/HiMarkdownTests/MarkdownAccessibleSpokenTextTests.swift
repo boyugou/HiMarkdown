@@ -13,8 +13,11 @@ import XCTest
 /// scope (constructs fully contained in the requested range).
 @MainActor
 final class MarkdownAccessibleSpokenTextTests: XCTestCase {
+    /// The pictures of the document are still being read; `MissingPictureTests` has those that are missing.
     private func renderedContainer(_ source: String) -> MarkdownTextViewContainer {
         let container = MarkdownTextViewContainer()
+        container.documentURL = URL(fileURLWithPath: "/fixture/Note.md")
+        container.renderer.localImageLoader = { _, _ in .loading }
         container.updateText(source)
         container.applyMarkdownRendering(preservingSelection: true)
         return container
@@ -42,7 +45,7 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
         let container = renderedContainer(source)
         let full = NSRange(location: 0, length: (source as NSString).length)
         let spoken = try XCTUnwrap(container.textView.accessibilityAttributedString(for: full))
-        XCTAssertEqual(spoken.string, "Before. diagram After.")
+        XCTAssertEqual(spoken.string, "Before. diagram, This file is not an image. After.")
         XCTAssertFalse(spoken.string.contains(base64Token), "the raw base64 token must not be spoken")
     }
 
@@ -164,6 +167,19 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
             spoken.string,
             "Table, 1 rows, 2 columns. Row 1: A: 1, B: 2\n\nTable, 1 rows, 2 columns. Row 1: C: 3, D: 4"
         )
+    }
+
+    func testFootnotesAreSpokenWithTheirNumbers() throws {
+        let source = "One[^b] and two[^a], but not[^c].\n\n[^a]: Second note.\n[^b]: First note."
+        let container = renderedContainer(source)
+        let full = NSRange(location: 0, length: (source as NSString).length)
+        let spoken = try XCTUnwrap(container.textView.accessibilityAttributedString(for: full))
+        XCTAssertEqual(spoken.string, """
+        One, footnote 1 and two, footnote 2, but not[^c].
+
+        footnote 2: Second note.
+        footnote 1: First note.
+        """)
     }
 
     func testProseAroundATableIsUntouched() throws {

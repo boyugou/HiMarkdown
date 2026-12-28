@@ -65,6 +65,9 @@ public struct MarkdownFormatAvailability: Equatable, Sendable {
         hasSelection = region != .prose && selection.length > 0
     }
 
+    /// Whether the lines hold Markdown text instead of code, math, metadata or raw HTML.
+    public var isProse: Bool { region == .prose }
+
     public func allows(_ command: MarkdownFormatCommand) -> Bool {
         switch (command, region) {
         case (_, .prose): true
@@ -94,8 +97,15 @@ public struct MarkdownFormatAvailability: Equatable, Sendable {
     private static func covers(_ block: MarkdownBlock, lines: NSRange, source: NSString) -> Bool {
         if NSIntersectionRange(block.sourceRange, lines).length > 0 { return true }
         // An unclosed fence still owns the empty line a person is typing on.
+        // Its range ends with or without the line break in front of that line.
         guard lines.length == 0, lines.location == source.length, lines.location > 0,
-              NSMaxRange(block.sourceRange) == source.length, block.trailingMarkupRange == nil else { return false }
+              block.trailingMarkupRange == nil else { return false }
+        let above = source.lineRange(for: NSRange(location: lines.location - 1, length: 0))
+        guard NSMaxRange(block.sourceRange) >= NSMaxRange(MarkdownBlockEditor.lineContentRange(
+            in: source,
+            lineRange: above
+        ))
+        else { return false }
         switch block.kind {
         case .fencedCodeBlock, .mathBlock: return true
         default: return false

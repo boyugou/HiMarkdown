@@ -182,7 +182,6 @@ final class MarkdownHeadingNavigationExperienceTests: XCTestCase {
         NSGraphicsContext.saveGraphicsState()
         NSGraphicsContext.current = NSGraphicsContext(cgContext: graphics, flipped: true)
         view.drawEditorCanvasBackground(in: documentRect)
-        view.drawBlockListHeadingDividers(in: documentRect)
         manager.drawGlyphs(forGlyphRange: glyphs, at: view.textContainerOrigin)
         NSGraphicsContext.restoreGraphicsState()
         let directory = URL(fileURLWithPath: path, isDirectory: true)

@@ -22,7 +22,6 @@
 "New Document" = "Dokumen Baru";
 "New Tab" = "Tab Baru";
 "Open…" = "Buka…";
-"Close Document" = "Tutup Dokumen";
 "Reopen Closed File" = "Buka Lagi Berkas yang Ditutup";
 "Open Quickly…" = "Buka dengan Cepat…";
 "Open Folder…" = "Buka Folder…";
@@ -70,6 +69,15 @@
 "Export this document as a rich text file." = "Ekspor dokumen ini sebagai berkas teks kaya.";
 "Export this document as a Word (.docx) file." = "Ekspor dokumen ini sebagai berkas Word (.docx).";
 "Export this document as a PNG image." = "Ekspor dokumen ini sebagai gambar PNG.";
+"Paper size:" = "Ukuran kertas:";
+"Margins:" = "Margin:";
+"Narrow" = "Sempit";
+"Normal" = "Normal";
+"Wide" = "Lebar";
+"US Letter" = "US Letter";
+"US Legal" = "US Legal";
+"Number the pages" = "Beri nomor halaman";
+"Start each Heading 1 on a new page" = "Mulai setiap Judul 1 di halaman baru";
 
 /* Inline styles */
 "Bold" = "Tebal";
@@ -241,7 +249,6 @@
 "Focus mode by default" = "Mode fokus secara bawaan";
 "Typewriter mode by default" = "Mode mesin tik secara bawaan";
 "Open documents in source mode" = "Buka dokumen dalam mode sumber";
-"Restore last open document on launch" = "Pulihkan dokumen terakhir yang dibuka saat peluncuran";
 "Image folder name" = "Nama folder gambar";
 "Save untitled documents automatically" = "Simpan dokumen tanpa judul secara otomatis";
 "Match theme to system appearance" = "Cocokkan tema dengan tampilan sistem";
@@ -286,7 +293,6 @@
 "Unpin Folder" = "Lepas Sematan Folder";
 
 /* Welcome */
-"Native macOS Markdown writing" = "Penulisan Markdown asli macOS";
 "Recent" = "Terkini";
 "Hi Markdown" = "Hi Markdown";
 
@@ -323,8 +329,6 @@
 
 /* Alerts — interpolated & prompts */
 "Enter a new name for “%@”." = "Masukkan nama baru untuk “%@”.";
-"Move “%@” to the Trash?" = "Pindahkan “%@” ke Tong Sampah?";
-"You can restore it from the Trash." = "Anda dapat memulihkannya dari Tong Sampah.";
 "Could not %@ “%@”." = "Tidak dapat %@ “%@”.";
 "“%@” is not a valid theme file (expected JSON with a name and colors). %@" = "“%@” bukan berkas tema yang valid (mengharapkan JSON dengan nama dan warna). %@";
 "Reopen with Encoding re-reads the file on disk, so the document must be saved to a file before it can be reopened in another encoding." = "Buka Lagi dengan Pengodean membaca ulang berkas di disk, sehingga dokumen harus disimpan ke berkas terlebih dahulu sebelum dapat dibuka lagi dengan pengodean lain.";
@@ -361,16 +365,6 @@
 "This untitled document is being protected by local autosave until you choose Save." = "Dokumen tanpa judul ini dilindungi oleh penyimpanan otomatis lokal sampai Anda memilih Simpan.";
 
 /* Toolbar — external (on-disk) change warnings */
-"Reload the version currently on disk." = "Muat ulang versi yang saat ini ada di disk.";
-"Revert to the disk version" = "Kembalikan ke versi disk";
-"Changed on disk" = "Berubah di disk";
-"changed on disk" = "berubah di disk";
-"This file changed on disk. Use Save As to keep local edits, or Revert to Saved to reload the disk version." = "Berkas ini berubah di disk. Gunakan Simpan Sebagai untuk mempertahankan suntingan lokal, atau Kembalikan ke yang Tersimpan untuk memuat ulang versi disk.";
-"Deleted on disk" = "Dihapus di disk";
-"deleted on disk" = "dihapus di disk";
-"This file was deleted on disk. Use Save As to keep this document in a new Markdown file, or Revert to Saved to discard the local document state." = "Berkas ini telah dihapus di disk. Gunakan Simpan Sebagai untuk menyimpan dokumen ini dalam berkas Markdown baru, atau Kembalikan ke yang Tersimpan untuk membuang status dokumen lokal.";
-"Discard the local document state for the deleted file." = "Buang status dokumen lokal untuk berkas yang dihapus.";
-"Discard local state for the deleted file" = "Buang status lokal untuk berkas yang dihapus";
 
 /* Undo/redo action names (shown as “Undo X” / “Redo X” in the Edit menu) */
 "Cut" = "Potong";
@@ -399,8 +393,6 @@
 "Heading 6" = "Judul 6";
 
 /* Welcome buttons + shortcut hint */
-"Open File…" = "Buka Berkas…";
-"⌘N new · ⌘O open file · ⌘⇧O open folder · ⌘⇧P quick open" = "⌘N baru · ⌘O buka berkas · ⌘⇧O buka folder · ⌘⇧P buka cepat";
 
 /* Theme editor: name field, color-token labels, and import/export panels */
 "Theme name" = "Nama tema";
@@ -449,7 +441,6 @@
 
 /* Open Files sidebar */
 "Open Files" = "Berkas Terbuka";
-"New Markdown Document" = "Dokumen Markdown Baru";
 "New document" = "Dokumen baru";
 "Unsaved changes" = "Perubahan belum tersimpan";
 "Close tab" = "Tutup tab";
@@ -461,7 +452,6 @@
 "Filter headings" = "Saring judul";
 "Clear filter" = "Bersihkan saringan";
 "No matching headings" = "Tidak ada judul yang cocok";
-"Outline" = "Kerangka";
 "Heading level %d: %@" = "Tingkat judul %d: %@";
 "No headings yet" = "Belum ada judul";
 "(untitled heading)" = "(judul tanpa nama)";
@@ -469,7 +459,6 @@
 /* Workspace folder browser */
 "No Markdown files in this folder." = "Tidak ada berkas Markdown di folder ini.";
 "Folder" = "Folder";
-"Open folder" = "Buka folder";
 "New Markdown File" = "Berkas Markdown Baru";
 "New Folder" = "Folder Baru";
 "Close Folder" = "Tutup Folder";
@@ -491,8 +480,6 @@
 "Hide outline" = "Sembunyikan kerangka";
 "Show outline" = "Tampilkan kerangka";
 "Word and character count of the current selection" = "Jumlah kata dan karakter dari pilihan saat ini";
-"Keep your local edits by saving this document to a new file." = "Pertahankan suntingan lokal Anda dengan menyimpan dokumen ini ke berkas baru.";
-"Save local edits as a new file" = "Simpan suntingan lokal sebagai berkas baru";
 "%d word" = "%d kata";
 "%d words" = "%d kata";
 "%d char" = "%d karakter";
@@ -503,7 +490,6 @@
 "Reset General settings to their defaults?" = "Atur ulang pengaturan Umum ke bawaannya?";
 "Reset Editor settings to their defaults?" = "Atur ulang pengaturan Editor ke bawaannya?";
 "Reset Markdown settings to their defaults?" = "Atur ulang pengaturan Markdown ke bawaannya?";
-"Disabling an extension stops it from being parsed in newly opened documents." = "Menonaktifkan ekstensi menghentikannya dari penguraian di dokumen yang baru dibuka.";
 "Reset Appearance settings to their defaults?" = "Atur ulang pengaturan Tampilan ke bawaannya?";
 
 /* Code block theme */
@@ -523,7 +509,6 @@
 "Create a new Markdown document." = "Buat dokumen Markdown baru.";
 "Open a new untitled Markdown document tab." = "Buka tab dokumen Markdown tanpa judul yang baru.";
 "Open an existing Markdown file." = "Buka berkas Markdown yang ada.";
-"Close the active Markdown document tab." = "Tutup tab dokumen Markdown yang aktif.";
 "Reopen the most recently closed Markdown file tab." = "Buka lagi tab berkas Markdown yang baru saja ditutup.";
 "Browse a folder's Markdown files in the sidebar." = "Jelajahi berkas Markdown sebuah folder di bilah sisi.";
 "Fuzzy-find a file in the open workspace folder." = "Cari samar berkas di folder ruang kerja yang terbuka.";
@@ -666,7 +651,6 @@
 "Clear the recent document history." = "Hapus riwayat dokumen terbaru.";
 "Default Language" = "Bahasa default";
 "No Default" = "Tanpa default";
-"Used for code blocks inserted from the toolbar, context menu, or Format menu." = "Digunakan untuk blok kode yang disisipkan dari bilah alat, menu konteks, atau menu Format.";
 "Refresh Math Preview" = "Segarkan Pratinjau Matematika";
 "Refresh rendered math and diagram previews in the current document." = "Menyegarkan pratinjau matematika dan diagram yang dirender dalam dokumen saat ini.";
 
@@ -734,7 +718,6 @@
 "Language" = "Bahasa";
 "A file named “%@” already exists." = "File bernama “%@” sudah ada.";
 "The name can’t be empty or contain a slash." = "Nama tidak boleh kosong atau mengandung garis miring.";
-"Click to rename" = "Klik untuk mengganti nama";
 "Privacy Policy" = "Kebijakan Privasi";
 "Edit Link" = "Edit Tautan";
 "Link address" = "Alamat tautan";
@@ -743,3 +726,67 @@
 "Open the folder containing the image to show it." = "Buka folder yang berisi gambar untuk menampilkannya.";
 "Replacement canceled" = "Penggantian dibatalkan";
 "A match covers only part of a character. Search for the full character and try again." = "Satu hasil pencarian hanya mencakup sebagian dari satu karakter. Cari karakter lengkap, lalu coba lagi.";
+"There is no page “%@” yet." = "Belum ada halaman “%@”.";
+"This file was deleted or moved" = "File ini telah dihapus atau dipindahkan";
+"macOS lets Hi Markdown rename this file after you confirm its new place here." = "macOS mengizinkan Hi Markdown mengganti nama file ini setelah Anda mengonfirmasi lokasi barunya di sini.";
+"Don’t Update" = "Jangan Perbarui";
+"Pack the binoculars" = "Bawa teropong";
+"Could not be loaded from %@." = "Tidak dapat dimuat dari %@.";
+"New Window" = "Jendela Baru";
+"“%@” could not be found." = "“%@” tidak dapat ditemukan.";
+"Open recent folder %@ in %@" = "Buka folder terkini %@ di %@";
+"Update Links" = "Perbarui Tautan";
+"Links in these documents may lead to the wrong place now: %@" = "Tautan di dokumen ini kini mungkin mengarah ke tempat yang salah: %@";
+"%1$d documents in “%2$@” have links to update." = "%1$d dokumen di “%2$@” memiliki tautan yang perlu diperbarui.";
+"Delete" = "Hapus";
+"The image has no address." = "Gambar ini tidak memiliki alamat.";
+"%1$d document in “%2$@” has links to update." = "%1$d dokumen di “%2$@” memiliki tautan yang perlu diperbarui.";
+"Delete “%@” permanently?" = "Hapus “%@” secara permanen?";
+"Open in New Window" = "Buka di Jendela Baru";
+"Could not put “%@” back. It is still in the Trash." = "Tidak dapat mengembalikan “%@”. File itu masih ada di Tong Sampah.";
+"Save the document to show images from its folder." = "Simpan dokumen untuk menampilkan gambar dari foldernya.";
+"Some links could not be updated." = "Beberapa tautan tidak dapat diperbarui.";
+"Write down the times" = "Catat waktunya";
+"Pages" = "Halaman";
+"Close it there first, or choose another name or folder." = "Tutup dulu di sana, atau pilih nama atau folder lain.";
+"This file is not an image." = "File ini bukan gambar.";
+"Could not delete “%@”." = "Tidak dapat menghapus “%@”.";
+"Recent Documents" = "Dokumen Terkini";
+"“%@” is open in another tab or window." = "“%@” sedang dibuka di tab atau jendela lain.";
+"Revert to load the changed file." = "Kembalikan untuk memuat file yang telah berubah.";
+"Your edits are not saved. Save them as a new file, or revert to load the changed file and lose them." = "Perubahan Anda belum disimpan. Simpan sebagai file baru, atau kembalikan untuk memuat file yang telah berubah dan kehilangan perubahan tersebut.";
+"Don’t ask again" = "Jangan tanya lagi";
+"Move" = "Pindahkan";
+"Theme sample" = "Contoh tema";
+"Not found: %@" = "Tidak ditemukan: %@";
+"Close Window" = "Tutup Jendela";
+"This disk has no Trash, so you can’t undo this." = "Disk ini tidak memiliki Tong Sampah, jadi tindakan ini tidak dapat dibatalkan.";
+"Open the folder of this document. Then the link makes a new page there." = "Buka folder dokumen ini. Setelah itu, tautan akan membuat halaman baru di sana.";
+"Its text is still in this window. Save it as a new file to keep it." = "Teksnya masih ada di jendela ini. Simpan sebagai file baru untuk menyimpannya.";
+"Reopen windows and documents on launch" = "Buka lagi jendela dan dokumen saat app dibuka";
+"Move this document to a window of its own." = "Pindahkan dokumen ini ke jendelanya sendiri.";
+"Could not move “%@”." = "Tidak dapat memindahkan “%@”.";
+"footnote %d" = "catatan kaki %d";
+"When a linked file is renamed or moved" = "Saat file yang ditautkan diubah namanya atau dipindahkan";
+"Close the window with all its documents." = "Tutup jendela beserta semua dokumennya.";
+"Open an unsaved copy of this document." = "Buka salinan dokumen ini yang belum disimpan.";
+"Update the links to the moved files?" = "Perbarui tautan ke file yang dipindahkan?";
+"The harbor is quietest before the first ferry." = "Pelabuhan paling sepi sebelum feri pertama.";
+"Close" = "Tutup";
+"Give the file of this document another name." = "Beri file dokumen ini nama lain.";
+"Open another window." = "Buka jendela lain.";
+"Sidebar" = "Bilah sisi";
+"Update links" = "Perbarui tautan";
+"Ask" = "Tanyakan";
+"When an option is off, its syntax shows as plain text in every document. Your files stay as they are." = "Saat opsi dinonaktifkan, sintaksnya ditampilkan sebagai teks biasa di setiap dokumen. File Anda tetap seperti semula.";
+"Move To…" = "Pindahkan ke…";
+"Remote images are turned off in Settings." = "Gambar jarak jauh dinonaktifkan di Pengaturan.";
+"This file was changed outside Hi Markdown" = "File ini diubah di luar Hi Markdown";
+"Update the links to “%@”?" = "Perbarui tautan ke “%@”?";
+"The tide **turned** at nine. The [map](https://example.com) shows ==three boats== and `two buoys`." = "Air pasang **berbalik** pukul sembilan. [Peta](https://example.com) menunjukkan ==tiga perahu== dan `dua pelampung`.";
+"Close the document, or the window when it has none." = "Tutup dokumen, atau jendela jika jendela itu tidak memiliki dokumen.";
+"Choose the folder for this file." = "Pilih folder untuk file ini.";
+"Move the file of this document to another folder." = "Pindahkan file dokumen ini ke folder lain.";
+"Morning walk" = "Jalan pagi";
+"Leave links unchanged" = "Biarkan tautan tidak berubah";
+"Used for code blocks inserted from the Format menu or the context menu." = "Digunakan untuk blok kode yang disisipkan dari menu Format atau menu konteks.";

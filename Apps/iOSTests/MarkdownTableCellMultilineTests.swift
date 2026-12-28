@@ -396,13 +396,7 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         let composed = (detail as NSString).replacingCharacters(in: field.selectedRange, with: "中文")
         field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
         XCTAssertNotNil(field.markedTextRange)
-        let toolbar = try XCTUnwrap(field.inputAccessoryView?.subviews.compactMap { $0 as? UIToolbar }.first)
-        let action = try XCTUnwrap(
-            toolbar.items?.first { $0.accessibilityIdentifier == "table-cell.next" }?
-                .primaryAction
-        )
-        let button = UIButton(primaryAction: action)
-        button.sendActions(for: .primaryActionTriggered)
+        try EditingControlSupport.press("table-cell.next", for: field)
         XCTAssertEqual(controller.activeCellField?.text, "1")
         XCTAssertEqual(changes, 1)
         XCTAssertEqual(controller.source, original.replacingOccurrences(of: detail, with: composed))
@@ -523,6 +517,20 @@ final class MarkdownTableCellMultilineTests: XCTestCase {
         XCTAssertEqual(controller.source, before)
         field.unmarkText()
         XCTAssertTrue(field.handleCellKey(.keyboardEscape, modifiers: []))
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(controller.source, before)
+    }
+
+    /// ⌘. arrives as this command.
+    func testTheEscapeCommandCancelsUnlessAWordIsComposed() throws {
+        let (controller, field) = try editor()
+        let before = controller.source
+        field.setMarkedText("中文", selectedRange: NSRange(location: 2, length: 0))
+        XCTAssertNil(field.keyCommands, "while a word is composed, the input method needs Escape")
+        field.unmarkText()
+        let escape = try XCTUnwrap(field.keyCommands?.first { $0.input == UIKeyCommand.inputEscape })
+        XCTAssertFalse(escape.wantsPriorityOverSystemBehavior, "the system can refuse a correction with it first")
+        XCTAssertTrue(UIApplication.shared.sendAction(try XCTUnwrap(escape.action), to: field, from: escape, for: nil))
         XCTAssertNil(controller.activeCellField)
         XCTAssertEqual(controller.source, before)
     }

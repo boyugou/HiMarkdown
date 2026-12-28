@@ -15,15 +15,17 @@ final class MarkdownExportOfflineHTMLTests: XCTestCase {
         let base = MarkdownHTMLExporter.htmlDocument(from: source, title: "Math", parsed: parsed)
         XCTAssertTrue(base.contains("cdn.jsdelivr.net"), "the browser-facing document keeps its fallback loader")
 
-        let prepared = await MarkdownExportOfflineHTML.prepared(baseHTML: base, source: source, parsed: parsed)
+        let prepared = await MarkdownExportOfflineHTML.prepared(
+            baseHTML: base, source: source, parsed: parsed, diagramLook: .paper
+        )
 
         XCTAssertFalse(prepared.contains("cdn.jsdelivr.net"), "an export must not contact a CDN")
         XCTAssertFalse(prepared.contains("__mathRequired"), "no loader means no readiness flag to wait for")
         XCTAssertTrue(prepared.contains("<svg"), "the math is inlined as SVG")
     }
 
-    func testRemovingRemoteLoadersDropsBothLoaders() {
-        let html = "<head>\(MarkdownHTMLExporter.mathJaxHead)\(MarkdownHTMLExporter.mermaidHead)</head><body></body>"
+    func testRemovingRemoteLoaders() {
+        let html = "<head>\(MarkdownHTMLExporter.mathJaxHead)</head><body></body>"
 
         let cleaned = MarkdownExportOfflineHTML.removingRemoteLoaders(from: html)
 
@@ -38,7 +40,7 @@ final class MarkdownExportOfflineHTMLTests: XCTestCase {
         let parsed = MarkdownParser(syntaxOptions: .default).parse(source)
         let html = await MarkdownExportOfflineHTML.prepared(
             baseHTML: MarkdownHTMLExporter.htmlDocument(from: source, title: nil, parsed: parsed),
-            source: source, parsed: parsed
+            source: source, parsed: parsed, diagramLook: .paper
         )
         let page = WKWebView(frame: CGRect(x: 0, y: 0, width: 600, height: 600))
         page.loadHTMLString(html, baseURL: nil)

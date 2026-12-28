@@ -105,10 +105,9 @@ final class SecurityScopedSaveAccessTests: XCTestCase {
                 stopAccessing: { _ in }
             ),
             resolveBookmark: { url in
-                if url == fileURL { return ResolvedSecurityScopedBookmark(url: trashedURL, isStale: false) }
-                throw SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing
+                throw url == fileURL ? SecurityScopedBookmarkStore.BookmarkError.inTrash : .bookmarkMissing
             },
-            forgetBookmark: { _ in }
+            forgetBookmark: { XCTFail("the bookmark of \($0.path) is right again once the file is back") }
         )
 
         var writtenURL: URL?
@@ -120,17 +119,6 @@ final class SecurityScopedSaveAccessTests: XCTestCase {
             "a trashed file is written at (and reported missing from) its own path, never inside the Trash"
         )
         XCTAssertFalse(accessedURLs.contains(trashedURL))
-    }
-
-    func testAFileOpenedFromTheTrashOnPurposeKeepsResolvingThere() throws {
-        let trashedURL = URL(fileURLWithPath: "/Users/x/.Trash/doc.md")
-        let access = SecurityScopedSaveAccess(
-            fileAccess: SecurityScopedFileAccess(startAccessing: { _ in true }, stopAccessing: { _ in }),
-            resolveBookmark: { _ in ResolvedSecurityScopedBookmark(url: trashedURL, isStale: false) },
-            forgetBookmark: { _ in }
-        )
-
-        XCTAssertEqual(access.resolvedBookmarkIfAvailable(for: trashedURL)?.url, trashedURL)
     }
 
     func testAMovedFileIsStillFollowedOutsideTheTrash() throws {

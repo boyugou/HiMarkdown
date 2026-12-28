@@ -17,7 +17,7 @@ final class LocalizationTests: XCTestCase {
         // Hardware-keyboard command titles.
         "Highlight", "Inline Math", "Increase Indent", "Decrease Indent",
         "Code Block", "Math Block", "Clear Formatting",
-        "Thematic Break", "Toggle Comment",
+        "Divider", "Toggle Comment",
         // Empty-document placeholder.
         "Start writing in Markdown…",
         "Your latest edits may not be persisted. Check iCloud or device storage.",

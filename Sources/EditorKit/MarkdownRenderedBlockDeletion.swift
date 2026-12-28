@@ -79,7 +79,8 @@ public enum MarkdownRenderedBlockDeletion {
         let line = source.lineRange(for: selection)
         let quote = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
         let atQuotedContentStart = !forward && quote.depth > 0 && selection.location == NSMaxRange(quote.range)
-        let boundaryCaret = atQuotedContentStart ? line.location : selection.location
+        let atItemCodeStart = !forward && isAtStartOfItemCode(selection.location, line: line, in: source)
+        let boundaryCaret = atQuotedContentStart || atItemCodeStart ? line.location : selection.location
         let adjacent = forward ? boundaryCaret : boundaryCaret - 1
         guard (0..<source.length).contains(adjacent), isLineEnding(source.character(at: adjacent)) else { return nil }
 
@@ -120,6 +121,17 @@ public enum MarkdownRenderedBlockDeletion {
         return .select(block)
     }
 
+    /// Whether the caret is in front of the first line of the code that a list item starts with. The
+    /// indentation there belongs to the item.
+    private static func isAtStartOfItemCode(_ caret: Int, line: NSRange, in source: NSString) -> Bool {
+        guard line.location > 0, caret > line.location else { return false }
+        let above = source.lineRange(for: NSRange(location: line.location - 1, length: 0))
+        guard let fence = MarkdownCodeFence(startingItemOn: above, in: source) else { return false }
+        let before = NSRange(location: line.location, length: caret - line.location)
+        let indent = MarkdownListMarkerGeometry.leadingIndent(in: source, line: before)
+        return indent.length == before.length && indent.column <= fence.itemColumn
+    }
+
     /// Whether deleting the line break would pull written text onto the
     /// neighboring line. An empty line beside an image can simply go away.
     private static func joinsText(at caret: Int, forward: Bool, in source: NSString) -> Bool {
@@ -137,11 +149,13 @@ public enum MarkdownRenderedBlockDeletion {
             .flatMap { presentation.fencedBlock($0, true) }
         guard fenced == selection || presentation.renderedBlock(selection.location) == selection
             || presentation.image(selection.location) == selection else { return nil }
-        return deleting(rangeWithSeparator(for: selection, in: source))
+        return removing(selection, in: source)
     }
 
-    private static func deleting(_ range: NSRange) -> MarkdownBlockEdit {
-        MarkdownBlockEdit(
+    /// Removes a whole block. The text around it stays apart, without a gap where the block was.
+    public static func removing(_ block: NSRange, in source: NSString) -> MarkdownBlockEdit {
+        let range = rangeWithSeparator(for: block, in: source)
+        return MarkdownBlockEdit(
             replacementRange: range,
             replacementString: "",
             selectedRangeAfterEdit: NSRange(location: range.location, length: 0)
@@ -157,6 +171,8 @@ public enum MarkdownRenderedBlockDeletion {
         let indent = NSRange(location: lineStart, length: selection.location - lineStart)
         let isIndented = indent.length > 0
             && source.rangeOfCharacter(from: nonWhitespace, range: indent).location == NSNotFound
+        // Without its code, a list item is empty and goes on.
+        if indent.length > 0, !isIndented { return selection }
         let block = isIndented ? NSUnionRange(indent, selection) : selection
         let before = source.rangeOfCharacter(
             from: nonWhitespace, options: .backwards, range: NSRange(location: 0, length: block.location)

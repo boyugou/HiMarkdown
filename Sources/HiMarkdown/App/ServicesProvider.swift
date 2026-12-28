@@ -20,6 +20,7 @@ import AppKit
         }
         PendingServicesText.shared.enqueue(text)
         NotificationCenter.default.post(name: .newHiMarkdownDocumentFromSelection, object: text)
+        DocumentWindows.shared.openWindowForWaitingContent()
         NSApp.activate(ignoringOtherApps: true)
     }
 }

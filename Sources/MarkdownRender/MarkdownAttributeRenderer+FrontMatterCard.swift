@@ -12,13 +12,11 @@ public extension MarkdownAttributeRenderer {
         let range = NSIntersectionRange(block.sourceRange, NSRange(location: 0, length: attributed.length))
         guard range.length > 0 else { return }
 
-        let pad = MarkdownCodeBlockMetrics.sourceHorizontalInset
         let paragraph = NSMutableParagraphStyle()
-        paragraph.lineHeightMultiple = 1.05
-        paragraph.paragraphSpacing = 3
-        paragraph.firstLineHeadIndent = pad
-        paragraph.headIndent = pad
-        paragraph.tailIndent = -pad
+        paragraph.lineHeightMultiple = 1.15
+        paragraph.firstLineHeadIndent = metrics.codeInset
+        paragraph.headIndent = metrics.codeInset
+        paragraph.tailIndent = -metrics.codeInset
         attributed.addAttributes([
             .font: codeFont(ofSize: CGFloat(settings.bodyFontSize) - 4),
             .foregroundColor: metadataBlockTextColor,
@@ -31,6 +29,13 @@ public extension MarkdownAttributeRenderer {
         )
 
         concealFrontMatterDelimiters(in: attributed, blockRange: range, source: source)
+        let ns = source as NSString
+        attributed.addParagraphSpace(
+            before: codeTopPadding, in: ns.lineRange(for: NSRange(location: range.location, length: 0))
+        )
+        attributed.addParagraphSpace(
+            after: codeBottomPadding, in: ns.lineRange(for: NSRange(location: NSMaxRange(range) - 1, length: 0))
+        )
     }
 
     /// Collapses the opening and closing `---` / `+++` lines of a front-matter

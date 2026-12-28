@@ -6,6 +6,12 @@ import XCTest
 
 @MainActor
 final class MarkdownLocalImageAccessTests: XCTestCase {
+    /// The picture that the page shows at a place, and not the panel in place of a missing one.
+    private func picture(at location: Int, in container: MarkdownTextViewContainer) -> NSImage? {
+        let preview = container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: location, effectiveRange: nil)
+        return (preview as? MarkdownImagePreview)?.image
+    }
+
     func testFileOnlyPermissionDenialIsReportedAndOpeningFolderRefreshesBothImages() async throws {
         let folder = try makeMarkdownTextViewTemporaryDirectory()
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -46,8 +52,8 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
 
         try await waitForLocalImageRender { container.localImages.reportedDenial }
         XCTAssertTrue(container.localImages.reportedDenial)
-        XCTAssertNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: blockAlt, effectiveRange: nil))
-        XCTAssertNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: inlineAlt, effectiveRange: nil))
+        XCTAssertNil(picture(at: blockAlt, in: container))
+        XCTAssertNil(picture(at: inlineAlt, in: container))
 
         container.textView.setSelectedRange(NSRange(location: inlineAlt, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
@@ -62,28 +68,22 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         container.applyMarkdownRendering(preservingSelection: true)
 
         try await waitForLocalImageRender {
-            container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: blockAlt, effectiveRange: nil) != nil
+            picture(at: blockAlt, in: container) != nil
         }
         XCTAssertFalse(container.localImages.reportedDenial)
         // A focused inline image keeps its source editable after permission is granted.
-        XCTAssertNil(container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: inlineAlt, effectiveRange: nil))
+        XCTAssertNil(picture(at: inlineAlt, in: container))
         container.textView.setSelectedRange(NSRange(location: (source as NSString).length, length: 0))
         container.applyMarkdownRendering(preservingSelection: true)
-        let preview = try XCTUnwrap(container.sourceTextStorage.attribute(
-            .hiMarkdownImagePreview, at: blockAlt, effectiveRange: nil
-        ) as? MarkdownImagePreview)
-        XCTAssertNotNil(container.sourceTextStorage.attribute(
-            .hiMarkdownImagePreview,
-            at: inlineAlt,
-            effectiveRange: nil
-        ))
+        XCTAssertNotNil(picture(at: inlineAlt, in: container))
         let counts = scope.withLock { $0 }
         XCTAssertGreaterThan(counts.starts, 0)
         XCTAssertEqual(counts.starts, counts.stops)
         XCTAssertFalse(FileManager.default.isReadableFile(atPath: imageURL.path))
         // The preview can still perform a late decode after the grant stopped.
-        var frame = NSRect(origin: .zero, size: preview.image.size)
-        XCTAssertNotNil(preview.image.cgImage(forProposedRect: &frame, context: nil, hints: nil))
+        let image = try XCTUnwrap(picture(at: blockAlt, in: container))
+        var frame = NSRect(origin: .zero, size: image.size)
+        XCTAssertNotNil(image.cgImage(forProposedRect: &frame, context: nil, hints: nil))
 
         container.workspaceImageAccess = nil
         container.applyMarkdownRendering(preservingSelection: true)
@@ -157,32 +157,22 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         container.workspaceImageAccess = WorkspaceImageAccess(folderURL: images, revision: 1)
         container.applyMarkdownRendering(preservingSelection: true)
         try await waitForLocalImageRender {
-            container.sourceTextStorage
-                .attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
+            picture(at: range.location, in: container) != nil
         }
         XCTAssertFalse(scope.withLock { $0.failNextStart })
         XCTAssertNil(container.localImages.deniedImageFolder)
-        XCTAssertNotNil(container.sourceTextStorage.attribute(
-            .hiMarkdownImagePreview,
-            at: range.location,
-            effectiveRange: nil
-        ))
+        XCTAssertNotNil(picture(at: range.location, in: container))
         let reopened = MarkdownTextViewContainer(localImageReader: access)
         reopened.localImages.bookmarks = bookmarks
         reopened.documentURL = notes.appendingPathComponent("Survey.md")
         reopened.updateText(source)
         try await waitForLocalImageRender {
-            reopened.sourceTextStorage
-                .attribute(.hiMarkdownImagePreview, at: range.location, effectiveRange: nil) != nil
+            picture(at: range.location, in: reopened) != nil
         }
 
         XCTAssertNil(reopened.workspaceImageAccess)
         XCTAssertNil(reopened.localImages.deniedImageFolder)
-        XCTAssertNotNil(reopened.sourceTextStorage.attribute(
-            .hiMarkdownImagePreview,
-            at: range.location,
-            effectiveRange: nil
-        ))
+        XCTAssertNotNil(picture(at: range.location, in: reopened))
         let exportAccess = SecurityScopedFileAccess(
             startAccessing: access.startAccessing,
             stopAccessing: access.stopAccessing
@@ -248,8 +238,7 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         container.updateText(replacement)
         let alt = (replacement as NSString).range(of: "Chart").location
         func previewWidth() -> CGFloat? {
-            (container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: alt, effectiveRange: nil)
-                as? MarkdownImagePreview)?.image.size.width
+            picture(at: alt, in: container)?.size.width
         }
         try await waitForLocalImageRender { previewWidth() == 60 }
         XCTAssertFalse(reads.withLock { $0.firstFinished })
@@ -271,8 +260,7 @@ final class MarkdownLocalImageAccessTests: XCTestCase {
         container.updateText(source)
         let alt = (source as NSString).range(of: "Chart").location
         func previewWidth() -> CGFloat? {
-            (container.sourceTextStorage.attribute(.hiMarkdownImagePreview, at: alt, effectiveRange: nil)
-                as? MarkdownImagePreview)?.image.size.width
+            picture(at: alt, in: container)?.size.width
         }
         try await waitForLocalImageRender { previewWidth() == 20 }
         try makeMarkdownTextViewPNGImage(size: NSSize(width: 60, height: 20)).write(to: url, options: .atomic)

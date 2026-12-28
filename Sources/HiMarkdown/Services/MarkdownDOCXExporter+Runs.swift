@@ -114,7 +114,10 @@ extension MarkdownDOCXExporter.DocumentBuilder {
                 let literal = NSRange(location: cursor, length: span.sourceRange.location - cursor)
                 output += MarkdownDOCXExporter.run(substring(literal), style: style)
             }
-            output += renderSpan(span, style: style, depth: depth)
+            // A line starts on a new row anyway, and nothing follows the last one.
+            if !span.isBreakBehindLastText(of: range, in: nsSource) {
+                output += renderSpan(span, style: style, depth: depth)
+            }
             cursor = NSMaxRange(span.sourceRange)
         }
         if cursor < end {
@@ -185,11 +188,16 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         case .link(let destination, _):
             return renderLink(span: span, destination: destination, style: style, depth: depth)
         case .image(let altText, let destination, _):
-            return renderImage(altText: altText, destination: destination, style: style)
+            return renderImage(
+                altText: MarkdownInlineText.visible(in: altText), destination: destination, style: style
+            )
         case .footnoteReference(let label):
+            guard let number = footnoteNumber(referredTo: label) else {
+                return MarkdownDOCXExporter.run(substring(span.sourceRange), style: style)
+            }
             nested.superscript = true
             nested.subscriptText = false
-            return MarkdownDOCXExporter.run(footnoteNumberText(for: label), style: nested)
+            return MarkdownDOCXExporter.run(String(number), style: nested)
         case .ruby(let reading):
             // Word lacks ruby; emit BASE then the reading parenthesized so the
             // annotation is not lost.

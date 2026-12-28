@@ -23,8 +23,7 @@ final class MarkdownTextViewContainerScrollTests: XCTestCase {
 
     @MainActor
     private func modeToggleEditor(_ source: String) async -> MarkdownTextViewFocusedEditor {
-        let host = makeMarkdownTextViewFocusedEditor()
-        host.window.setContentSize(NSSize(width: 760, height: 280))
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 760, height: 280))
         host.container.scrollView.scrollerStyle = .overlay
         host.container.layoutSubtreeIfNeeded()
         host.container.updateText(source)

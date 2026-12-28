@@ -34,7 +34,14 @@ public extension MarkdownTableEditor {
         rows.insert(Array(repeating: "", count: table.cells[0].count), at: insertIndex)
         var origins = table.cells.indices.map(Optional.some)
         origins.insert(nil, at: insertIndex)
-        return rebuildEdit(table: table, rows: rows, cursorRow: insertIndex, cursorColumn: 0, rowOrigins: origins)
+        return rebuildEdit(
+            text: text,
+            table: table,
+            rows: rows,
+            cursorRow: insertIndex,
+            cursorColumn: 0,
+            rowOrigins: origins
+        )
     }
 
     /// Inserts a new empty column before or after the cursor's column.
@@ -53,7 +60,7 @@ public extension MarkdownTableEditor {
         for index in rows.indices {
             rows[index].insert(index == 1 ? "---" : "", at: min(insertColumn, rows[index].count))
         }
-        return rebuildEdit(table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: insertColumn)
+        return rebuildEdit(text: text, table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: insertColumn)
     }
 
     /// Deletes the data row the cursor is on.
@@ -76,7 +83,14 @@ public extension MarkdownTableEditor {
         // With no data rows left, land on the header.
         let cursorRow = rows.count <= 2 ? 0 : min(table.rowIndex, rows.count - 1)
         let origins = table.cells.indices.filter { $0 != table.rowIndex }.map(Optional.some)
-        return rebuildEdit(table: table, rows: rows, cursorRow: cursorRow, cursorColumn: 0, rowOrigins: origins)
+        return rebuildEdit(
+            text: text,
+            table: table,
+            rows: rows,
+            cursorRow: cursorRow,
+            cursorColumn: 0,
+            rowOrigins: origins
+        )
     }
 
     /// Deletes the column the cursor is in from every row of the table.
@@ -100,6 +114,7 @@ public extension MarkdownTableEditor {
         }
         let newWidest = rows.map(\.count).max() ?? 1
         return rebuildEdit(
+            text: text,
             table: table,
             rows: rows,
             cursorRow: table.rowIndex,
@@ -131,7 +146,7 @@ public extension MarkdownTableEditor {
         while rows[0].count < needed { rows[0].append("") }
         while rows[1].count < needed { rows[1].append("---") }
         rows[1][column] = separatorMarker(for: alignment)
-        return rebuildEdit(table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: column)
+        return rebuildEdit(text: text, table: table, rows: rows, cursorRow: table.rowIndex, cursorColumn: column)
     }
 
     private static func separatorMarker(for alignment: MarkdownColumnAlignment) -> String {

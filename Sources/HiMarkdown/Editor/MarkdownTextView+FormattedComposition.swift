@@ -17,6 +17,7 @@ extension MarkdownTextView {
         }
         if !hasMarkedText(), let container = markdownContainer {
             formattedComposition = nil
+            if replacementRange.location == NSNotFound { container.indentListItemCode(forTyping: string) }
             let selection = replacementRange.location == NSNotFound ? self.selectedRange() : replacementRange
             if let candidate, !candidate.isEmpty, selection == self.selectedRange(),
                let formatting = container.formattedSelection(in: selection),
@@ -40,6 +41,7 @@ extension MarkdownTextView {
         let manager = undoManager
         let restoreUndoRegistration = formattedComposition != nil && manager?.isUndoRegistrationEnabled == true
         if restoreUndoRegistration { manager?.disableUndoRegistration() }
+        if !hasMarkedText() { sourceBeforeComposition = self.string }
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
         if restoreUndoRegistration { manager?.enableUndoRegistration() }
         if let container = markdownContainer { formattedComposition?.textVersion = container.textVersion }

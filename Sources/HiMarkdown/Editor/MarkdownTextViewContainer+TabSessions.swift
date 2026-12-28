@@ -25,7 +25,8 @@ struct EditorTabViewport {
 
     let origin: NSPoint
     let anchor: MarkdownTextViewContainer.ModeViewportAnchor?
-    let layout: Layout
+    /// Nil for a place that was not measured in this editor.
+    let layout: Layout?
 }
 
 extension MarkdownTextViewContainer {
@@ -44,26 +45,11 @@ extension MarkdownTextViewContainer {
         guard installedDocumentSessionID != sessionID else { return }
         // Accept any remaining candidate while the view still has the
         // outgoing document's binding and undo manager.
-        textView.finishFormattedComposition()
+        confirmComposition()
         finishOutgoingDocumentInteraction()
         textView.breakUndoCoalescing()
         if let outgoingID = installedDocumentSessionID, var outgoing = activeEditorTab {
-            if !isChangingDocumentTab {
-                let origin = scrollView.contentView.bounds.origin
-                let viewport = pendingDocumentViewport.flatMap { $0.version == textVersion ? $0.viewport : nil }
-                    ?? EditorTabViewport(
-                        origin: origin,
-                        anchor: origin == .zero ? nil : captureModeViewportAnchor(),
-                        layout: currentTabLayout
-                    )
-                outgoing.presentation = EditorTabPresentation(
-                    source: textView.string,
-                    ranges: textView.selectedRanges,
-                    affinity: textView.selectionAffinity,
-                    viewport: viewport,
-                    footnoteHistory: footnoteHistory
-                )
-            }
+            if !isChangingDocumentTab { outgoing.presentation = currentTabPresentation() }
             inactiveEditorTabs[outgoingID] = outgoing
         }
         pendingSelectionReveal = nil
@@ -74,6 +60,30 @@ extension MarkdownTextViewContainer {
         activeEditorTab = sessionID.map { inactiveEditorTabs.removeValue(forKey: $0) ?? EditorTabSession() }
         isChangingDocumentTab = true
         pendingEmphasisPair = nil
+    }
+
+    private func currentTabPresentation() -> EditorTabPresentation {
+        let origin = scrollView.contentView.bounds.origin
+        let viewport = pendingDocumentViewport.flatMap { $0.version == textVersion ? $0.viewport : nil }
+            ?? EditorTabViewport(
+                origin: origin,
+                anchor: origin == .zero ? nil : captureModeViewportAnchor(),
+                layout: currentTabLayout
+            )
+        return EditorTabPresentation(
+            source: textView.string,
+            ranges: textView.selectedRanges,
+            affinity: textView.selectionAffinity,
+            viewport: viewport,
+            footnoteHistory: footnoteHistory
+        )
+    }
+
+    func presentation(for sessionID: UUID) -> EditorTabPresentation? {
+        guard installedDocumentSessionID == sessionID, !isChangingDocumentTab else {
+            return inactiveEditorTabs[sessionID]?.presentation
+        }
+        return currentTabPresentation()
     }
 
     func discardClosedDocumentSessions(keeping openIDs: Set<UUID>) {
@@ -87,7 +97,8 @@ extension MarkdownTextViewContainer {
     }
 
     func restoreDocumentTabViewport() {
-        guard let pending = pendingDocumentViewport else { return }
+        // Before the first layout there is no viewport to place.
+        guard let pending = pendingDocumentViewport, scrollView.contentView.bounds.height > 0 else { return }
         pendingDocumentViewport = nil
         guard pending.version == textVersion else { return }
         if let anchor = pending.viewport.anchor {

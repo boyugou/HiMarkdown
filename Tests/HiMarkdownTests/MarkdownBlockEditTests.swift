@@ -240,6 +240,18 @@ struct MarkdownBlockEditTests {
         #expect(edit.selectedRangeAfterEdit == NSRange(location: 0, length: 0))
     }
 
+    @Test("Backspace at a heading in a quote or a list item keeps the outer markers", arguments: [
+        ("> ## Head\n", 5, 2), ("- # Head\n", 4, 2), ("  10. ## Head\n", 9, 6), ("> - # Head\n", 6, 4),
+    ])
+    func backspaceAtNestedHeadingRemovesItsPrefix(text: String, caret: Int, start: Int) throws {
+        let edit = try #require(MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(
+            text: text, selectedRange: NSRange(location: caret, length: 0)
+        ))
+        #expect(edit.replacementRange == NSRange(location: start, length: caret - start))
+        #expect(edit.replacementString == "")
+        #expect(edit.selectedRangeAfterEdit == NSRange(location: start, length: 0))
+    }
+
     @Test("Quote/heading marker backspace declines away from the content start")
     func quoteOrHeadingMarkerBackspaceDeclinesElsewhere() {
         #expect(MarkdownBlockEditor.quoteOrHeadingMarkerBackspaceEdit(

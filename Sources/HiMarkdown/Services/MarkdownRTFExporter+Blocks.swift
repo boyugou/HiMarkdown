@@ -14,28 +14,25 @@ extension MarkdownRTFExporter.Renderer {
     /// source) into RTF paragraphs. `source` is the string the blocks index
     /// into. `depth` guards recursion (blockquote / alert / footnote bodies
     /// re-enter this walk).
-    func renderBlocks(_ source: NSString, _ ordered: [MarkdownBlock], depth: Int) -> String {
+    func renderBlocks(_ source: NSString, _ blocks: [MarkdownBlock], depth: Int) -> String {
         guard depth <= MarkdownRTFExporter.maxNestingDepth else {
             return paragraph(MarkdownRTFExporter.escapeText(source as String))
         }
-        let fencedRanges = MarkdownRangeOverlapIndex(ordered.compactMap { block in
-            if case .fencedCodeBlock = block.kind { return block.sourceRange }
-            return nil
-        })
+        let ordered = blocks.withoutLinesOfFencedCode()
         var output = String()
         var index = 0
         while index < ordered.count {
             let block = ordered[index]
-            if case .fencedCodeBlock = block.kind {
-                // render below
-            } else if fencedRanges.intersects(block.sourceRange) {
-                index += 1
-                continue
-            }
             switch block.kind {
             case .blank, .htmlComment, .referenceDefinition,
-                 .fencedCodeDelimiter, .mathBlockDelimiter, .htmlBlock,
-                 .tableOfContents:
+                 .fencedCodeDelimiter, .mathBlockDelimiter, .tableOfContents:
+                index += 1
+            case .htmlBlock:
+                // The source is all there is to show of raw HTML, as in Word.
+                output += paragraph(
+                    substring(source, block.sourceRange).components(separatedBy: .newlines)
+                        .map(MarkdownRTFExporter.escapeText).joined(separator: "\\line ")
+                )
                 index += 1
             case .frontMatter:
                 // The editor shows front matter as a visible metadata card; export
@@ -51,21 +48,13 @@ extension MarkdownRTFExporter.Renderer {
                 index += 1
             case .paragraph:
                 let runEnd = runOf(ordered, from: index) { if case .paragraph = $0.kind { return true }; return false }
-                // Soft-wrapped lines join with `\line`, but a hard line break
-                // (`  \n` or `\`+`\n`) already emitted `\line` via its inline
-                // `.hardLineBreak` span (the only producer of `\line `), so adding
-                // another join would double it into a blank line.
-                var joined = ""
-                for blockInRun in ordered[index..<runEnd] {
-                    let piece = inlineFor(source, blockInRun.contentRange)
-                    if !joined.isEmpty, !joined.hasSuffix("\\line ") { joined += "\\line " }
-                    joined += piece
-                }
-                output += paragraph(joined)
+                output += paragraph(
+                    ordered[index..<runEnd].map { inlineFor(source, $0.contentRange) }
+                        .joined(separator: "\\line ")
+                )
                 index = runEnd
             case .quote:
-                var runEnd = index + 1
-                while runEnd < ordered.count, ordered[runEnd].kind == .quote { runEnd += 1 }
+                let runEnd = ordered.endOfQuote(from: index, in: source)
                 let innerSource = ordered[index..<runEnd]
                     .map { substring(source, $0.contentRange) }
                     .joined(separator: "\n")
@@ -82,7 +71,7 @@ extension MarkdownRTFExporter.Renderer {
                 if language?.lowercased() == "mermaid" {
                     output += captionParagraph("Diagram (Mermaid)")
                 }
-                output += codeBlock(substring(source, block.contentRange), language: language)
+                output += codeBlock(block.fencedCodeText(in: source), language: language)
                 index += 1
             case .indentedCodeBlock:
                 var runEnd = index + 1
@@ -169,11 +158,14 @@ extension MarkdownRTFExporter.Renderer {
 
     /// Heading paragraph: larger font (scaled by level) and bold.
     private func headingParagraph(level: Int, content: String) -> String {
-        let clamped = max(1, min(6, level))
+        "\\pard\\sa120\\sb120" + headingText(content, level: level) + "\\par\n"
+    }
+
+    func headingText(_ content: String, level: Int) -> String {
         // 1 -> 32pt … 6 -> 13pt, in half-points.
         let sizes = [64, 56, 48, 40, 32, 26]
-        let fs = sizes[clamped - 1]
-        return "\\pard\\sa120\\sb120\\fs\(fs)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)\\par\n"
+        let size = sizes[max(1, min(6, level)) - 1]
+        return "\\fs\(size)\\b " + content + "\\b0\\fs\(MarkdownRTFExporter.bodyHalfPoints)"
     }
 
     /// Blockquote: italic, indented, with a left border bar. The inner source
@@ -241,22 +233,17 @@ extension MarkdownRTFExporter.Renderer {
 
     // MARK: - Footnotes
 
-    /// Renders the trailing notes section for footnotes referenced in the
-    /// document, one indented paragraph per note. Skips definitions whose label
-    /// was never referenced.
+    /// The notes that the text refers to, one indented paragraph for each, in the order of their numbers.
     private func footnoteSection() -> String {
-        let referenced = Set(spans.compactMap { span -> String? in
-            if case let .footnoteReference(label) = span.kind { return label } else { return nil }
-        })
-        let used = footnotes.filter { referenced.contains($0.label) }
+        let used = footnotes.compactMap { note in footnoteNumber(of: note.label).map { (number: $0, body: note.body) } }
+            .sorted { $0.number < $1.number }
         guard !used.isEmpty else { return "" }
         var output = "\\pard\\sb240\\brdrt\\brdrs\\brdrw10\\sa120 " + group(
             "\\b ",
             MarkdownRTFExporter.escapeText("Notes")
         ) + "\\par\n"
         for note in used {
-            let marker = group("\\super ", MarkdownRTFExporter.escapeText(footnoteNumberText(for: note.label)))
-            output += "\\pard\\li240\\sa80 " + marker + " " + note.body + "\\par\n"
+            output += "\\pard\\li240\\sa80 " + group("\\super ", String(note.number)) + " " + note.body + "\\par\n"
         }
         return output
     }
@@ -266,40 +253,17 @@ extension MarkdownRTFExporter.Renderer {
     /// repeated label is dropped.
     private func consumeFootnoteDefinition(_ source: NSString, _ ordered: [MarkdownBlock], from index: Int) -> Int {
         let block = ordered[index]
-        var contEnd = index + 1
-        var continuationLines: [String] = []
-        while contEnd < ordered.count {
-            if case .blank = ordered[contEnd].kind { continuationLines.append(""); contEnd += 1; continue }
-            guard MarkdownRTFExporter.leadingWhitespace(of: ordered[contEnd].sourceRange, in: source) >= 4
-            else { break }
-            let line = substring(source, ordered[contEnd].sourceRange)
-            continuationLines.append(String(line.drop { $0 == " " || $0 == "\t" }))
-            contEnd += 1
+        let (continuation, end) = ordered.footnoteContinuation(after: index, in: source)
+        if let label = block.footnoteLabel(in: source), !footnotes.contains(where: { $0.label == label }) {
+            let lines = [substring(source, block.contentRange)] + continuation
+            let text = lines.map { $0.drop { $0 == " " || $0 == "\t" } }.joined(separator: " ")
+            footnotes.append((label: label, body: renderInlineMarkdown(text)))
         }
-        while continuationLines.last == "" { continuationLines.removeLast() }
-        if let label = MarkdownRTFExporter.footnoteLabel(block: block, in: source),
-           !footnotes.contains(where: { $0.label == label }) {
-            let firstLine = String(substring(source, block.contentRange).drop { $0 == " " || $0 == "\t" })
-            let full = ([firstLine] + continuationLines).joined(separator: " ")
-            footnotes.append((label: label, body: renderInlineMarkdown(full)))
-        }
-        return contEnd
+        return end
     }
 }
 
 extension MarkdownRTFExporter {
-    /// The label of a footnote definition (`[^label]:` → `label`), or `nil`.
-    static func footnoteLabel(block: MarkdownBlock, in source: NSString) -> String? {
-        guard let markupRange = block.markupRange else { return nil }
-        let location = max(0, markupRange.location)
-        let length = max(0, min(markupRange.length, source.length - location))
-        guard length > 0 else { return nil }
-        let markup = source.substring(with: NSRange(location: location, length: length))
-        guard markup.hasPrefix("[^"), let closing = markup.firstIndex(of: "]") else { return nil }
-        let start = markup.index(markup.startIndex, offsetBy: 2)
-        return String(markup[start..<closing])
-    }
-
     /// Count of leading space/tab columns in `range` (tabs count as one).
     static func leadingWhitespace(of range: NSRange, in source: NSString) -> Int {
         MarkdownListIndent.leadingWhitespaceColumns(of: range, in: source)

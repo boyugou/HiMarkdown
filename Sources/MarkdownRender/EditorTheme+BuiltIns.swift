@@ -45,7 +45,7 @@ public extension EditorTheme {
             ThemeColorToken.syntaxKeyword.rawValue: "#CF222E",
             ThemeColorToken.syntaxString.rawValue: "#0A3069",
             ThemeColorToken.syntaxNumber.rawValue: "#0550AE",
-            ThemeColorToken.syntaxComment.rawValue: "#6E7781",
+            ThemeColorToken.syntaxComment.rawValue: "#6A737D",
             ThemeColorToken.syntaxType.rawValue: "#953800",
             ThemeColorToken.syntaxAttribute.rawValue: "#8250DF",
         ]
@@ -99,25 +99,25 @@ public extension EditorTheme {
             ThemeColorToken.background.rawValue: "#F4ECD8",
             ThemeColorToken.text.rawValue: "#5B4636",
             ThemeColorToken.heading.rawValue: "#3A2C1F",
-            ThemeColorToken.secondaryText.rawValue: "#8A7B68",
+            ThemeColorToken.secondaryText.rawValue: "#70624F",
             ThemeColorToken.accent.rawValue: "#6E3D14",
             ThemeColorToken.link.rawValue: "#6E3D14",
             ThemeColorToken.codeBackground.rawValue: "#EAE0C9",
             ThemeColorToken.codeText.rawValue: "#5B4636",
-            ThemeColorToken.mathSource.rawValue: "#7C6B5A",
+            ThemeColorToken.mathSource.rawValue: "#796857",
             ThemeColorToken.highlight.rawValue: "#D9B44A",
             ThemeColorToken.syntaxKeyword.rawValue: "#8A4B2F",   // burnt sienna
-            ThemeColorToken.syntaxString.rawValue: "#5C6B3A",    // olive
-            ThemeColorToken.syntaxNumber.rawValue: "#9C5A2A",    // rust
-            ThemeColorToken.syntaxComment.rawValue: "#A0907A",   // muted tan
+            ThemeColorToken.syntaxString.rawValue: "#5A6938",    // olive
+            ThemeColorToken.syntaxNumber.rawValue: "#945322",    // rust
+            ThemeColorToken.syntaxComment.rawValue: "#71624D",   // muted tan
             ThemeColorToken.syntaxType.rawValue: "#7A5C2E",      // dark gold
             ThemeColorToken.syntaxAttribute.rawValue: "#7A4B5A", // muted mauve
         ]
     )
 
-    /// Solstice Light — a warm, low-contrast paper ground with a desaturated
-    /// accent palette (blue, green, cyan, magenta, yellow, violet) tuned for
-    /// long reading sessions.
+    /// Solstice Light — a warm paper ground with teal-gray text and an accent
+    /// palette (blue, green, cyan, magenta, yellow, violet) tuned for long
+    /// reading sessions.
     static let solsticeLight = EditorTheme(
         id: builtInID(3),
         name: "Solstice Light",
@@ -126,13 +126,15 @@ public extension EditorTheme {
         // A terminal-heritage monospace face: Monaco, the classic Mac console font.
         codeFontName: "Monaco",
         colors: solsticeColors(
-            background: "#FDF6E3", body: "#657B83", emphasized: "#586E75",
-            secondary: "#93A1A1", codeBackground: "#EEE8D5", comment: "#93A1A1"
+            background: "#FDF6E3", body: "#42575F", emphasized: "#32474E",
+            secondary: "#5E6B6B", codeBackground: "#EEE8D5", accents: SolsticeAccents(
+                blue: "#0376BA", green: "#606F04", cyan: "#00756E",
+                magenta: "#C22274", yellow: "#846404", violet: "#5D60B2"
+            )
         )
     )
 
-    /// Solstice Dark — the same accent palette inverted onto a deep teal
-    /// ground (the accent hues are shared between the light and dark variants).
+    /// Solstice Dark — the same accent hues on a deep teal ground.
     static let solsticeDark = EditorTheme(
         id: builtInID(4),
         name: "Solstice Dark",
@@ -140,37 +142,40 @@ public extension EditorTheme {
         prefersDarkAppearance: true,
         codeFontName: "Monaco",
         colors: solsticeColors(
-            background: "#002B36", body: "#839496", emphasized: "#93A1A1",
-            secondary: "#586E75", codeBackground: "#073642", comment: "#586E75"
+            background: "#002B36", body: "#A3B5B7", emphasized: "#BDCCCC",
+            secondary: "#859CA3", codeBackground: "#073642", accents: SolsticeAccents(
+                blue: "#3193DB", green: "#8DA218", cyan: "#35A99F",
+                magenta: "#FC5EA5", yellow: "#BE9218", violet: "#8A91E7"
+            )
         )
     )
 
-    /// Solstice's accent hues are identical across light and dark; only the
-    /// ground/text tones differ. Shared so both variants stay in lockstep.
+    /// The same six hues in both variants, each as light or as dark as its ground needs.
+    private struct SolsticeAccents {
+        let blue, green, cyan, magenta, yellow, violet: String
+    }
+
     private static func solsticeColors(
         background: String, body: String, emphasized: String,
-        secondary: String, codeBackground: String, comment: String
+        secondary: String, codeBackground: String, accents: SolsticeAccents
     ) -> [String: String] {
         [
             ThemeColorToken.background.rawValue: background,
             ThemeColorToken.text.rawValue: body,
             ThemeColorToken.heading.rawValue: emphasized,
             ThemeColorToken.secondaryText.rawValue: secondary,
-            ThemeColorToken.accent.rawValue: "#268BD2",   // blue
-            ThemeColorToken.link.rawValue: "#268BD2",     // blue
+            ThemeColorToken.accent.rawValue: accents.blue,
+            ThemeColorToken.link.rawValue: accents.blue,
             ThemeColorToken.codeBackground.rawValue: codeBackground,
             ThemeColorToken.codeText.rawValue: body,
-            // Explicit emphasized tone for editable display-math source, matching
-            // the other built-ins; the alpha fallback would push it toward
-            // illegible on Solstice's low-contrast body color.
-            ThemeColorToken.mathSource.rawValue: emphasized,
+            ThemeColorToken.mathSource.rawValue: secondary,
             ThemeColorToken.highlight.rawValue: "#B58900", // yellow
-            ThemeColorToken.syntaxKeyword.rawValue: "#859900",   // green
-            ThemeColorToken.syntaxString.rawValue: "#2AA198",    // cyan
-            ThemeColorToken.syntaxNumber.rawValue: "#D33682",    // magenta
-            ThemeColorToken.syntaxComment.rawValue: comment,
-            ThemeColorToken.syntaxType.rawValue: "#B58900",      // yellow
-            ThemeColorToken.syntaxAttribute.rawValue: "#6C71C4", // violet
+            ThemeColorToken.syntaxKeyword.rawValue: accents.green,
+            ThemeColorToken.syntaxString.rawValue: accents.cyan,
+            ThemeColorToken.syntaxNumber.rawValue: accents.magenta,
+            ThemeColorToken.syntaxComment.rawValue: secondary,
+            ThemeColorToken.syntaxType.rawValue: accents.yellow,
+            ThemeColorToken.syntaxAttribute.rawValue: accents.violet,
         ]
     }
 

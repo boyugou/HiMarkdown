@@ -16,10 +16,10 @@ struct MarkdownDocumentWorkspace: Equatable {
     private(set) var activeIndex: Int
     private(set) var recentlyClosedDocuments: [MarkdownDocument]
 
-    init(initial: MarkdownDocument = .empty) {
+    init(initial: MarkdownDocument = .empty, recentlyClosed: [MarkdownDocument] = []) {
         self.documents = [initial]
         self.activeIndex = 0
-        self.recentlyClosedDocuments = []
+        self.recentlyClosedDocuments = recentlyClosed
     }
 
     var activeDocument: MarkdownDocument {
@@ -109,7 +109,7 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// about this tab's file.
     private mutating func advanceSavedBaseline(from savedDocument: MarkdownDocument, at index: Int) -> Bool {
         guard let savedURL = savedDocument.fileURL,
-              documents[index].fileURL?.standardizedFileURL == savedURL.standardizedFileURL else {
+              documents[index].fileURL?.isSameDocument(as: savedURL) == true else {
             return false
         }
         documents[index].savedText = savedDocument.savedText
@@ -141,6 +141,22 @@ struct MarkdownDocumentWorkspace: Equatable {
         return true
     }
 
+    /// The tab of a file, however its path is spelled: `/var` and `/private/var`
+    /// from a bookmark, `a/../b` from a wikilink, a link or other capitals.
+    private func tab(for url: URL) -> Int? {
+        documents.firstIndex { $0.fileURL?.isSameDocument(as: url) == true }
+    }
+
+    /// Shows what is on the disk in a tab without unsaved text. The tab keeps
+    /// the path it has.
+    private mutating func refresh(_ index: Int, from loaded: MarkdownDocument) {
+        guard !documents[index].isDirty else { return }
+        var refreshed = documents[index].refreshed(fromDisk: loaded)
+        refreshed.fileURL = documents[index].fileURL
+        refreshed.displayName = documents[index].displayName
+        documents[index] = refreshed
+    }
+
     /// Appends a new tab and activates it.
     mutating func addNew(_ document: MarkdownDocument = .empty) {
         documents.append(document)
@@ -169,27 +185,32 @@ struct MarkdownDocumentWorkspace: Equatable {
         return addedDocument
     }
 
+    /// Adds the documents of a window that returned. They replace the untouched
+    /// placeholder; what a person began in the meantime stays in front.
+    mutating func addReopened(_ reopened: [MarkdownDocument], active: UUID?, replacingPlaceholder: Bool) {
+        guard let first = reopened.first else { return }
+        guard replacingPlaceholder, isLoneEmptyDefault else {
+            documents += reopened
+            return
+        }
+        documents = reopened
+        setActive(id: first.sessionID)
+        if let active { setActive(id: active) }
+    }
+
     /// Apply a file read against the workspace that began it. A clean tab may
     /// have been saved, renamed, replaced or closed while waiting for the disk.
     @discardableResult
     mutating func applyDocumentOpen(
         _ document: MarkdownDocument, startedFrom initialWorkspace: Self, activate: Bool
     ) -> Bool {
-        let url = document.fileURL?.standardizedFileURL
-        let original = url.flatMap { url in
-            initialWorkspace.documents.first { $0.fileURL?.standardizedFileURL == url }
-        }
-        if let original,
-           !documents
-               .contains(where: { $0.sessionID == original.sessionID && $0.fileURL?.standardizedFileURL == url }) {
-            return false
-        }
-        if let url, let index = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {
+        let existing = document.fileURL.flatMap(tab)
+        let original = document.fileURL.flatMap(initialWorkspace.tab).map { initialWorkspace.documents[$0] }
+        if let original, existing.map({ documents[$0].sessionID }) != original.sessionID { return false }
+        if let existing {
             guard activate else { return false }
-            if !documents[index].isDirty, documents[index] == original {
-                documents[index] = documents[index].refreshed(fromDisk: document)
-            }
-            activeIndex = index
+            if documents[existing] == original { refresh(existing, from: document) }
+            activeIndex = existing
         } else if activate {
             if initialWorkspace.isLoneEmptyDefault, activeDocumentID == initialWorkspace.activeDocumentID,
                WelcomeViewVisibility.shouldShowWelcome(for: activeDocument), !activeDocument.isAutosavedUntitled {
@@ -211,20 +232,13 @@ struct MarkdownDocumentWorkspace: Equatable {
     /// opens their first file — so opening one file from the welcome state
     /// does not leave a phantom Untitled behind it.
     mutating func addOrActivate(_ document: MarkdownDocument) {
-        // Standardized comparison, matching `updateFileURL`: two path
-        // spellings of one file (`/var` vs `/private/var` from a bookmark,
-        // `a/../b` from wikilink resolution) must activate the existing tab,
-        // not open a second tab editing the same file.
-        if let url = document.fileURL?.standardizedFileURL,
-           let existing = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {
+        if let existing = document.fileURL.flatMap(tab) {
             // Re-opening a file that is already open activates its tab. Only
             // replace the in-memory document when that tab has no unsaved edits,
             // so opening the same file again can never silently discard the
             // user's unsaved work; a clean tab is refreshed from the freshly
             // loaded copy (picking up any on-disk changes).
-            if !documents[existing].isDirty {
-                documents[existing] = documents[existing].refreshed(fromDisk: document)
-            }
+            refresh(existing, from: document)
             activeIndex = existing
             return
         }
@@ -237,17 +251,50 @@ struct MarkdownDocumentWorkspace: Equatable {
         activeIndex = documents.count - 1
     }
 
-    /// Re-points an open tab from `oldURL` to `newURL` after the file is
-    /// renamed on disk, so the tab keeps editing the same (now renamed) file.
-    /// A no-op when the file is not open in any tab.
-    mutating func updateFileURL(from oldURL: URL, to newURL: URL) {
-        guard let index = documents.firstIndex(where: {
-            $0.fileURL?.standardizedFileURL == oldURL.standardizedFileURL
-        }) else { return }
-        documents[index].fileURL = newURL
-        // The tab/window title reads displayName; without this the old
-        // filename lingers until the next save.
-        documents[index].displayName = newURL.lastPathComponent
+    /// The open and the recently closed documents in `place`, a file or a folder,
+    /// with their paths below it.
+    func paths(below place: URL) -> [UUID: String] {
+        (documents + recentlyClosedDocuments).reduce(into: [:]) { paths, document in
+            paths[document.sessionID] = document.fileURL?.path(below: place)
+        }
+    }
+
+    /// Re-points those documents after the place was renamed or moved, so that
+    /// they keep editing the same files.
+    mutating func updateFileURLs(
+        _ paths: [UUID: String], movedTo place: URL,
+        _ followLinks: (inout MarkdownDocument, _ path: String) -> Void = { _, _ in }
+    ) {
+        update(paths) { document, path in
+            let url = place.appendingPath(below: path)
+            followLinks(&document, path)
+            document.fileURL = url
+            // The tab and window titles read displayName; without this the old
+            // file name lingers until the next save.
+            document.displayName = url.lastPathComponent
+        }
+    }
+
+    /// Changes those documents where they are.
+    mutating func update(_ paths: [UUID: String], _ change: (inout MarkdownDocument, _ path: String) -> Void) {
+        func update(_ document: inout MarkdownDocument) {
+            guard let path = paths[document.sessionID] else { return }
+            change(&document, path)
+        }
+        for index in documents.indices { update(&documents[index]) }
+        for index in recentlyClosedDocuments.indices { update(&recentlyClosedDocuments[index]) }
+    }
+
+    /// Whether a tab belongs to the file `url`, or to a file in the folder `url`.
+    /// The file itself can be gone. The tab then has the only copy of the text,
+    /// which another file with that name would replace. Tabs of `moving`, which
+    /// is about to get the name, do not count.
+    func hasOpenDocument(at url: URL, besides moving: [URL]) -> Bool {
+        documents.contains { document in
+            guard let file = document.fileURL,
+                  file.path(below: url) != nil || file.isSameDocument(as: url) else { return false }
+            return !moving.contains { file.path(below: $0) != nil }
+        }
     }
 
     /// Removes the tab at the given index. The workspace always retains at
@@ -279,8 +326,7 @@ struct MarkdownDocumentWorkspace: Equatable {
     @discardableResult
     mutating func reopenLastClosed() -> Bool {
         guard let document = recentlyClosedDocuments.popLast() else { return false }
-        if let url = document.fileURL?.standardizedFileURL,
-           let existing = documents.firstIndex(where: { $0.fileURL?.standardizedFileURL == url }) {
+        if let existing = document.fileURL.flatMap(tab) {
             activeIndex = existing
             return true
         }
@@ -292,6 +338,10 @@ struct MarkdownDocumentWorkspace: Equatable {
         documents.append(document)
         activeIndex = documents.count - 1
         return true
+    }
+
+    mutating func forgetLastClosed() {
+        _ = recentlyClosedDocuments.popLast()
     }
 
     /// Whether the workspace currently holds only the welcome-state empty

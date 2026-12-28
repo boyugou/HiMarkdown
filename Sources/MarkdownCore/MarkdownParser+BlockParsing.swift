@@ -25,27 +25,32 @@ extension MarkdownParser {
 
     // MARK: - Block parsing
 
-    /// `startsDocument` is false for lines out of the middle of a document, where `---` opens no front matter.
-    func parseBlocks(_ source: String, startsDocument: Bool = true) -> [MarkdownBlock] {
-        var lineBlocks: [MarkdownBlock] = []
+    func parseBlocks(_ source: String) -> [MarkdownBlock] {
+        var context = MarkdownLineContext()
+        return parseBlocks(source, startsDocument: true, context: &context)
+    }
+
+    /// `startsDocument` is false for lines out of the middle of a document, where `---` opens no
+    /// front matter. `context` is what the text above them hands down, and afterwards what they hand on.
+    func parseBlocks(
+        _ source: String, startsDocument: Bool, context: inout MarkdownLineContext
+    ) -> [MarkdownBlock] {
         let nsSource = source as NSString
-        let lineIndex = SourceLineIndex(source)
-        lineBlocks.reserveCapacity(lineIndex.lines.count)
-
-        for line in lineIndex.lines {
-            let lineText = nsSource.substring(with: line.contentRange)
-            lineBlocks.append(parseBlock(line: lineText, lineRange: line.contentRange))
-        }
-        demoteIndentedLinesContinuingParagraphs(&lineBlocks)
-
-        let absorbing = parseAbsorbingBlocks(from: lineBlocks, source: source, startsDocument: startsDocument)
+        var lineBlocks = lineBlocks(of: source)
+        let absorbing = parseAbsorbingBlocks(
+            from: &lineBlocks, source: source, startsDocument: startsDocument, context: &context
+        )
         let containers = absorbing.all
         // Use the same boundaries for setext and filtering. Otherwise a heading
         // can absorb a comment and be dropped along with it, leaving unstyled lines.
         let containerIndex = MarkdownRangeOverlapIndex(containers.map(\.sourceRange))
-        // A table claims its rows first. A row can stand above `---` or start with a colon.
+        // A table claims its rows first. A row can stand above `---` or start with a colon, and
+        // takes up a whole line.
         let tableBlocks = parseTableBlocks(
-            from: lineBlocks.lazy.filter { !containerIndex.intersects($0.sourceRange) }.map(\.withoutDefinitionMarker),
+            from: lineBlocks.lazy.filter {
+                !containerIndex.intersects($0.sourceRange)
+                    && !absorbing.textBehindComments.contains($0.sourceRange.location)
+            }.map(\.withoutDefinitionMarker),
             source: source
         )
         let tableRangeKeys = Set(tableBlocks.map { rangeKey($0.sourceRange) })
@@ -56,9 +61,12 @@ extension MarkdownParser {
         // A setext heading or a table row cannot also become a definition term.
         let definitionBlocks = parseDefinitionLists(from: setextBlocks) { tableRangeKeys.contains(rangeKey($0)) }
         let retainedDelimiterKeys = retainedFencedCodeDelimiterKeys(for: absorbing.fencedCode)
+        let itemFenceStarts = Set(absorbing.itemFences.map(\.sourceRange.location))
         let blocks = definitionBlocks.filter { block in
             guard containerIndex.intersects(block.sourceRange) else { return true }
+            // A list item stays although fenced code begins on its line.
             return retainedDelimiterKeys.contains(rangeKey(block.sourceRange))
+                || block.contentRange.length == 0 && itemFenceStarts.contains(block.contentRange.location)
         }
 
         let nonTableBlocks = blocks.filter { block in
@@ -80,6 +88,14 @@ extension MarkdownParser {
         return nonAlertBlocks + containers + tableBlocks + alertBlocks
     }
 
+    /// One block for each line, from the line alone.
+    func lineBlocks(of source: String) -> [MarkdownBlock] {
+        let nsSource = source as NSString
+        return SourceLineIndex(source).lines.map { line in
+            parseBlock(line: nsSource.substring(with: line.contentRange), lineRange: line.contentRange)
+        }
+    }
+
     private func retainedFencedCodeDelimiterKeys(for blocks: [MarkdownBlock]) -> Set<Int64> {
         var keys: Set<Int64> = []
         for block in blocks {
@@ -94,7 +110,7 @@ extension MarkdownParser {
         return keys
     }
 
-    private func parseBlock(line: String, lineRange: NSRange) -> MarkdownBlock {
+    func parseBlock(line: String, lineRange: NSRange) -> MarkdownBlock {
         // A line of zero length OR containing only spaces and tabs is a blank
         // line per CommonMark: it separates paragraphs even when not literally
         // empty. Hard-line-break trailing spaces live on content-bearing lines

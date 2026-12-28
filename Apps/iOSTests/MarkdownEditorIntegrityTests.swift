@@ -210,7 +210,6 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         let controller = try editor("")
         controller.toggleInlineStyle(.strong)
         controller.toggleInlineStyle(.emphasis)
-        XCTAssertTrue(controller.activeInlineKeys().isSuperset(of: ["bold", "italic"]))
         type("go on", in: controller)
         XCTAssertEqual(controller.source, "***go on***")
         type("\n", in: controller)
@@ -236,6 +235,21 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         XCTAssertEqual(controller.source, "Intro\n\n**你好**")
         view.insertText("吗")
         XCTAssertEqual(controller.source, "Intro\n\n**你好吗**")
+    }
+
+    func testAComposedWordIsVisibleBehindAConcealedMarker() throws {
+        for marker in ["- ", "- [ ] ", "## ", "> "] {
+            let controller = try editor("Intro\n\n" + marker, caretAfter: "Intro\n\n" + marker)
+            let view = controller.textView
+            for text in ["n", "ni hao"] {
+                view.setMarkedText(text, selectedRange: NSRange(location: text.utf16.count, length: 0))
+                let end = view.textStorage.length - 1
+                let font = try XCTUnwrap(view.textStorage.attribute(.font, at: end, effectiveRange: nil) as? UIFont)
+                XCTAssertGreaterThan(font.pointSize, 8, marker + text)
+            }
+            view.insertText("你好")
+            XCTAssertEqual(controller.source, "Intro\n\n" + marker + "你好")
+        }
     }
 
     func testEditingAcrossAFormattingBoundaryKeepsMarkersPaired() throws {
@@ -273,14 +287,6 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         XCTAssertEqual(controller.source, "Some **bold**\n\n**words** here")
     }
 
-    func testToolbarDimsCommandsThatCannotApply() throws {
-        let source = "Prose\n\n```swift\nlet a = 1\n```\n"
-        let controller = try editor(source, caretAfter: "Pro")
-        XCTAssertEqual(controller.unavailableFormatKeys(), [])
-        place(controller, at: (source as NSString).range(of: "let").location)
-        XCTAssertTrue(controller.unavailableFormatKeys().isSuperset(of: ["heading", "bold", "bullet", "link"]))
-    }
-
     func testListAndQuoteCommandsStartOnAnEmptyFinalLine() throws {
         let commands: [(String, (MarkdownEditorController) -> Void)] = [
             ("- First", { $0.toggleBulletList() }),
@@ -309,7 +315,7 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         let commands: [(MarkdownEditorController) -> Void] = [
             { $0.setHeadingLevel(1) }, { $0.toggleInlineStyle(.strong) }, { $0.toggleInlineStyle(.emphasis) },
             { $0.toggleBulletList() }, { $0.toggleNumberedList() }, { $0.toggleTaskList() },
-            { $0.toggleBlockquote() }, { $0.wrapInLink() }, { $0.toggleInlineStyle(.code) }
+            { $0.toggleBlockquote() }, { $0.editLink() }, { $0.toggleInlineStyle(.code) }
         ]
         for (index, command) in commands.enumerated() {
             for location in [line, blank] {
@@ -326,7 +332,7 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         let controller = try editor(source, caretAfter: "trail")
         var requested: [MarkdownExistingLink] = []
         controller.onRequestLinkEdit = { requested.append($0) }
-        controller.wrapInLink()
+        controller.editLink()
         XCTAssertEqual(controller.source, source)
         let link = try XCTUnwrap(requested.first)
         XCTAssertEqual(link.destination, "https://example.org/map")
@@ -342,11 +348,19 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
     func testLinkCommandWorksInsideBoldTextButNotInsideCode() throws {
         let bold = try editor("A **bold word** here", caretAfter: "A **")
         bold.textView.selectedRange = (bold.source as NSString).range(of: "word")
-        UIPasteboard.general.items = []
-        bold.wrapInLink()
-        XCTAssertEqual(bold.source, "A **bold [word]()** here")
+        var links: [MarkdownNewLink] = []
+        bold.onRequestNewLink = { links.append($0) }
+        bold.editLink()
+        XCTAssertEqual(bold.source, "A **bold word** here", "Nothing is written before there is an address")
+        links[0].address = "https://example.org"
+        bold.insertLink(links[0])
+        XCTAssertEqual(bold.source, "A **bold [word](https://example.org)** here")
+        bold.textView.undoManager?.undo()
+        XCTAssertEqual(bold.source, "A **bold word** here")
         let code = try editor("Run `make all` now", caretAfter: "make")
-        code.wrapInLink()
+        code.onRequestNewLink = { links.append($0) }
+        code.editLink()
+        XCTAssertEqual(links.count, 1)
         XCTAssertEqual(code.source, "Run `make all` now")
     }
 

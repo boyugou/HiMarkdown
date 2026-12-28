@@ -21,7 +21,7 @@ struct AppCommandDefinition: Identifiable {
         case codeBlockContext
         case documentFile
         case recentlyClosedDocument
-        case closeableDocument
+        case keyWindow
         case revertableDocument
         case saveableDocuments
         case multipleDocuments
@@ -52,7 +52,7 @@ struct AppCommandDefinition: Identifiable {
         formatAvailability: MarkdownFormatAvailability? = nil,
         documentFileAvailable: Bool = false,
         recentlyClosedDocumentAvailable: Bool = false,
-        closeableDocumentAvailable: Bool = false,
+        keyWindowAvailable: Bool = false,
         revertableDocumentAvailable: Bool = false,
         saveableDocumentsAvailable: Bool = false,
         multipleDocumentsAvailable: Bool = false
@@ -80,8 +80,8 @@ struct AppCommandDefinition: Identifiable {
             return documentFileAvailable
         case .recentlyClosedDocument:
             return recentlyClosedDocumentAvailable
-        case .closeableDocument:
-            return closeableDocumentAvailable
+        case .keyWindow:
+            return keyWindowAvailable
         case .revertableDocument:
             return revertableDocumentAvailable
         case .saveableDocuments:
@@ -122,16 +122,15 @@ struct AppCommandDefinition: Identifiable {
         title: String,
         target: EditorBehaviorPreferenceToggle.Target,
         shortcut: AppCommandShortcut? = nil,
+        availability: Availability = .always,
         helpDescription: String? = nil
     ) -> AppCommandDefinition {
-        // Behavior-mode commands render as @AppStorage-bound toggles (see
-        // HiMarkdownCommands.modeBinding), so they never post a notification —
-        // notificationName stays nil.
+        // These are drawn by `CommandPreferenceToggle` and post nothing.
         AppCommandDefinition(
             id: id,
             title: title,
             kind: .notification,
-            availability: .always,
+            availability: availability,
             notificationName: nil,
             payload: nil,
             finderAction: nil,
@@ -219,6 +218,7 @@ struct AppCommandDefinition: Identifiable {
                 return
             }
             Self.applyGlobalPreferenceMutation(for: notificationName)
+            guard !DocumentWindows.shared.perform(notificationName, object: payload) else { return }
             center.post(name: notificationName, object: payload)
         case .textFinder:
             guard let finderAction else {

@@ -4,6 +4,9 @@ import PlatformKit
 public enum MarkdownGlyphArtwork {
     case image(PlatformImage)
     case formula(MathFormula)
+    case diagram(DiagramPicture)
+    case text(NSAttributedString)
+    case missingPicture(MissingPicture)
 
     /// Draws upright into the current context, whose y axis points down in
     /// both editors.
@@ -23,12 +26,21 @@ public enum MarkdownGlyphArtwork {
             image.draw(in: rect)
             #endif
         case let .formula(formula):
-            #if canImport(AppKit)
-            let context = NSGraphicsContext.current?.cgContext
-            #else
-            let context = UIGraphicsGetCurrentContext()
-            #endif
-            if let context { formula.draw(in: rect, context: context) }
+            if let context = Self.currentContext { formula.draw(in: rect, context: context) }
+        case let .diagram(picture):
+            if let context = Self.currentContext { picture.draw(in: rect, context: context) }
+        case let .text(text):
+            text.draw(in: rect)
+        case let .missingPicture(notice):
+            notice.draw(in: rect)
         }
+    }
+
+    static var currentContext: CGContext? {
+        #if canImport(AppKit)
+        NSGraphicsContext.current?.cgContext
+        #else
+        UIGraphicsGetCurrentContext()
+        #endif
     }
 }

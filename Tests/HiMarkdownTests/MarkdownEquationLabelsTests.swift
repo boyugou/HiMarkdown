@@ -130,8 +130,8 @@ final class MarkdownEquationLabelsTests: XCTestCase {
         let inlineStyles = try readSourceFile("Sources/MarkdownRender/MarkdownAttributeRenderer+InlineStyles.swift")
         // The full-document index builds must not run unconditionally before the
         // span loop; they are routed through the lazy MarkdownInlineRenderIndexes.
-        XCTAssertTrue(inlineStyles.contains("MarkdownInlineRenderIndexes(document: document)"))
-        XCTAssertFalse(inlineStyles.contains("MarkdownFootnoteIndex.definitionsByLabel(in: document)"))
+        XCTAssertTrue(inlineStyles.contains("MarkdownInlineRenderIndexes(document: document, footnotes: footnotes)"))
+        XCTAssertFalse(inlineStyles.contains("MarkdownFootnotes(in: document"))
         XCTAssertFalse(inlineStyles.contains("MarkdownEquationLabels.numbersByLabel(in: document"))
     }
 

@@ -23,10 +23,26 @@ public final class MarkdownCodeBlockBackground {
     /// label in the panel's bottom-right chrome. `nil` for indented code or a bare
     /// fence with no language.
     public let language: String?
-    /// Left inset (points) of the panel from the text column edge. Non-zero for a
-    /// code block nested in a blockquote, so its panel sits inside the quote —
-    /// indented past the quote bar — instead of covering the rail.
+    /// From the left and the right edge of the text column to the panel. A panel in a list item, a
+    /// quote or a callout starts at the text around it.
     public let leadingInset: CGFloat
+    public let trailingInset: CGFloat
+    /// The room between the panel's edges and its first and last line. The paragraph styles of
+    /// these lines keep it free.
+    public let topPadding: CGFloat
+    public let bottomPadding: CGFloat
+
+    /// The same panel in text that starts at the right. The code in it still starts at the left.
+    var mirrored: MarkdownCodeBlockBackground {
+        MarkdownCodeBlockBackground(
+            fill: fill, border: border, labelColor: labelColor, blockOriginID: blockOriginID, language: language,
+            leadingInset: trailingInset, trailingInset: leadingInset, topPadding: topPadding,
+            bottomPadding: bottomPadding
+        )
+    }
+
+    /// Each line of indented code is a block. They share this `blockOriginID`.
+    static let indentedCodeID = -1
 
     public init(
         fill: PlatformColor,
@@ -34,7 +50,10 @@ public final class MarkdownCodeBlockBackground {
         labelColor: PlatformColor,
         blockOriginID: Int,
         language: String? = nil,
-        leadingInset: CGFloat = 0
+        leadingInset: CGFloat = 0,
+        trailingInset: CGFloat = 0,
+        topPadding: CGFloat = 0,
+        bottomPadding: CGFloat = 0
     ) {
         self.fill = fill
         self.border = border
@@ -42,6 +61,9 @@ public final class MarkdownCodeBlockBackground {
         self.blockOriginID = blockOriginID
         self.language = language
         self.leadingInset = leadingInset
+        self.trailingInset = trailingInset
+        self.topPadding = topPadding
+        self.bottomPadding = bottomPadding
     }
 }
 

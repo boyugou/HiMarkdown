@@ -22,7 +22,6 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             makeBookmarkData: { _ in Data() },
             storeBookmark: { _, _ in },
             resolveBookmark: { _ in throw SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing },
-            forgetBookmark: { _ in },
             defaults: fixture.defaults
         )
     }
@@ -55,6 +54,24 @@ final class WorkspaceFolderServiceTests: XCTestCase {
 
         service.rememberSidebarVisibility(true, for: fixture.root)
         XCTAssertTrue(makeService().isLastFolderSidebarVisible)
+    }
+
+    /// Recent Folders, and another window at the next launch, open the folder
+    /// with its bookmark.
+    func testClosingAFolderKeepsAccessToIt() async throws {
+        let root = fixture.root
+        let bookmarks = SecurityScopedBookmarkStore(
+            userDefaults: fixture.defaults, makeBookmarkData: { _ in Data("bookmark".utf8) },
+            resolveBookmarkData: { _ in ResolvedSecurityScopedBookmark(url: root, isStale: false) }
+        )
+        let service = WorkspaceFolderService(bookmarkStore: bookmarks, defaults: fixture.defaults)
+        _ = service.open(root)
+        service.closeFolder(root)
+
+        XCTAssertNil(fixture.defaults.string(forKey: WorkspaceFolderService.lastFolderPathKey))
+        XCTAssertNoThrow(try bookmarks.resolveBookmark(for: root))
+        let restored = await service.restoreFolder(at: root)
+        XCTAssertEqual(restored?.nodes.map(\.name), ["note.md"])
     }
 
     func testOlderFolderWindowCannotChangeTheNewWorkspaceSidebar() async throws {
@@ -93,7 +110,6 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             },
             storeBookmark: { _, url in remembered.append(url) },
             resolveBookmark: { _ in ResolvedSecurityScopedBookmark(url: movedFolder, isStale: true) },
-            forgetBookmark: { _ in },
             defaults: fixture.defaults
         )
 

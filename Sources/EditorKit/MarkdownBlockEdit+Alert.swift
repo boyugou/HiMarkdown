@@ -18,6 +18,15 @@ public extension MarkdownBlockEditor {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source) else { return nil }
 
+        let marker = "[!\(kind.rawValue.uppercased())]"
+        // Chosen before typing, the callout starts empty with the caret in its body.
+        if selectedRange.length == 0, MarkdownStyledLine(in: source, at: selectedRange.location).isEmptyParagraph {
+            return insertionEdit(in: source, selectedRange: selectedRange) { newline in
+                let start = "> \(marker)\(newline)> "
+                return (start, start.utf16.count)
+            }
+        }
+
         // A caret inside an alert toggles the WHOLE block: computing from
         // the caret's line alone inserted a second marker line above a body
         // line, or stripped only the marker and left the bodies quoted.
@@ -28,7 +37,6 @@ public extension MarkdownBlockEditor {
         let lines = splitLinesPreservingEndings(source.substring(with: affectedRange))
         guard let firstLine = lines.first else { return nil }
 
-        let marker = "[!\(kind.rawValue.uppercased())]"
         let replacements: [MarkdownBlockEdit.SourceReplacement]
         switch alertMarkerKind(in: firstLine) {
         case kind?:

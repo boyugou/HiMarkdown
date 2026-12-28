@@ -20,6 +20,10 @@ final class MarkdownTextViewContainer: NSView {
     var inactiveEditorTabs: [UUID: EditorTabSession] = [:]
     var isChangingDocumentTab = false
     var pendingDocumentViewport: (version: Int, viewport: EditorTabViewport)?
+    var documentPositions: EditorDocumentPositions? {
+        didSet { documentPositions?.editor = self }
+    }
+
     var isSavingTableCell = false
     var renderSettings: EditorRenderSettings = .default {
         didSet {
@@ -102,6 +106,7 @@ final class MarkdownTextViewContainer: NSView {
     let renderScheduler: RenderScheduler
     let openURL: (URL) -> Void
     var openLocalDocumentLink: ((URL, String?) -> Bool)?
+    var folderLinks: FolderLinkActions?
     var pendingLinkedHeading: WorkspaceHeadingReveal?
     var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     let selectImageURL: @MainActor () -> URL?
@@ -156,8 +161,6 @@ final class MarkdownTextViewContainer: NSView {
     var lastRenderedSourceOrderedNestedEmphasisSpans: [MarkdownSpan]?
     var lastRenderedSourceOrderedNestedLinkSpans: [MarkdownSpan]?
     var lastRenderedLinkedImages: [MarkdownParser.LinkedImage]?
-    /// The text of each footnote at the last render, which its references show.
-    var lastRenderedFootnoteBodies: [String: String] = [:]
     var lastRenderedSourceOrderedLinkedImages: [MarkdownParser.LinkedImage]?
     /// Source ranges of spans that cross a soft line break (multi-line emphasis,
     /// link, or inline math), captured per render. An edit inside one of these
@@ -368,7 +371,7 @@ final class MarkdownTextViewContainer: NSView {
 
     private func configureContainer() {
         textView.markdownContainer = self
-        configureMermaidDiagramRefresh()
+        configureDiagramRefresh()
         configureRemoteImageRefresh()
         configureTextView()
         configureScrollView()

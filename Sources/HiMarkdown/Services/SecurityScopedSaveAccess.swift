@@ -76,15 +76,10 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
 
     func resolvedBookmarkIfAvailable(for url: URL) -> ResolvedSecurityScopedBookmark? {
         do {
-            let resolved = try resolveBookmark(url)
-            // A bookmark follows its file, so one whose file was moved to the Trash resolves
-            // into the Trash. Following it would load and autosave into a folder the user
-            // empties, hiding every later edit; treat the file as gone from its own path
-            // instead, which the save and external-change paths report as a deletion. A
-            // file the user opened from the Trash on purpose keeps resolving there.
-            if resolved.url.isInsideTrashFolder, !url.isInsideTrashFolder { return nil }
-            return resolved
-        } catch SecurityScopedBookmarkStore.BookmarkError.bookmarkMissing {
+            return try resolveBookmark(url)
+        } catch is SecurityScopedBookmarkStore.BookmarkError {
+            // A file in the Trash is gone from its own path, which saving and the look for
+            // outside changes report as a deletion.
             return nil
         } catch {
             // A stored bookmark that fails to resolve — corrupt data, made on a
@@ -100,12 +95,20 @@ struct SecurityScopedSaveAccess: @unchecked Sendable {
 }
 
 extension URL {
-    /// Resolve a document and its existing parent, including when the file
-    /// itself is missing or has yet to be created by Save As.
+    /// Resolve a document and the nearest folder that exists, including when the
+    /// file itself is missing or has yet to be created by Save As.
     var canonicalDocumentPath: URL {
         let resolved = resolvingSymlinksInPath().standardizedFileURL
-        let parent = resolved.deletingLastPathComponent().resolvingSymlinksInPath()
-        return parent.appendingPathComponent(resolved.lastPathComponent, isDirectory: false).standardizedFileURL
+        guard resolved.pathComponents.count > 1 else { return resolved }
+        var folder = resolved.deletingLastPathComponent()
+        var missing = [resolved.lastPathComponent]
+        while folder.pathComponents.count > 1, !FileManager.default.fileExists(atPath: folder.path) {
+            missing.append(folder.lastPathComponent)
+            folder.deleteLastPathComponent()
+        }
+        return missing.reversed().reduce(folder.resolvingSymlinksInPath()) {
+            $0.appendingPathComponent($1, isDirectory: false)
+        }.standardizedFileURL
     }
 
     /// Whether the path lies in a Trash folder: `~/.Trash`, or a volume's `.Trashes`.

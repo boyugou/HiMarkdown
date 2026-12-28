@@ -5,7 +5,11 @@ import PlatformKit
 public enum MarkdownLocalImageLoadResult: Sendable {
     case image(PlatformImage)
     case permissionDenied
-    case unavailable
+    case notFound
+    /// The file is there, but no picture can be made of it.
+    case notAPicture
+    /// The host is still reading the file.
+    case loading
 }
 
 public final class MarkdownImageCache {
@@ -57,7 +61,7 @@ public final class MarkdownImageCache {
         let standardizedURL = url.standardizedFileURL
         switch Self.readFile(at: standardizedURL, previousSignature: entries[standardizedURL]?.signature) {
         case .unchanged:
-            guard let entry = entries[standardizedURL] else { return .unavailable }
+            guard let entry = entries[standardizedURL] else { return .notFound }
             accessCounter += 1
             entries[standardizedURL]?.lastAccess = accessCounter
             return .image(entry.image)
@@ -85,14 +89,13 @@ public final class MarkdownImageCache {
             guard signature != previousSignature else { return .unchanged }
             let bytes = try Data(contentsOf: url)
             guard let image = PlatformImage(data: bytes), image.size.width > 0, image.size.height > 0 else {
-                return .resolved(.unavailable, signature: signature)
+                return .resolved(.notAPicture, signature: signature)
             }
             return .resolved(.image(image), signature: signature)
         } catch {
-            let result: MarkdownLocalImageLoadResult = isPermissionError(error as NSError)
-                ? .permissionDenied
-                : .unavailable
-            return .resolved(result, signature: nil)
+            if isPermissionError(error as NSError) { return .resolved(.permissionDenied, signature: nil) }
+            let isNoFile = (error as? CocoaError)?.code == .fileReadUnsupportedScheme
+            return .resolved(isNoFile ? .notAPicture : .notFound, signature: nil)
         }
     }
 

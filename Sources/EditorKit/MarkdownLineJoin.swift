@@ -190,6 +190,8 @@ public enum MarkdownLineJoin {
                     || NSLocationInRange(max(line.start, line.contentEnd - 1), $0)
             }) else { return nil }
             switch block.kind {
+            case .unorderedListItem where block.startsWithCode, .orderedListItem where block.startsWithCode:
+                return nil
             case .paragraph, .heading, .quote, .unorderedListItem, .orderedListItem, .taskListItem:
                 result = result ?? block
             case .alert where block.sourceRange.location < line.start:
@@ -245,5 +247,12 @@ public enum MarkdownLineJoin {
             }
             location = line.end
         }
+    }
+}
+
+private extension MarkdownBlock {
+    /// Whether a code fence stands behind the marker of this list item. The item has no text then.
+    var startsWithCode: Bool {
+        contentRange.length == 0 && NSMaxRange(contentRange) < NSMaxRange(sourceRange)
     }
 }

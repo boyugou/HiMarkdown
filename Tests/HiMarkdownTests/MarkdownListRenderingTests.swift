@@ -4,7 +4,7 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownListRenderingTests: XCTestCase {
-    private let systemSubtleMarkupColor = ThemePalette(theme: .system).color(.secondaryText).withAlphaComponent(0.72)
+    private let systemSubtleMarkupColor = ThemePalette(theme: .system).color(.secondaryText)
 
     func testNestedListInsideCalloutStepsIndentPerLevel() {
         // A nested list item inside an alert callout must sit visually deeper
@@ -216,7 +216,7 @@ final class MarkdownListRenderingTests: XCTestCase {
         )
         let markerColor = rendered.attribute(.foregroundColor, at: 0, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(markerColor, palette.color(.secondaryText).withAlphaComponent(0.72))
+        XCTAssertEqual(markerColor, palette.color(.secondaryText))
     }
 
     func testRendererReplacesInactiveUnorderedListMarkerWithBullet() {
@@ -332,11 +332,9 @@ final class MarkdownListRenderingTests: XCTestCase {
             effectiveRange: nil
         ) as? NSParagraphStyle)
 
-        XCTAssertEqual(paragraph.firstLineHeadIndent, 24)
-        // Native list typography hangs wrapped lines under the item text, so
-        // headIndent sits one bullet-box-width past the first-line indent rather
-        // than flat with it.
-        XCTAssertEqual(paragraph.headIndent, 24 + 1.25 * 17, accuracy: 0.01)
+        let metrics = MarkdownPageMetrics(bodySize: 17)
+        XCTAssertEqual(paragraph.headIndent, metrics.listTextIndent, accuracy: 0.01)
+        XCTAssertEqual(paragraph.firstLineHeadIndent, metrics.listTextIndent - metrics.bulletWidth, accuracy: 0.01)
     }
 
     func testRendererRightAlignsOrderedListNumbersSoContentLeftAligns() {
@@ -364,7 +362,7 @@ final class MarkdownListRenderingTests: XCTestCase {
         XCTAssertGreaterThan(oneDigit.headIndent, oneDigit.firstLineHeadIndent)
     }
 
-    func testUnorderedSitsAtSharedBaseWhileOrderedReservesNumberColumn() {
+    func testOrderedAndUnorderedItemsShareOneTextColumn() {
         let ordered = MarkdownAttributeRenderer().render("10. One", width: 800)
         let unordered = MarkdownAttributeRenderer().render("- One", width: 800)
         let orderedParagraph = try! XCTUnwrap(ordered.attribute(
@@ -372,15 +370,16 @@ final class MarkdownListRenderingTests: XCTestCase {
             at: 0,
             effectiveRange: nil
         ) as? NSParagraphStyle)
-        let unorderedIndent = (unordered.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle)?
-            .firstLineHeadIndent
+        let unorderedParagraph = try! XCTUnwrap(unordered.attribute(
+            .paragraphStyle,
+            at: 0,
+            effectiveRange: nil
+        ) as? NSParagraphStyle)
 
-        // The unordered marker sits at the shared list base edge.
-        XCTAssertEqual(unorderedIndent, 24)
-        // The ordered list reserves a number column to the right of that base for
-        // its right-aligned number, so its content (and wrapped lines) hang past
-        // the base edge rather than starting on it.
-        XCTAssertGreaterThan(orderedParagraph.headIndent, 24)
+        // Both markers end next to the same text column.
+        XCTAssertEqual(orderedParagraph.headIndent, unorderedParagraph.headIndent, accuracy: 0.01)
+        XCTAssertGreaterThan(orderedParagraph.firstLineHeadIndent, 0)
+        XCTAssertLessThan(orderedParagraph.firstLineHeadIndent, orderedParagraph.headIndent)
     }
 
     func testRendererKeepsParenOrderedListMarkerSubtlyVisible() {

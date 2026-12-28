@@ -69,14 +69,29 @@ final class MarkdownExportThemeCSSTests: XCTestCase {
         }
     }
 
-    /// Diagrams are drawn with dark lines, whatever the theme is.
-    func testADiagramHasALightBackgroundInADarkTheme() {
-        for theme in EditorTheme.builtInThemes {
-            let css = MarkdownExportThemeCSS.css(for: ThemePalette(theme: theme), systemIsDark: false)
-            XCTAssertEqual(
-                css.contains(MarkdownHTMLExporter.diagramOnDarkCSS), theme.prefersDarkAppearance == true, theme.name
+    /// A diagram has one set of colors, so on a page that can turn dark it needs a light panel there.
+    @MainActor
+    func testDiagramsHaveTheColorsOfTheirPage() throws {
+        overridePreference(EditorPreferences.exportMatchesEditorAppearanceKey, with: true)
+        overridePreference(ThemeStore.autoByAppearanceKey, with: false)
+        overridePreference(ThemeStore.selectedIDKey, with: EditorTheme.midnight.id.uuidString)
+        for destination in [MarkdownExportThemeCSS.Destination.page, .picture, .paper] {
+            XCTAssertTrue(MarkdownExportThemeCSS.diagramLook(for: destination).isDark)
+            XCTAssertFalse(
+                MarkdownExportThemeCSS.combinedCustomCSS(for: destination)
+                    .contains(MarkdownHTMLExporter.diagramOnDarkCSS)
             )
         }
+
+        overridePreference(ThemeStore.selectedIDKey, with: EditorTheme.system.id.uuidString)
+        XCTAssertFalse(MarkdownExportThemeCSS.diagramLook(for: .page).isDark)
+        XCTAssertFalse(MarkdownExportThemeCSS.diagramLook(for: .paper).isDark)
+        let parts = MarkdownExportThemeCSS.combinedCustomCSS(for: .page).components(separatedBy: "@media screen")
+        XCTAssertFalse(parts[0].contains(MarkdownHTMLExporter.diagramOnDarkCSS))
+        XCTAssertTrue(try XCTUnwrap(parts.last).contains(MarkdownHTMLExporter.diagramOnDarkCSS))
+
+        overridePreference(EditorPreferences.exportMatchesEditorAppearanceKey, with: false)
+        XCTAssertEqual(MarkdownExportThemeCSS.diagramLook(for: .picture), .paper)
     }
 
     /// The code surface of the System theme has the color of the page.

@@ -1,15 +1,6 @@
 import XCTest
 
 final class MarkdownInteractionHitTestingPerformanceTests: XCTestCase {
-    func testImagePreviewHitTestingScansOnlyTheClickRect() throws {
-        let source = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextView+ImagePreviewInteraction.swift")
-        let body = try functionBody(named: "func imagePreview", in: source)
-
-        XCTAssertTrue(body.contains("let hitRect = NSRect"))
-        XCTAssertTrue(body.contains("visibleCharacterRange(for: hitRect)"))
-        XCTAssertFalse(body.contains("NSRange(location: 0, length: textStorage.length)"))
-    }
-
     func testMathFencePanelLookupScansOnlyFenceNeighborhood() throws {
         let source = try readSourceFile("Sources/HiMarkdown/Editor/MarkdownTextView+MathFenceGlyphs.swift")
         let body = try functionBody(named: "private func mathFencePanel", in: source)

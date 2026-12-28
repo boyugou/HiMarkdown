@@ -117,6 +117,13 @@ public final class MarkdownBlockImageGlyph: NSObject {
         )
     }
 
+    convenience init(diagram: DiagramPicture, drawSize: CGSize) {
+        self.init(
+            artwork: .diagram(diagram), drawSize: drawSize, alignment: .center, caretSkipsBlock: false,
+            tableLayout: nil, tableCells: nil
+        )
+    }
+
     convenience init(formula: MathFormula, drawSize: CGSize, equationNumber: Int?, equationNumberColor: PlatformColor) {
         self.init(
             artwork: .formula(formula),
@@ -216,7 +223,7 @@ public final class MarkdownBlockImageGlyph: NSObject {
 /// carrier character's rect. `baselineOffset` shifts the image vertically so
 /// its content sits on the text baseline.
 public final class MarkdownInlineImageGlyph: NSObject {
-    private let artwork: MarkdownGlyphArtwork
+    let artwork: MarkdownGlyphArtwork
     public let drawSize: CGSize
     public let baselineOffset: CGFloat
     public init(artwork: MarkdownGlyphArtwork, drawSize: CGSize, baselineOffset: CGFloat) {
@@ -273,13 +280,6 @@ public extension NSAttributedString.Key {
     static let hiMarkdownCheckboxGlyph = NSAttributedString.Key("HiMarkdownCheckboxGlyph")
     static let hiMarkdownBlockImageGlyph = NSAttributedString.Key("HiMarkdownBlockImageGlyph")
     static let hiMarkdownInlineImageGlyph = NSAttributedString.Key("HiMarkdownInlineImageGlyph")
-    /// Marks an inline-code span so the text view paints a rounded badge
-    /// behind it (a flat `.backgroundColor` cannot round its corners or pad).
-    static let hiMarkdownInlineCode = NSAttributedString.Key("HiMarkdownInlineCode")
-    /// Marks a `<kbd>` or `<samp>`, which has the badge of inline code and holds Markdown.
-    static let hiMarkdownKeyBadge = NSAttributedString.Key("HiMarkdownKeyBadge")
-    /// The markers of text with a badge behind it.
-    static let hiMarkdownBadges: [NSAttributedString.Key] = [.hiMarkdownInlineCode, .hiMarkdownKeyBadge]
     /// Marks a rendered-mode blank source line that is collapsed into paragraph
     /// spacing. Click handling uses this to keep the caret on visible content
     /// boundaries instead of inside a hidden separator newline.

@@ -10,7 +10,7 @@ struct MarkdownEditorRenderIndex {
     let spanIndex: MarkdownSourceRangeIndex
     let multiLineSpans: [NSRange]
     let contentsRanges: [NSRange]
-    let footnoteBodies: [String: String]
+    let footnotes: MarkdownFootnotes
     let source: NSString
 
     init(_ parsed: MarkdownParseState, previous: MarkdownEditorRenderIndex?, window: MarkdownIncrementalWindow?) {
@@ -36,9 +36,7 @@ struct MarkdownEditorRenderIndex {
             }
         }
         contentsRanges = contents
-        // Footnote tooltips can draw their text from indented continuations well
-        // beyond the definition line, including across intervening blank lines.
-        footnoteBodies = containsFootnotes ? MarkdownFootnoteIndex.definitionsByLabel(in: parsed.document) : [:]
+        footnotes = containsFootnotes ? MarkdownFootnotes(in: parsed.document) : .none
         source = parsed.document.source as NSString
     }
 

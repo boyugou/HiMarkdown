@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 import MarkdownCore
 
@@ -36,6 +37,26 @@ extension MarkdownEditorController {
             }
         }
         return nil
+    }
+
+    /// Whether the keyboard may treat what is typed at the caret as natural language.
+    var caretIsInProse: Bool {
+        let editing = textView.textStorage.editedMask.contains(.editedCharacters)
+        return MarkdownProseContext.isProse(
+            at: textView.selectedRange.location, source: textView.textStorage.string as NSString,
+            sourceOrderedBlocks: parseCache.current().sourceOrderedBlocks,
+            blockIndex: editing ? nil : parseCache.renderIndex?.blockIndex
+        )
+    }
+
+    var typingHelpAtCaret: MarkdownTypingHelp {
+        guard caretIsInProse else { return .none }
+        return .prose(
+            correctsSpelling: EditorPreferenceStore.correctsSpelling,
+            startsText: MarkdownProseContext.startsMarkedText(
+                at: textView.selectedRange.location, in: textView.textStorage.string as NSString
+            )
+        )
     }
 
     /// Whether `location` sits inside a leading front-matter block — verbatim

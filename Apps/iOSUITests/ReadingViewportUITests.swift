@@ -15,11 +15,9 @@ final class ReadingViewportUITests: EditorUITestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         XCTAssertTrue(row.isSelected)
         XCTAssertGreaterThan(row.frame.height, 44)
-        if isPad {
-            let keyboard = app.keyboards.firstMatch
-            XCTAssertTrue(keyboard.exists)
-            XCTAssertLessThanOrEqual(list.frame.maxY, keyboard.frame.minY + 1)
-        }
+        // With a hardware keyboard there are no keys.
+        let keyboard = app.keyboards.firstMatch
+        if isPad, keyboard.exists { XCTAssertLessThanOrEqual(list.frame.maxY, keyboard.frame.minY + 1) }
         let unnamed = list.cells["Heading 2"]
         capture("outline-accessible-titles", app: app)
         if !unnamed.isHittable { list.swipeUp() }
@@ -153,7 +151,7 @@ final class ReadingViewportUITests: EditorUITestCase {
             capture("reading-table-\(label)", app: app)
             // The header's far edge moves with the reading grid. A stale raster
             // leaves this tap outside the visible table after a wider rotation.
-            let columnWidth = min(760, textView.frame.width - 24)
+            let columnWidth = min(Self.columnWidth, textView.frame.width - 24)
             textPoint(textView, x: columnWidth - 24, y: 46).tap()
             let field = app.textViews["table-cell.editor"]
             XCTAssertTrue(field.waitForExistence(timeout: 5))

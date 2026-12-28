@@ -12,8 +12,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
         source: String,
         settings: EditorRenderSettings = .default
     ) throws -> MarkdownTextViewFocusedEditor {
-        let editor = makeMarkdownTextViewFocusedEditor()
-        editor.window.setContentSize(NSSize(width: 380, height: 700))
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 380, height: 700))
         editor.container.scrollView.scrollerStyle = .overlay
         editor.container.layoutSubtreeIfNeeded()
         editor.container.renderSettings = settings
@@ -976,7 +975,7 @@ final class MarkdownTableCellExperienceTests: XCTestCase {
             XCTAssertNotEqual(host.container.textVersion, host.container.lastRenderedTextVersion)
             let typingScreen = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
             let typingCaret = view.convert(host.window.convertFromScreen(typingScreen), from: nil)
-            let rule = try XCTUnwrap(view.thematicBreakRuleRects(in: view.visibleRect).first)
+            let rule = try XCTUnwrap(view.thematicBreakRules(in: view.visibleRect).first).rect
             XCTAssertGreaterThan(rule.minY, typingCaret.maxY, "The old rule offset must never cross newly typed prose")
             host.container.applyMarkdownRendering(preservingSelection: true)
             try capture(host, name: "table-before-rule-" + theme.name.lowercased(), visibleOnly: true)

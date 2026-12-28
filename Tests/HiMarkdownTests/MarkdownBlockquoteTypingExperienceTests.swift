@@ -35,8 +35,7 @@ final class MarkdownBlockquoteTypingExperienceTests: XCTestCase {
                 let storage = try XCTUnwrap(view.textStorage)
                 XCTAssertEqual(storage.attribute(.foregroundColor, at: prefix, effectiveRange: nil) as? NSColor, .clear)
                 XCTAssertGreaterThan(beforeTyping.height, 10)
-                var rails: [NSRect] = []
-                view.enumerateBlockquoteBarRects(in: view.visibleRect) { rails.append($0) }
+                let rails = view.quoteDecorations(in: view.visibleRect).bars.map(\.rect)
                 XCTAssertEqual(
                     rails.filter { $0.minY <= beforeTyping.midY && beforeTyping.midY < $0.maxY }.count,
                     markers.count / 2,

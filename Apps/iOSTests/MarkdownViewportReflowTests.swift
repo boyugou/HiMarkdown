@@ -98,17 +98,18 @@ final class MarkdownViewportReflowTests: XCTestCase {
         resize(view, width: 900)
         XCTAssertEqual(notifications, 2)
         resize(view, width: 1050)
-        XCTAssertEqual(notifications, 2, "moving a centered 760pt column does not re-render")
+        XCTAssertEqual(notifications, 2, "moving a centered column does not re-render")
         view.bounds.origin.y += 50
         view.layoutIfNeeded()
         XCTAssertEqual(notifications, 2, "scrolling does not re-render")
-        view.maxContentWidth = 680
+        view.bodyFontSize = 20
         view.layoutIfNeeded()
         XCTAssertEqual(notifications, 3, "a changed reading measure needs a new render")
         XCTAssertEqual(
             view.bounds.width - view.textContainerInset.left - view.textContainerInset.right,
-            680,
-            accuracy: 0.01
+            800,
+            accuracy: 0.01,
+            "the column grows with the text, so a line holds the same number of words"
         )
     }
 

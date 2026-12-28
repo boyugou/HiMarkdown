@@ -124,8 +124,9 @@ public enum MarkdownFencedBlockDeletion {
         let line = source.lineRange(for: nearest)
         let quote = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)
         let content = NSRange(location: NSMaxRange(quote.range), length: NSMaxRange(line) - NSMaxRange(quote.range))
-        let location = source.rangeOfCharacter(from: nonWhitespace, range: content).location
+        var location = source.rangeOfCharacter(from: nonWhitespace, range: content).location
         guard location != NSNotFound else { return nil }
+        if quote.depth == 0, let item = MarkdownCodeFence(startingItemOn: line, in: source) { location = item.location }
         switch source.character(at: location) {
         case 0x60, 0x7E, 0x24: return location // ` ~ $
         default: return nil

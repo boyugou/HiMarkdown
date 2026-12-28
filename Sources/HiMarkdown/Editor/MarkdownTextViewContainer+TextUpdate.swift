@@ -8,42 +8,38 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
             .map { NSValue(range: $0) }
     }
 
-    /// Image-provider closure handed to the renderer so a concealed
-    /// ` ```mermaid ` block can draw its rendered diagram. Returns the cached
-    /// image for the diagram source (theme/point-size keyed) or nil while an
-    /// async render runs; the refresh callback re-renders on completion.
-    func mermaidImageProvider() -> (String) -> NSImage? {
-        let theme = MermaidDiagramRenderer.Theme.resolve(from: textView.effectiveAppearance)
-        let pointSize = CGFloat(renderSettings.bodyFontSize)
-        return { source in
-            MermaidDiagramRenderer.shared.image(for: source, theme: theme, pointSize: pointSize)
+    /// Gives the renderer the drawings of ` ```mermaid ` blocks in the look of this page. One that is
+    /// missing is drawn, and `asyncRenderedImageDidBecomeAvailable` renders again.
+    func diagramProvider() -> (String) -> DiagramPicture? {
+        // Most pages have no diagram, and this runs for each key press.
+        lazy var look = diagramLook()
+        return { source in DiagramRenderer.shared.picture(for: source, look: look) }
+    }
+
+    private func diagramLook() -> DiagramLook {
+        var look = DiagramLook.paper
+        textView.effectiveAppearance.performAsCurrentDrawingAppearance {
+            look = DiagramLook(palette: renderSettings.palette, bodyFontSize: renderSettings.bodyFontSize)
         }
+        return look
     }
 
-    /// Registers this container so an async Mermaid render that completes paints
-    /// the cached diagram in place of the code block. The renderer is a
-    /// process-wide singleton fanning out to every registered window, so a
-    /// background document still repaints (a single callback slot would be
-    /// clobbered by the most recently created window).
-    func configureMermaidDiagramRefresh() {
-        MermaidDiagramRenderer.shared.addImageObserver(self)
+    /// The renderer serves the whole app, so a document in the background learns of its diagrams too.
+    func configureDiagramRefresh() {
+        DiagramRenderer.observers.add(self)
     }
 
-    /// Provider closure the renderer uses to draw `http`/`https` images. Returns
-    /// the cached `NSImage` for the URL or nil while an async fetch runs; the
-    /// refresh callback re-renders on completion. Returns nil unconditionally
-    /// when the `loadsRemoteImages` preference is off, so no network call is made
-    /// (the renderer then leaves the image reference as source text).
-    func remoteImageProvider() -> ((String) -> NSImage?)? {
+    /// Where the renderer gets `http`/`https` images. The first request for one
+    /// starts to load it, and the page is drawn again when it is there. Nil if
+    /// the `loadsRemoteImages` preference is off, so that nothing is loaded.
+    func remoteImageProvider() -> ((String) -> RemotePicture)? {
         guard renderSettings.loadsRemoteImages else { return nil }
-        return { url in
-            MarkdownRemoteImageLoader.shared.image(for: url)
-        }
+        return { MarkdownRemoteImageLoader.shared.picture(for: $0) }
     }
 
     /// Registers this container so an async remote-image fetch that completes
     /// paints the decoded image in place of its source. Mirrors
-    /// `configureMermaidDiagramRefresh`: a process-wide singleton fans out to
+    /// `configureDiagramRefresh`: a process-wide singleton fans out to
     /// every registered window.
     func configureRemoteImageRefresh() {
         MarkdownRemoteImageLoader.shared.addImageObserver(self)
@@ -85,7 +81,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         // Clear remembered Mermaid failures so a refresh re-attempts diagrams that
         // failed transiently (e.g. a render that timed out under load); otherwise
         // they stay blank until their source is edited.
-        MermaidDiagramRenderer.shared.retryFailedRenders()
+        DiagramRenderer.shared.forgetFailures()
         MathJaxSVGRenderer.shared.retryFailedRenders()
         localImages.revalidatePreviews()
         lastRenderedSnapshot = nil
@@ -152,23 +148,32 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         guard changesSource || changesTab else { return }
         // The binding still holds the stable source while AppKit displays
         // marked text. Its echo must not replace that in-progress candidate.
-        if !changesTab, let composition = textView.formattedComposition,
-           composition.originalSource.isLiterallyEqual(to: newText) { return }
+        if !changesTab, textView.hasMarkedText(),
+           textView.sourceBeforeComposition?.isLiterallyEqual(to: newText) == true { return }
 
         isApplyingExternalUpdate = true
         defer { isApplyingExternalUpdate = false }
         if !changesTab { finishOutgoingDocumentInteraction() }
 
-        let saved = (activeEditorTab?.presentation).flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
+        let last = changesTab ? activeEditorTab?.presentation : nil
+        let saved = last.flatMap { $0.source.isLiterallyEqual(to: newText) ? $0 : nil }
+        // A document from another window or the last launch brings its place with it.
+        let brought = changesTab && saved == nil ? documentPositions?.take(for: installedDocumentSessionID) : nil
+        // The text can have changed while another tab was in front.
         var selection = changesTab
-            ? saved?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
+            ? saved?.ranges ?? last.map { Self.ranges($0.ranges, of: $0.source, in: newText) }
+                ?? brought?.ranges ?? [NSValue(range: NSRange(location: 0, length: 0))]
             : textView.selectedRanges
-        if !changesTab, let previousURL, let documentURL, previousURL != documentURL,
-           let relocated = MarkdownRelativeReferenceRebaser.selectionAfterRebase(
-               selection.map(\.rangeValue), in: textView.string, matching: newText,
-               from: previousURL, to: documentURL, syntaxOptions: syntaxOptions
-           ) {
-            selection = relocated.map { NSValue(range: $0) }
+        if !changesTab {
+            var relocated: [NSRange]?
+            if let previousURL, let documentURL, previousURL != documentURL {
+                relocated = MarkdownRelativeReferenceRebaser.selectionAfterRebase(
+                    selection.map(\.rangeValue), in: textView.string, matching: newText,
+                    from: previousURL, to: documentURL, syntaxOptions: syntaxOptions
+                )
+            }
+            selection = relocated?.map { NSValue(range: $0) }
+                ?? Self.ranges(selection, of: textView.string, in: newText)
         }
         let affinity = changesTab ? saved?.affinity ?? .downstream : textView.selectionAffinity
         let clampedRanges = clampedSelectedRanges(selection, for: newText)
@@ -216,7 +221,8 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
             footnoteHistory = saved?.footnoteHistory ?? .init()
             activeEditorTab?.presentation = nil
             scrollToTabViewportOrigin(saved?.viewport.origin ?? .zero)
-            if let viewport = saved?.viewport {
+            let moved = last.map { EditorTabViewport(origin: .zero, anchor: $0.viewport.anchor, layout: nil) }
+            if let viewport = saved?.viewport ?? moved ?? brought?.viewport {
                 pendingDocumentViewport = (textVersion, viewport)
             }
         } else {
@@ -230,6 +236,29 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         }
     }
 
+    /// The same places in a new version of the text.
+    private static func ranges(_ ranges: [NSValue], of old: String, in new: String) -> [NSValue] {
+        guard !old.isLiterallyEqual(to: new) else { return ranges }
+        let replacements = TextMerge.replacements(from: old, to: new)
+        return ranges.map { NSValue(range: TextMerge.selection($0.rangeValue, after: replacements)) }
+    }
+
+    /// The addresses of links in the document of this tab have changed. That can be undone like
+    /// everything else in the text, and what somebody has done before stays undoable, too.
+    /// Returns false if the editor has another text.
+    func updateLinks(from old: String, to new: String, in sessionID: UUID) -> Bool {
+        guard installedDocumentSessionID == sessionID, !isChangingDocumentTab, textView.isEditable,
+              textView.string.isLiterallyEqual(to: old) else { return false }
+        let replacements = TextMerge.replacements(from: old, to: new)
+        guard !replacements.isEmpty else { return true }
+        let caret = singleSelectedRange() ?? textView.selectedRange()
+        applyStructuredReplacements(
+            replacements.map { (range: $0.range, replacement: $0.text) },
+            selectedRangeAfterEdit: TextMerge.selection(caret, after: replacements), actionName: "Update Links"
+        )
+        return textView.string.isLiterallyEqual(to: new)
+    }
+
     private func shouldDeferInitialRender(for text: String) -> Bool {
         (text as NSString).length > 64_000
     }
@@ -239,6 +268,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         writingViewportAnchor = nil
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()
+        textView.wikilinkNames.completion.reset()
         textView.dismissTableCellEditor(commit: false)
         textView.formattedComposition = nil
         textView.commitInputMethodComposition()

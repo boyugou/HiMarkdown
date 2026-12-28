@@ -171,13 +171,11 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
 
     // MARK: blank-gap collapse
 
-    func testBlankLinesAroundRawHTMLCollapse() throws {
+    func testBlankLinesAroundRawHTMLAreGapsBetweenBlocks() throws {
         let source = Self.example
         let rendered = render(source)
         let ns = source as NSString
 
-        // Every inter-block blank that borders a raw HTML block must collapse to a
-        // near-zero line height instead of standing as a full empty line.
         func firstBlankLocation(before marker: String) -> Int {
             let markerLoc = ns.range(of: marker).location
             // Walk back to the blank line that immediately precedes the marker line.
@@ -186,13 +184,13 @@ final class MarkdownStructuralHTMLRenderingTests: XCTestCase {
             return loc - 1 // the newline of the preceding (blank) line
         }
 
-        // Blank before `<details>` (separates it from the lead paragraph).
-        let beforeDetails = firstBlankLocation(before: "<details>")
-        XCTAssertTrue(try isCollapsedLine(rendered, at: beforeDetails), "blank before `<details>` collapses")
-
-        // Blank before `<figure>` (separates it from the `</details>` block).
-        let beforeFigure = firstBlankLocation(before: "<figure>")
-        XCTAssertTrue(try isCollapsedLine(rendered, at: beforeFigure), "blank before `<figure>` collapses")
+        // What is shown keeps the distance of a paragraph.
+        for tag in ["<details>", "<figure>"] {
+            let style = try XCTUnwrap(rendered.attribute(
+                .paragraphStyle, at: firstBlankLocation(before: tag), effectiveRange: nil
+            ) as? NSParagraphStyle)
+            XCTAssertEqual(style.maximumLineHeight, MarkdownPageMetrics(bodySize: 17).paragraphGap, tag)
+        }
 
         // Blank before the trailing `</details>` (separates it from the body prose).
         let beforeCloser = firstBlankLocation(before: "</details>")

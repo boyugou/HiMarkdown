@@ -47,7 +47,8 @@ public extension MarkdownAttributeRenderer {
         visibilityPolicy: MarkupVisibilityPolicy,
         preview: (formula: MathFormula, drawSize: CGSize)?,
         equationNumber: Int,
-        width: CGFloat = 0
+        width: CGFloat = 0,
+        leadingInset: CGFloat = 0
     ) {
         attributed.addAttributes(mathBlockAttributes(), range: block.sourceRange)
         styleBlockMarkup(in: attributed, block: block, visibilityPolicy: visibilityPolicy)
@@ -64,7 +65,10 @@ public extension MarkdownAttributeRenderer {
             applyActiveBlockMathPreviewIfNeeded(to: attributed, block: block, preview: preview)
             attributed.addAttribute(
                 .hiMarkdownCodeBlock,
-                value: codeBlockBackground(blockOriginID: block.sourceRange.location, language: "Math"),
+                value: codeBlockBackground(
+                    blockOriginID: block.sourceRange.location, language: "Math", leadingInset: leadingInset,
+                    verticalPadding: Self.mathPanelPadding
+                ),
                 range: mathBlockPanelRange(for: block, in: attributed.string)
             )
         } else {
@@ -77,6 +81,24 @@ public extension MarkdownAttributeRenderer {
             )
         }
     }
+
+    /// The panel of a formula that is being edited keeps its padding free above the first line and
+    /// below the last one. With a preview, the space for it below the last line contains the padding.
+    internal func applyMathPanelPadding(to attributed: NSMutableAttributedString, block: MarkdownBlock) {
+        let source = attributed.string as NSString
+        let panel = mathBlockPanelRange(for: block, in: attributed.string)
+        guard panel.length > 0,
+              attributed.attribute(.hiMarkdownCodeBlock, at: panel.location, effectiveRange: nil) != nil else { return }
+        attributed.addParagraphSpace(
+            before: Self.mathPanelPadding, in: source.lineRange(for: NSRange(location: panel.location, length: 0))
+        )
+        let last = source.lineRange(for: NSRange(location: NSMaxRange(panel) - 1, length: 0))
+        if attributed.attribute(.hiMarkdownMathPreview, at: last.location, effectiveRange: nil) == nil {
+            attributed.addParagraphSpace(after: Self.mathPanelPadding, in: last)
+        }
+    }
+
+    private static var mathPanelPadding: CGFloat { 16 }
 
     /// Opening `$$` line locations of math blocks with no closing fence. Their
     /// blocks render as visible source (see `applyMathBlockStyle`), so their

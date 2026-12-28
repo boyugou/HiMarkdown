@@ -261,6 +261,12 @@ extension MarkdownTextView {
             return #selector(MarkdownTextViewContainer.applyHeading2Style)
         case "heading-3":
             return #selector(MarkdownTextViewContainer.applyHeading3Style)
+        case "heading-4":
+            return #selector(MarkdownTextViewContainer.applyHeading4Style)
+        case "heading-5":
+            return #selector(MarkdownTextViewContainer.applyHeading5Style)
+        case "heading-6":
+            return #selector(MarkdownTextViewContainer.applyHeading6Style)
         case "bold":
             return #selector(MarkdownTextViewContainer.applyStrongStyle)
         case "italic":

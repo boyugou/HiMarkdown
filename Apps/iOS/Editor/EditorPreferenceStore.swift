@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 import MarkdownRender
 
@@ -85,6 +86,16 @@ enum EditorPreferenceStore {
             .set(accentColorID, forKey: accentColorIDKey)
     }
 
+    private static let correctsSpellingKey = "himarkdown.correctsSpelling"
+
+    /// Whether the keyboard may replace a misspelled word as you type. On by
+    /// default: a phone keyboard depends on it, the change is visible and one
+    /// Delete takes it back, and it stops wherever text has to stay as typed.
+    static var correctsSpelling: Bool {
+        get { UserDefaults.standard.object(forKey: correctsSpellingKey) as? Bool ?? true }
+        set { UserDefaults.standard.set(newValue, forKey: correctsSpellingKey) }
+    }
+
     private static let smartPunctuationKey = "himarkdown.smartPunctuation"
 
     /// Whether typed straight quotes / hyphens convert to curly quotes and
@@ -93,6 +104,14 @@ enum EditorPreferenceStore {
     static var smartPunctuation: Bool {
         get { UserDefaults.standard.bool(forKey: smartPunctuationKey) }
         set { UserDefaults.standard.set(newValue, forKey: smartPunctuationKey) }
+    }
+
+    private static let movedLinksKey = "himarkdown.movedLinks"
+
+    /// What happens to the links in other notes when a note is renamed or moved.
+    static var movedLinks: MovedLinksPolicy {
+        get { UserDefaults.standard.string(forKey: movedLinksKey).flatMap(MovedLinksPolicy.init) ?? .ask }
+        set { UserDefaults.standard.set(newValue.rawValue, forKey: movedLinksKey) }
     }
 
     private static let preferEmDashesKey = "himarkdown.preferEmDashes"

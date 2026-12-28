@@ -37,12 +37,9 @@ public extension MarkdownAttributeRenderer {
         case false?:
             return base.withAlphaComponent(0.8)
         case nil:
-            // The System theme follows the OS appearance, so the highlight alpha
-            // must too — a fixed light alpha (0.8) left `==mark==` over-bright in
-            // dark mode. Resolve the alpha per appearance like the other dynamic
-            // theme colors.
+            // The system yellow is stronger than the highlights of the light themes.
             return PlatformColor.dynamic { isDark in
-                base.withAlphaComponent(isDark ? 0.38 : 0.8)
+                base.withAlphaComponent(isDark ? 0.38 : 0.5)
             }
         }
     }

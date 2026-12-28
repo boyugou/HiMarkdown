@@ -15,6 +15,7 @@ extension EditorPreferences {
         newFileDefaultFolderPathKey,
         restoreLastDocumentKey,
         quitWhenLastWindowClosedKey,
+        movedLinksPolicyKey,
         imageAssetsFolderNameKey,
         imageInsertBehaviorKey,
         loadRemoteImagesKey,
@@ -47,7 +48,6 @@ extension EditorPreferences {
         markdownFootnotesKey,
         markdownAutolinksKey,
         markdownLatexMathDelimitersKey,
-        defaultCodeBlockLanguageKey,
     ]
 
     /// Keys reset by the Appearance tab's "Reset to Defaults" button.
@@ -57,6 +57,7 @@ extension EditorPreferences {
         codeBlockLineNumbersKey,
         codeBlockLineWrappingKey,
         codeBlockTabWidthKey,
+        defaultCodeBlockLanguageKey,
         exportMatchesEditorAppearanceKey,
         revealExportedFileKey,
         exportDefaultFolderKey,

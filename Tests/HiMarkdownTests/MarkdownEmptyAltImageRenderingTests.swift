@@ -3,10 +3,8 @@ import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
 
-/// An empty-alt image (`![](path)`) has no alt character to carry the preview
-/// and no badge text to fall back to. The renderer attaches the preview to the
-/// opening `!` instead; when no preview is available, the markup stays
-/// revealed so the construct never renders as nothing.
+/// An empty-alt image (`![](path)`) has no alt character to carry the preview.
+/// The renderer attaches it to the opening `!` instead.
 final class MarkdownEmptyAltImageRenderingTests: XCTestCase {
     func testResolvableEmptyAltImageAttachesPreviewToOpeningBang() throws {
         let directory = try makeMarkdownTextViewTemporaryDirectory()
@@ -22,18 +20,6 @@ final class MarkdownEmptyAltImageRenderingTests: XCTestCase {
             rendered.attribute(.hiMarkdownImagePreview, at: 0, effectiveRange: nil),
             "the opening ! carries the preview"
         )
-    }
-
-    func testUnresolvableEmptyAltImageKeepsMarkupVisible() throws {
-        let source = "![](missing.png) tail\n"
-        let rendered = MarkdownAttributeRenderer().render(source, width: 800)
-
-        XCTAssertEqual(rendered.string, source, "source fidelity")
-        XCTAssertNil(rendered.attribute(.hiMarkdownImagePreview, at: 0, effectiveRange: nil))
-        for location in [0, 1, 3] { // `!`, `[`, inside `](missing.png)`
-            let font = try XCTUnwrap(rendered.attribute(.font, at: location, effectiveRange: nil) as? NSFont)
-            XCTAssertGreaterThan(font.pointSize, 1, "markup at \(location) stays visible, not concealed")
-        }
     }
 
     func testNonEmptyAltImageKeepsAltCarrier() throws {

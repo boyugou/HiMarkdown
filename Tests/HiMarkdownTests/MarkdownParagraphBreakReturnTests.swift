@@ -276,13 +276,12 @@ final class MarkdownParagraphBreakReturnTests: XCTestCase {
     }
 
     func testTextInputReturnKeepsInlineFormattingAndRevealsTheNewLine() {
-        let host = makeMarkdownTextViewFocusedEditor()
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 650, height: 195))
         let container = host.container
         let view = container.textView
         let coordinator = MarkdownEditorCoordinator(text: .constant(""))
         view.delegate = coordinator
         defer { withExtendedLifetime(coordinator) {} }
-        host.window.setContentSize(NSSize(width: 650, height: 195))
         host.window.layoutIfNeeded()
         let intro = String(repeating: "Earlier text.\n\n", count: 18)
         let outro = String(repeating: "\n\nLater text.", count: 18)

@@ -29,7 +29,9 @@ extension MarkdownTextViewContainer {
                 length: NSMaxRange(lineRange) - NSMaxRange(quoteRun.range)
             ))
             : lineText
-        let isOrderedContext = MarkdownBlockMarkerParser.orderedListMarker(in: unquotedLine) != nil
+        // Return in or behind the code that an item consists of starts the next item as well.
+        let lines = [unquotedLine] + edit.replacementString.components(separatedBy: .newlines)
+        let isOrderedContext = lines.contains { MarkdownBlockMarkerParser.orderedListMarker(in: $0) != nil }
 
         if isOrderedContext {
             applyRenumberedEdit(edit)
@@ -39,7 +41,7 @@ extension MarkdownTextViewContainer {
 
         // The caret needs the new marker or paragraph style as soon as Return
         // finishes, after any sibling numbers and offsets have been updated.
-        let isBulletContext = MarkdownBlockMarkerParser.unorderedListMarker(in: unquotedLine) != nil
+        let isBulletContext = lines.contains { MarkdownBlockMarkerParser.unorderedListMarker(in: $0) != nil }
         if !sourceCodeMode, quoteRun.depth > 0 || isBulletContext || isOrderedContext {
             applyMarkdownRendering(preservingSelection: true)
             textView.scrollRangeToVisible(textView.selectedRange())
@@ -366,26 +368,25 @@ extension MarkdownTextViewContainer {
             }
         }
 
-        // A `[[wikilink]]` resolves to a Markdown file beside the document; the
-        // app decides whether to open or (within an open workspace folder)
-        // create it, so route the resolved target through a notification.
-        if let target = MarkdownWikilinkResolver.target(
-            in: document,
-            characterLocation: characterLocation,
-            documentURL: documentURL
-        ) {
-            NotificationCenter.default.post(name: .openHiMarkdownWikilink, object: target)
+        // The window knows the folder that has the page.
+        if canFollowWikilinks,
+           let link = MarkdownWikilink(in: document, at: characterLocation, nestedLinks: nestedLinks) {
+            if link.path.isEmpty, let heading = link.heading { return followHeading(heading, in: document) }
+            folderLinks?.follow(link)
             return true
         }
 
         // A `#hashtag` click searches the workspace folder for the tag.
         if let tag = MarkdownHashtagResolver.tag(in: document, characterLocation: characterLocation) {
-            NotificationCenter.default.post(name: .searchHiMarkdownFolderForTag, object: tag)
+            folderLinks?.search(tag)
             return true
         }
 
         return false
     }
+
+    /// A page is looked for beside the document or in the folder of the sidebar.
+    var canFollowWikilinks: Bool { documentURL != nil || workspaceImageAccess?.folderURL != nil }
 
     func currentParsedDocument(source: String) -> ParsedMarkdown {
         if let document = lastRenderedDocument, lastRenderedTextVersion == textVersion {

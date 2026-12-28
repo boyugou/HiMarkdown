@@ -53,6 +53,8 @@ struct MarkdownStyledLine {
     }
 
     var isBlank: Bool { content.length == indent.length }
+    /// Blank and outside of a quote, so that a new block can start there.
+    var isEmptyParagraph: Bool { isBlank && quoteDepth == 0 }
     /// Without a marker of its own, so that a line above can take it in.
     var isPlainText: Bool { isText && list == nil && heading == nil }
     /// The first character behind a list marker and its checkbox.

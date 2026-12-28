@@ -4,9 +4,10 @@ import SwiftUI
 /// The code-block language picker: a search field over the supported syntax
 /// languages, shown in a popover anchored to a fenced block's bottom-right
 /// label. Type to filter, ↑/↓ move the selection, Return applies the selected
-/// language, clicking a row applies it, and Escape dismisses. Choosing a
-/// language rewrites the fence info string in place — the raw fence is never
-/// revealed.
+/// language, clicking a row applies it, and Escape dismisses. The picker opens
+/// on the block's own language, so Return without a choice changes nothing.
+/// Choosing a language rewrites the fence info string in place — the raw fence
+/// is never revealed.
 struct CodeLanguagePickerView: View {
     let allLanguages: [String]
     let popularLanguages: [String]
@@ -15,30 +16,28 @@ struct CodeLanguagePickerView: View {
     let onCancel: () -> Void
 
     @State private var query = ""
-    @State private var selectedIndex = 0
+    /// The row the person moved to; nil until then, and again after each
+    /// change of the query.
+    @State private var movedIndex: Int?
     @FocusState private var fieldFocused: Bool
 
     private var candidates: [CodeLanguageFilter.Candidate] {
         CodeLanguageFilter.candidates(
             query: query,
-            all: allLanguages,
+            all: CodeLanguageFilter.languages(allLanguages, including: currentLanguage),
             popular: popularLanguages,
             plainTitle: L("Plain (no language)")
         )
     }
 
-    /// `selectedIndex` clamped to the current results, which shrink as the query
-    /// narrows, so the highlight and Return always target a valid row.
     private var selection: Int {
-        candidates.isEmpty ? 0 : min(max(0, selectedIndex), candidates.count - 1)
-    }
-
-    private var currentKey: String? {
-        currentLanguage?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        movedIndex ?? CodeLanguageFilter.initialSelection(in: candidates, query: query, current: currentLanguage)
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let candidates = candidates
+        let selection = selection
+        return VStack(spacing: 0) {
             TextField(L("Language"), text: $query)
                 .textFieldStyle(.plain)
                 .font(.body)
@@ -63,20 +62,22 @@ struct CodeLanguagePickerView: View {
                                     .id(candidate.id)
                                     .contentShape(Rectangle())
                                     .onTapGesture { onSelect(candidate.language) }
+                                    .accessibilityElement(children: .combine)
+                                    .accessibilityAddTraits(index == selection ? [.isButton, .isSelected] : .isButton)
                             }
                         }
                         .padding(.vertical, Spacing.xSmall)
                         .padding(.horizontal, Spacing.xSmall)
                     }
-                    .onChange(of: selection) { _, sel in
-                        if candidates.indices.contains(sel) { proxy.scrollTo(candidates[sel].id) }
-                    }
+                    .onAppear { scrollToSelection(proxy, anchor: .center) }
+                    .onChange(of: query) { _, _ in scrollToSelection(proxy, anchor: .center) }
+                    .onChange(of: movedIndex) { _, _ in scrollToSelection(proxy) }
                 }
             }
         }
         .frame(width: 232, height: 296)
         .onAppear { fieldFocused = true }
-        .onChange(of: query) { _, _ in selectedIndex = 0 }
+        .onChange(of: query) { _, _ in movedIndex = nil }
         .onKeyPress(.downArrow) { moveSelection(1); return .handled }
         .onKeyPress(.upArrow) { moveSelection(-1); return .handled }
         .onExitCommand(perform: onCancel)
@@ -84,7 +85,12 @@ struct CodeLanguagePickerView: View {
 
     private func moveSelection(_ delta: Int) {
         guard !candidates.isEmpty else { return }
-        selectedIndex = min(max(0, selection + delta), candidates.count - 1)
+        movedIndex = min(max(0, selection + delta), candidates.count - 1)
+    }
+
+    private func scrollToSelection(_ proxy: ScrollViewProxy, anchor: UnitPoint? = nil) {
+        guard candidates.indices.contains(selection) else { return }
+        proxy.scrollTo(candidates[selection].id, anchor: anchor)
     }
 
     private func commitSelected() {
@@ -99,7 +105,7 @@ struct CodeLanguagePickerView: View {
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: 4)
-            if isCurrent(candidate) {
+            if CodeLanguageFilter.isCurrent(candidate, language: currentLanguage) {
                 Image(systemName: "checkmark")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
@@ -112,12 +118,5 @@ struct CodeLanguagePickerView: View {
             RoundedRectangle(cornerRadius: CornerRadius.control)
                 .fill(isSelected ? Color.accentColor.opacity(0.18) : Color.clear)
         )
-    }
-
-    private func isCurrent(_ candidate: CodeLanguageFilter.Candidate) -> Bool {
-        if candidate.isPlain {
-            return (currentKey?.isEmpty ?? true) || currentKey == CodeFenceLanguageCompletion.explicitPlainTextLanguage
-        }
-        return candidate.language.lowercased() == currentKey
     }
 }

@@ -54,6 +54,19 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
         XCTAssertFalse(view.hasMarkedText())
     }
 
+    /// AppKit does not report marked text as a change, so the document has the
+    /// text from before. An update of the window must not bring that back.
+    @MainActor
+    func testTheTextFromBeforeDoesNotReplaceACompositionInPlainText() {
+        let container = containerComposing(in: "Second ", at: 7)
+        container.updateTextDeferringRender("Second ")
+        XCTAssertEqual(container.textView.string, "Second ni")
+        XCTAssertTrue(container.textView.hasMarkedText())
+
+        container.updateTextDeferringRender("Changed by another app")
+        XCTAssertEqual(container.textView.string, "Changed by another app", "other text is no echo")
+    }
+
     @MainActor
     func testSameTextDocumentSwitchEndsTheOutgoingComposition() {
         let host = makeMarkdownTextViewFocusedEditor()

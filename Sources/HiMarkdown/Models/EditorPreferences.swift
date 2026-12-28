@@ -1,3 +1,4 @@
+import EditorKit
 import Foundation
 
 /// Namespaced declarations for every persisted user preference the Settings panel exposes.
@@ -65,7 +66,7 @@ enum EditorPreferences {
 
     /// Maximum text width (in points) for the centered editor column.
     static let editorWidthKey = "hiMarkdownEditorWidth"
-    static let defaultEditorWidth: Double = 720
+    static let defaultEditorWidth: Double = 680
     static let editorWidthRange: ClosedRange<Double> = 480...1200
 
     /// Whether the editor centers its content column horizontally.
@@ -80,7 +81,7 @@ enum EditorPreferences {
 
     /// Whether the document outline sidebar is visible in editor windows.
     static let outlineVisibleKey = "hiMarkdownShowOutline"
-    static let defaultOutlineVisible = true
+    static let defaultOutlineVisible = false
 
     /// Whether the outline sidebar prefixes each heading with a computed
     /// hierarchical section number (1, 1.1, …). Presentation only — the source
@@ -247,6 +248,9 @@ enum EditorPreferences {
     /// to the document, reference in place, or embed inline as base64).
     static let imageInsertBehaviorKey = "hiMarkdownImageInsertBehavior"
     static let defaultImageInsertBehavior = ImageInsertBehavior.copyToAssetsFolder
+
+    static let movedLinksPolicyKey = "hiMarkdownMovedLinksPolicy"
+    static let defaultMovedLinksPolicy = MovedLinksPolicy.ask
 
     /// Whether `http`/`https` image references are fetched and rendered inline.
     /// On by default so documents look complete out of the box; the matching

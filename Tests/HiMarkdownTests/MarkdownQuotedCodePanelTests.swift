@@ -31,6 +31,29 @@ final class MarkdownQuotedCodePanelTests: XCTestCase {
         XCTAssertEqual(codeBlockRunCount(source), 1, "callout code must be one contiguous code-block run (one panel)")
     }
 
+    func testIndentedCodeInAQuoteOrCalloutIsOnePanelWithoutFormats() throws {
+        for source in ["> a\n>\n>     *b*\n>\n>     c\n>\n> d", "> [!NOTE]\n> a\n>\n>     *b*\n>\n>     c\n>\n> d"] {
+            XCTAssertEqual(codeBlockRunCount(source), 1, source)
+            let rendered = MarkdownAttributeRenderer().render(source, width: 800, activeRanges: [])
+            let text = source as NSString
+            let font = try XCTUnwrap(rendered.attribute(
+                .font, at: text.range(of: "*b*").location, effectiveRange: nil
+            ) as? NSFont)
+            XCTAssertTrue(font.isFixedPitch && font.pointSize > 5, source)
+            XCTAssertNil(rendered.attribute(
+                .hiMarkdownCodeBlock,
+                at: text.range(of: "d", options: .backwards).location,
+                effectiveRange: nil
+            ))
+        }
+        // An indented line that goes on with the text above it is not code.
+        XCTAssertEqual(codeBlockRunCount("> a\n>     b"), 0)
+        XCTAssertEqual(codeBlockRunCount("> 1. a\n>\n>     b"), 0)
+        // The line below the title of a callout goes on with it too.
+        XCTAssertEqual(codeBlockRunCount("> [!NOTE]\n>     b"), 0)
+        XCTAssertEqual(codeBlockRunCount("> [!NOTE]\n>\n>     b"), 1)
+    }
+
     func testTopLevelFencedCodeStaysOnePanelRun() {
         // Guard the unchanged baseline: a plain fenced block is already one run.
         let source = "```swift\nlet x = 1\nlet y = 2\n```\nPlain"

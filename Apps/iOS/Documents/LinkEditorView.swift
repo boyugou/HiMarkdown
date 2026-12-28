@@ -33,21 +33,8 @@ struct LinkEditorView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L("Link address"), text: $address, axis: .vertical)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .submitLabel(.done)
+                    LinkAddressField(address: $address, onSubmit: save)
                         .focused($addressFocused)
-                        .accessibilityLabel(L("Link address"))
-                        .accessibilityIdentifier("link.address")
-                        .onChange(of: address) { _, value in
-                            // A field that wraps long addresses takes Return as
-                            // a character. Here it means the address is done.
-                            guard value.contains(where: \.isNewline) else { return }
-                            address = value.filter { !$0.isNewline }
-                            save()
-                        }
                 } footer: {
                     if link.isReference { Text(L("Changes apply to this link only.")) }
                 }

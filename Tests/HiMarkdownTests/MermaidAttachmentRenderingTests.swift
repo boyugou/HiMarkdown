@@ -8,10 +8,7 @@ import XCTest
 /// ` ```mermaid ` block once an image is available, collapse the literal source
 /// so it adds no layout height, and preserve source fidelity.
 ///
-/// The async WKWebView render to NSImage requires a window server and is
-/// verified by hand; here a stub provider supplies a ready image so the
-/// synchronous painting logic — the link the renderer-tests didn't exercise —
-/// is asserted headlessly.
+/// A sample picture takes the place of Mermaid, which `DiagramDrawingTests` covers.
 @MainActor
 final class MermaidAttachmentRenderingTests: XCTestCase {
     /// The concealed Mermaid diagram is a manually-drawn block-image glyph
@@ -28,15 +25,6 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
         return found
     }
 
-    private func stubImage() -> NSImage {
-        let image = NSImage(size: NSSize(width: 120, height: 80))
-        image.lockFocus()
-        NSColor.systemBlue.setFill()
-        NSRect(x: 0, y: 0, width: 120, height: 80).fill()
-        image.unlockFocus()
-        return image
-    }
-
     private let source = """
     ```mermaid
     graph TD
@@ -51,7 +39,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(attachments(in: rendered).count, 1)
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
@@ -66,7 +54,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         var panelCount = 0
         rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
@@ -87,7 +75,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in nil }
+            diagramProvider: { _ in nil }
         )
         var panelCount = 0
         rendered.enumerateAttribute(.hiMarkdownCodeBlock, in: NSRange(
@@ -108,7 +96,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in nil }
+            diagramProvider: { _ in nil }
         )
         XCTAssertTrue(attachments(in: rendered).isEmpty)
     }
@@ -142,7 +130,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(
             lineNumberAttributeCount(in: rendered),
@@ -165,32 +153,6 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
         XCTAssertGreaterThan(lineNumberAttributeCount(in: rendered), 0, "ordinary code block keeps its gutter")
     }
 
-    func testConcealedMermaidCarrierHasParagraphSpacingBefore() {
-        // The collapsed source lines following the carrier carry no height, so
-        // the carrier's first character needs paragraphSpacingBefore to keep
-        // the diagram from crowding the text line above it.
-        let renderer = MarkdownAttributeRenderer()
-        let document = renderer.parse(source)
-        let rendered = renderer.render(
-            document: document,
-            width: 800,
-            activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
-        )
-        var spacingBefore: CGFloat = 0
-        rendered.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: NSRange(
-            location: 0,
-            length: rendered.length
-        )) { value, range, _ in
-            guard value is MarkdownBlockImageGlyph,
-                  let style = rendered
-                      .attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
-            else { return }
-            spacingBefore = style.paragraphSpacingBefore
-        }
-        XCTAssertGreaterThan(spacingBefore, 0, "mermaid carrier needs spacing above the diagram")
-    }
-
     func testMermaidBlockShowsSourceWhenCaretInside() {
         // Mermaid is editable in place: with the caret inside the block (an active
         // range covering it), the diagram is replaced by the editable source, so
@@ -202,7 +164,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [full],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         XCTAssertEqual(
             attachments(in: rendered).count,
@@ -223,7 +185,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [full],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         var hasPreview = false
         rendered.enumerateAttribute(.hiMarkdownMathPreview, in: NSRange(
@@ -246,7 +208,7 @@ final class MermaidAttachmentRenderingTests: XCTestCase {
             document: document,
             width: 800,
             activeRanges: [],
-            mermaidImageProvider: { _ in self.stubImage() }
+            diagramProvider: { _ in SampleDiagram.picture() }
         )
         let contentLocation = (source as NSString).range(of: "graph TD").location
         let frozen = rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: contentLocation, effectiveRange: nil) as? Bool

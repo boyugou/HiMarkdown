@@ -20,13 +20,12 @@ git worktree remove --force "$other" 2>/dev/null || true
 git worktree add --quiet --detach "$other" "$commit"
 trap 'git worktree remove --force "$other"' EXIT
 
-tests=""
-for name in Parser Renderer Load Open LiveInputRender LiveInputRenderEnd ReturnKey Delete SelectionRender TypingSweep; do
-  tests+="HiMarkdownTests.MarkdownPerformanceBenchmarks/test${name}OneMegabyteBenchmark,"
-done
+tests="MarkdownPerformanceBenchmarks/test(Parser|Renderer|Load|Open|LiveInputRender|LiveInputRenderEnd|ReturnKey"
+tests+="|Delete|SelectionRender|TypingSweep)OneMegabyteBenchmark"
+options=(-c release -Xswiftc -enable-testing)
 for folder in "$other" "$PWD"; do
-  if ! swift build --package-path "$folder" --build-tests -c release -Xswiftc -enable-testing \
-    -j "${BUILD_JOBS:-4}" > "$logs/speed-build.log" 2>&1; then
+  if ! swift build --package-path "$folder" --build-tests "${options[@]}" -j "${BUILD_JOBS:-4}" \
+    > "$logs/speed-build.log" 2>&1; then
     grep "error:" "$logs/speed-build.log" | sort -u | head -20
     exit 1
   fi
@@ -35,9 +34,12 @@ for round in 1 2; do
   for side in before after; do
     folder="$PWD"
     if [[ $side == before ]]; then folder="$other"; fi
-    products="$(swift build --package-path "$folder" -c release --show-bin-path)"
-    HIMARKDOWN_RUN_BENCHMARKS=1 xcrun xctest -XCTest "${tests%,}" "$products/HiMarkdownTests.xctest" \
-      > "$logs/speed-$side-$round.log" 2>&1 || { tail -20 "$logs/speed-$side-$round.log"; exit 1; }
+    log="$logs/speed-$side-$round.log"
+    if ! HIMARKDOWN_RUN_BENCHMARKS=1 swift test --package-path "$folder" "${options[@]}" --skip-build \
+      --disable-swift-testing --filter "$tests" > "$log" 2>&1; then
+      grep -E "error:|failed" "$log" | head -20 || tail -20 "$log"
+      exit 1
+    fi
   done
 done
 
@@ -59,6 +61,8 @@ for side in ("before", "after"):
         for line in text.splitlines():
             if re.search(r"caret jumps:|keystrokes:|cpu:|instr:", line):
                 print(f"{side:7}{number}  {line.strip()}")
+if not best:
+    sys.exit("No measurements in " + sys.argv[1])
 print(f"\n{'':44}{'before':>14}{'after':>14}{'change':>10}")
 counted = any(metric.startswith("instructions") for _, metric in best)
 for (test, metric), sides in sorted(best.items()):

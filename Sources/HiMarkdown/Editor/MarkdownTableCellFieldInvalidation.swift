@@ -144,6 +144,17 @@ extension MarkdownTextViewContainer {
         }
     }
 
+    /// Accepts the text that an input method is still composing, and gives it to
+    /// the document: marked text is only in the view.
+    func confirmComposition() {
+        let wasComposing = textView.hasMarkedText()
+        textView.finishFormattedComposition()
+        textView.commitInputMethodComposition()
+        guard wasComposing, let coordinator = textView.delegate as? MarkdownEditorCoordinator,
+              !coordinator.currentText.isLiterallyEqual(to: textView.string) else { return }
+        textView.didChangeText()
+    }
+
     /// Settles active editor input before saving, switching tabs or finding
     /// text. A manual save can keep the table cell field open.
     @objc func commitPendingEditorEdits(_ notification: Notification) {
@@ -152,7 +163,7 @@ extension MarkdownTextViewContainer {
         } else {
             guard isCommandTargetWindow else { return }
         }
-        textView.finishFormattedComposition()
+        confirmComposition()
         if notification.userInfo?[TableCellSaveOption.continueEditing] as? Bool == true {
             saveCurrentTableCell()
         } else if let cellEditor = textView.activeTableCellField?.currentEditor(),

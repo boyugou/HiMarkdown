@@ -35,7 +35,7 @@ Each command exports a signed package under `dist/testflight/`, validates it wit
 
 After uploading, check that each platform shows **Testing**, the build is available to the internal group, and the intended testers show **Invited**, **Accepted**, or **Installed**. A successful upload alone only confirms delivery to Apple.
 
-Write what testers should try in [`Packaging/WhatsNew`](../Packaging/WhatsNew), and the store page with what is new in [`Packaging/Listing`](../Packaging/Listing). `submit` sends the page in every language and stops when a translation is missing or older than the English text. With the same `ASC_` variables, the following commands show the state of the build, give it to the external testers with its notes, and send each platform to App Review. An approved version goes on sale by itself, and automatic updates reach everyone over seven days. Apple can take from a few minutes to more than an hour to process an upload.
+Write what testers should try in [`Packaging/WhatsNew`](../Packaging/WhatsNew), and the store page with what is new in [`Packaging/Listing`](../Packaging/Listing). `submit` sends the page in every language and stops when a translation is missing or older than the English text. It also stops when a string of the apps has no translation; `python3 script/strings_check.py --every-language` lists them. With the same `ASC_` variables, the following commands show the state of the build, give it to the external testers with its notes, and send each platform to App Review. An approved version goes on sale by itself, and automatic updates reach everyone over seven days. Apple can take from a few minutes to more than an hour to process an upload.
 
 ```sh
 uv run script/app_store_connect.py status

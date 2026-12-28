@@ -71,8 +71,11 @@ extension MarkdownDOCXExporter.DocumentBuilder {
         if case .taskListItem(let isCompleted, _) = block.kind {
             prefix = MarkdownDOCXExporter.run(isCompleted ? "\u{2611} " : "\u{2610} ", style: RunStyle())
         }
-        let runs = renderInlineRuns(in: block.contentRange)
-        return "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"\(level)\"/><w:numId w:val=\"\(numID)\"/></w:numPr></w:pPr>\(prefix)\(runs)</w:p>"
+        let heading = block.headingOfListItem(in: nsSource)
+        var style = ""
+        if case .heading(let level)? = heading?.kind { style = "<w:pStyle w:val=\"Heading\(level)\"/>" }
+        let runs = renderInlineRuns(in: heading?.contentRange ?? block.contentRange)
+        return "<w:p><w:pPr>\(style)<w:numPr><w:ilvl w:val=\"\(level)\"/><w:numId w:val=\"\(numID)\"/></w:numPr></w:pPr>\(prefix)\(runs)</w:p>"
     }
 
     private func listContinuationParagraph(_ block: MarkdownBlock) -> String {
@@ -93,7 +96,7 @@ extension MarkdownDOCXExporter.DocumentBuilder {
     // MARK: - Code
 
     func fencedCodeParagraphs(_ block: MarkdownBlock, language: String?) -> String {
-        let body = substring(block.contentRange)
+        let body = block.fencedCodeText(in: nsSource)
         if language?.lowercased() == "mermaid" {
             return mermaidParagraphs(body)
         }
@@ -160,15 +163,37 @@ extension MarkdownDOCXExporter.DocumentBuilder {
 
     // MARK: - Quote
 
-    func quoteParagraphs(_ run: ArraySlice<MarkdownBlock>) -> String {
-        let inner = run.map { stripQuoteMarker(substring($0.contentRange)) }.joined(separator: "\n")
-        let trimmed = inner.trimmingCharacters(in: .whitespacesAndNewlines)
-        var output = ""
-        for line in trimmed.split(separator: "\n", omittingEmptySubsequences: false) {
-            let runs = renderInlineString(String(line), style: RunStyle(), depth: 0)
-            output += "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/></w:pPr>\(runs)</w:p>"
+    /// The lines of a quote or of the body of a callout.
+    func quoteParagraphs(_ lines: [MarkdownBlock]) -> String {
+        let fences = MarkdownQuotedCodeFence.closedFences(in: lines, rows: lines.indices, source: nsSource)
+        let fenceRows = Set(fences.flatMap { [$0.openingRow, $0.closingRow] })
+        let fencedRows = Set(fences.flatMap { $0.openingRow...$0.closingRow })
+        let indentedRows = Set(
+            MarkdownQuotedIndentedCode.runs(in: lines, rows: lines.indices, source: nsSource).flatMap(\.self)
+        )
+        var paragraphs: [String] = []
+        for (row, line) in lines.enumerated() where !fenceRows.contains(row) {
+            if indentedRows.contains(row) {
+                paragraphs.append(codeRun(quotedCode(in: line, withoutColumns: 4)))
+            } else if fencedRows.contains(row) {
+                paragraphs.append(codeRun(quotedCode(in: line, withoutColumns: 0)))
+            } else {
+                let text = stripQuoteMarker(substring(line.contentRange)).trimmingCharacters(in: .newlines)
+                let isEmpty = text.allSatisfy(\.isWhitespace)
+                paragraphs.append(isEmpty ? "" : renderInlineString(text, style: RunStyle(), depth: 0))
+            }
         }
-        return output.isEmpty ? "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/></w:pPr></w:p>" : output
+        while paragraphs.first == "" { paragraphs.removeFirst() }
+        while paragraphs.last == "" { paragraphs.removeLast() }
+        if paragraphs.isEmpty { paragraphs = [""] }
+        return paragraphs.map { "<w:p><w:pPr><w:pStyle w:val=\"Quote\"/></w:pPr>\($0)</w:p>" }.joined()
+    }
+
+    private func quotedCode(in line: MarkdownBlock, withoutColumns columns: Int) -> String {
+        guard let text = MarkdownQuotedCodeFence.innerRange(of: line, source: nsSource) else { return "" }
+        let indentation = MarkdownListMarkerGeometry.leadingLength(in: nsSource, line: text, column: columns)
+        return substring(NSRange(location: text.location + indentation, length: text.length - indentation))
+            .trimmingCharacters(in: .newlines)
     }
 
     func stripQuoteMarker(_ line: String) -> String {

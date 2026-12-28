@@ -33,6 +33,51 @@ struct MarkdownRelativeReferenceRebaserTests {
         #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
     }
 
+    @Test func imageTagsKeepTheirPictures() {
+        let source = """
+        <img alt="A" src="assets/map.png" width="200">
+
+        <p align="center">
+          <IMG src='./south%20map.png'> <img data-src="no.png" src="../Shared/a.png">
+        </p>
+
+        Text <img src="b.png"> and `<img src="b.png">` <!-- <img src="b.png"> -->
+
+        ```html
+        <img src="b.png">
+        ```
+
+        <img src="https://example.org/a.png"> <img src="/a.png">
+        """
+        let expected = """
+        <img alt="A" src="../South%20%231/assets/map.png" width="200">
+
+        <p align="center">
+          <IMG src='../South%20%231/south%20map.png'> <img data-src="no.png" src="../Shared/a.png">
+        </p>
+
+        Text <img src="../South%20%231/b.png"> and `<img src="b.png">` <!-- <img src="b.png"> -->
+
+        ```html
+        <img src="b.png">
+        ```
+
+        <img src="https://example.org/a.png"> <img src="/a.png">
+        """
+        #expect(MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: copy) == expected)
+        let picture = original.deletingLastPathComponent().appendingPathComponent("b.png").standardizedFileURL
+        let moved = MarkdownRelativeReferenceRebaser.rebase("<img src=\"b.png\">", from: original, to: original) {
+            $0 == picture ? picture.deletingLastPathComponent().appendingPathComponent("New name.png") : nil
+        }
+        #expect(moved == "<img src=\"New%20name.png\">")
+        let words = "<img alt=\"src='c.png'\" src=\"b.png\"> \\<img src=\"b.png\"> <img alt='a \"' src='b.png'>"
+        #expect(
+            MarkdownRelativeReferenceRebaser.rebase(words, from: original, to: copy)
+                == "<img alt=\"src='c.png'\" src=\"../South%20%231/b.png\"> \\<img src=\"b.png\"> "
+                + "<img alt='a \"' src='../South%20%231/b.png'>"
+        )
+    }
+
     @Test func onlyLiveRelativeMarkdownDestinationsAreRewritten() {
         let source = """
         [Local](note.md) [Heading](#route) [Web](https://example.org/a)
@@ -63,6 +108,7 @@ struct MarkdownRelativeReferenceRebaserTests {
         let source = """
         [Open](guide.md "Use ![icon](icon.png)")
         ![Map](map.png "Example: [open](example.md)")
+
         [guide]: notes.md "Example ![label](sample.png) and `ticks`"
 
         A comment <!-- [literal](comment.md) --> and a [real link](visible.md).
@@ -147,6 +193,47 @@ struct MarkdownRelativeReferenceRebaserTests {
             .replacingOccurrences(of: "./Detail.md#map", with: "New%20Parent/Detail.md#map"))
     }
 
+    @Test func aDocumentThatMovesAwayAndBackHasTheSameLinks() {
+        let source = """
+        ![Map](map.png) [Up](../Shared/Notes.md) [Down](parts/one%20two.md#top) <./site map.png>
+        [Folder](parts/) [Here](Index.md) [Time](./10:30.md)
+
+        [far]: ../../elsewhere/x.md
+        """
+        for place in ["Copies", "Copies/Deep/Er", "South #1/parts", "", "../other"] {
+            let away = URL(fileURLWithPath: "/fixture/\(place)/Index.md").standardizedFileURL
+            let moved = MarkdownRelativeReferenceRebaser.rebase(source, from: original, to: away) {
+                $0.path == original.path ? away : nil
+            }
+            #expect(moved != source)
+            let back = MarkdownRelativeReferenceRebaser.rebase(moved, from: away, to: original) {
+                $0.path == away.path ? original : nil
+            }
+            #expect(back == source, "by way of \(place)")
+        }
+    }
+
+    @Test func aLinkWithoutAFileStaysIfAsked() {
+        let moved = MarkdownRelativeReferenceRebaser.rebase(
+            "![a](map.png) [b](later.md)", from: original, to: copy,
+            isMissing: { $0.lastPathComponent == "later.md" }
+        )
+        #expect(moved == "![a](../South%20%231/map.png) [b](later.md)")
+    }
+
+    @Test func aPathDoesNotLeaveAFolderToReturnToIt() {
+        func rebased(_ link: String, to folder: String) -> String {
+            MarkdownRelativeReferenceRebaser.rebase(
+                "[a](\(link))", from: original, to: URL(fileURLWithPath: "/fixture/\(folder)/Index.md")
+            )
+        }
+        #expect(rebased("x.md", to: "South #1/parts") == "[a](../x.md)")
+        #expect(rebased("parts/x.md", to: "South #1/parts") == "[a](x.md)")
+        #expect(rebased("parts/", to: "South #1/parts") == "[a](./)")
+        #expect(rebased("../Copies/x.md", to: "Copies") == "[a](x.md)")
+        #expect(rebased("../Copies", to: "Copies/Deep") == "[a](../../Copies)")
+    }
+
     @Test func onlyActualCommentsProtectReferenceDefinitions() {
         let source = """
         [One](one.md "Literal <!-- in the title") and [Two](two.md) <!-- actual comment -->
@@ -154,6 +241,7 @@ struct MarkdownRelativeReferenceRebaserTests {
         Text <!--
         [example]: ./literal.md
         -->
+
         [live]: ./live.md
         """
         let expected = source

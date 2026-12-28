@@ -28,14 +28,10 @@ public extension PlatformColor {
         #endif
     }
 
-    /// Secondary text (markup, quotes, metadata). macOS `secondaryLabelColor` /
-    /// iOS `secondaryLabel`.
-    static var secondaryLabelText: PlatformColor {
-        #if canImport(AppKit)
-        return .secondaryLabelColor
-        #else
-        return .secondaryLabel
-        #endif
+    /// Secondary text (markup, metadata). The secondary colors of the systems are half transparent
+    /// and too faint for text of this size. This one has a contrast of 4.5:1 on the page and on code.
+    static let secondaryLabelText = dynamic { isDark in
+        isDark ? srgb(red: 0.647, green: 0.647, blue: 0.671) : srgb(red: 0.400, green: 0.400, blue: 0.424)
     }
 
     /// The system accent / tint. macOS `controlAccentColor` / iOS `tintColor`.
@@ -56,15 +52,17 @@ public extension PlatformColor {
         #endif
     }
 
-    /// Inline-code / code-block surface. macOS `controlBackgroundColor` / iOS
-    /// `secondarySystemBackground`.
-    static var codeSurface: PlatformColor {
+    /// The surface of code blocks and table headers. On the Mac it is the page with 4 percent of
+    /// black, or 7 percent of white in the dark; iOS has `secondarySystemBackground`.
+    static let codeSurface: PlatformColor = {
         #if canImport(AppKit)
-        return .controlBackgroundColor
+        return dynamic { isDark in
+            isDark ? srgb(red: 0.180, green: 0.180, blue: 0.180) : srgb(red: 0.960, green: 0.960, blue: 0.960)
+        }
         #else
         return .secondarySystemBackground
         #endif
-    }
+    }()
 
     /// A color that resolves per light/dark appearance at draw time, so a color
     /// that should adapt (e.g. a System-theme tint) follows an appearance change

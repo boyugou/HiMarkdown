@@ -16,7 +16,7 @@ public extension MarkdownAttributeRenderer {
         // scan but are only consumed by `.footnoteReference` spans and concealed
         // inline-math references. Defer both so a partial render over a range
         // containing neither pays nothing.
-        var indexes = MarkdownInlineRenderIndexes(document: document)
+        var indexes = MarkdownInlineRenderIndexes(document: document, footnotes: footnotes)
 
         let spansForStyling = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         let stylingIndices = restrictedTo.flatMap { sourceOrderedSpanIndex?.candidateIndices(touching: $0) }
@@ -46,9 +46,8 @@ public extension MarkdownAttributeRenderer {
                 attributes = [:]
                 emphasisFamilyTraits = [.bold, .italic]
             case .code:
-                // The rounded badge behind inline code is painted by the text
-                // view (drawInlineCodeBackgrounds); a flat `.backgroundColor`
-                // can't round or pad. The marker carries the content range.
+                // The editor paints the color behind the text, see `textFills`.
+                // A flat `.backgroundColor` is as tall as the line.
                 attributes = [
                     .font: codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5)),
                     .foregroundColor: settings.palette.color(.codeText),
@@ -68,11 +67,7 @@ public extension MarkdownAttributeRenderer {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
             case .image(_, let destination, let title):
-                attributes = [
-                    .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .medium),
-                    .foregroundColor: settings.palette.color(.accent),
-                    .backgroundColor: settings.palette.color(.codeBackground)
-                ]
+                attributes = [.foregroundColor: settings.palette.color(.text)]
                 if let tooltip = destinationTooltip(destination: destination, title: title) {
                     attributes[.hiMarkdownToolTip] = tooltip
                 }
@@ -80,7 +75,7 @@ public extension MarkdownAttributeRenderer {
                 attributes = [:]
             case .highlight:
                 attributes = [
-                    .backgroundColor: highlightBackgroundColor(),
+                    .hiMarkdownHighlight: highlightBackgroundColor(),
                     .foregroundColor: settings.palette.color(.text)
                 ]
             case .footnoteReference(let label):
@@ -89,7 +84,7 @@ public extension MarkdownAttributeRenderer {
                     .foregroundColor: settings.palette.color(.link),
                     .baselineOffset: 4
                 ]
-                if let body = indexes.footnoteDefinitions()[label], !body.isEmpty {
+                if let body = indexes.footnotes().texts[label], !body.isEmpty {
                     attributes[.hiMarkdownToolTip] = body
                 }
             case .inlineMath:
@@ -127,7 +122,7 @@ public extension MarkdownAttributeRenderer {
                     ]
                 case "mark":
                     attributes = [
-                        .backgroundColor: highlightBackgroundColor(),
+                        .hiMarkdownHighlight: highlightBackgroundColor(),
                         .foregroundColor: settings.palette.color(.text)
                     ]
                 case "sub":
@@ -220,7 +215,7 @@ public extension MarkdownAttributeRenderer {
                     )
                 }
             }
-            let appliedImagePreview = applyImageAttachmentIfAvailable(
+            applyImageAttachmentIfAvailable(
                 to: attributed,
                 span: span,
                 width: width,
@@ -230,24 +225,13 @@ public extension MarkdownAttributeRenderer {
             if blockImageFreeze {
                 freezeBlockImageLine(in: attributed, span: span, source: document.source)
             }
-            // An empty-alt image (`![](path)`) that got no preview has no
-            // visible characters at all: the alt badge is empty and the whole
-            // span (which is pure markup) was just concealed above. Restore a
-            // visible badge over the literal source so the construct stays
-            // discoverable and editable instead of rendering as a blank gap.
-            // `styleMarkup(.revealed)` is not enough here — it only recolors,
-            // while the conceal also shrank the font.
-            if !appliedImagePreview, case .image = span.kind,
-               span.contentRange.length == 0, visibility == .concealed {
-                attributed.addAttributes([
-                    .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .medium),
-                    .foregroundColor: settings.palette.color(.secondaryText)
-                ], range: span.sourceRange)
-            }
             // Keep a base64 data: payload collapsed even when revealed/in source
             // — users never hand-edit it, and the huge token is costly to lay out.
             collapseInlineDataURLPayload(in: attributed, span: span, source: document.source)
             applyEmojiAttachmentIfNeeded(to: attributed, span: span, visibility: visibility)
+            applyFootnoteNumberIfNeeded(
+                to: attributed, reference: span, visibility: visibility, numbers: indexes.footnotes().numbers
+            )
             applyRubyAttachmentIfNeeded(to: attributed, span: span, source: document.source, visibility: visibility)
             applyInlineMathAttachmentIfNeeded(
                 to: attributed,

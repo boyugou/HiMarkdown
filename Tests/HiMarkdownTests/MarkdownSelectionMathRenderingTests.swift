@@ -211,9 +211,8 @@ final class MarkdownSelectionMathRenderingTests: XCTestCase {
         let inlineSentence = ns.range(of: "display block")
         let closingFence = ns.range(of: "$$", options: .backwards)
 
-        let editor = makeMarkdownTextViewFocusedEditor()
+        let editor = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 1_450, height: 900))
         let container = editor.container
-        editor.window.setContentSize(NSSize(width: 1_450, height: 900))
         container.textView.textContainer?.size = NSSize(width: 1_360, height: 1_000_000)
         container.updateText(source)
 

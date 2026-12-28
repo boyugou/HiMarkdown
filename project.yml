@@ -15,8 +15,8 @@ packages:
 
 settings:
   base:
-    MARKETING_VERSION: "0.1.52"
-    CURRENT_PROJECT_VERSION: 58
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: 59
 
 targets:
   HiMarkdown-iOS:
@@ -205,7 +205,9 @@ targets:
     deploymentTarget: "18.0"
     sources:
       - path: Apps/iOSTests
+      - path: Tests/HiMarkdownTests/DiagramDrawingTests.swift
       - path: Tests/HiMarkdownTests/MarkdownTableWrappingTests.swift
+      - path: Tests/HiMarkdownTests/PDFPagesTests.swift
       - path: Tests/HiMarkdownTests/Support/LargeMarkdownFixture.swift
       - path: Tests/HiMarkdownTests/Support/RandomEditChain.swift
       - path: Tests/HiMarkdownTests/Support/RenderFingerprint.swift

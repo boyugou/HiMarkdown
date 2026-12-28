@@ -8,19 +8,24 @@ struct MarkdownTextViewFocusedEditor {
     let window: NSWindow
 }
 
+/// - Parameter size: Of the page. Another size later is a resize, which settles after a moment.
 @MainActor
 func makeMarkdownTextViewFocusedEditor(
+    size: NSSize = NSSize(width: 640, height: 480),
     renderScheduler: RenderScheduler = RenderScheduler(),
     openURL: @escaping (URL) -> Void = { _ in }
 ) -> MarkdownTextViewFocusedEditor {
     let container = MarkdownTextViewContainer(openURL: openURL, renderScheduler: renderScheduler)
     let window = NSWindow(
-        contentRect: NSRect(x: 0, y: 0, width: 640, height: 480),
+        contentRect: NSRect(origin: .zero, size: size),
         styleMask: [.titled],
         backing: .buffered,
         defer: false
     )
     window.contentView = container
+    // Nobody types or clicks before the window has its layout. Without a width, a table is drawn half
+    // a point wide, and whether AppKit's own layout comes before the test needs it varies.
+    window.layoutIfNeeded()
     window.makeFirstResponder(container.textView)
     return MarkdownTextViewFocusedEditor(container: container, window: window)
 }

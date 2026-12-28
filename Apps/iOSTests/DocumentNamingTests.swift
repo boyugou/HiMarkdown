@@ -33,7 +33,7 @@ final class DocumentNamingTests: XCTestCase {
         let url = root.appendingPathComponent(name)
         try Data(text.utf8).write(to: url)
         let editor = EditorViewController(document: MarkdownUIDocument(fileURL: url))
-        editor.isNewNote = isNew
+        editor.newNote = isNew ? NewNote() : nil
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.rootViewController = UINavigationController(rootViewController: editor)

@@ -67,7 +67,9 @@ final class MarkdownFootnoteRecoveryTests: XCTestCase {
                 container.renderSettings.palette.color(.text)
             )
             XCTAssertNil(storage.attribute(.baselineOffset, at: next, effectiveRange: nil))
-            XCTAssertEqual(storage.attribute(.baselineOffset, at: intact, effectiveRange: nil) as? CGFloat, 4)
+            XCTAssertNil(storage.footnoteNumber(at: next))
+            XCTAssertNil(storage.footnoteNumber(at: broken.location))
+            XCTAssertEqual(storage.footnoteNumber(at: intact - 2), "1")
             XCTAssertNil(MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: next))
             XCTAssertEqual(
                 MarkdownFootnoteNavigation.counterpartLocation(in: source, characterLocation: intact),
@@ -84,10 +86,7 @@ final class MarkdownFootnoteRecoveryTests: XCTestCase {
             view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
             container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertEqual(source, original)
-            XCTAssertEqual(
-                storage.attribute(.baselineOffset, at: broken.location + 2, effectiveRange: nil) as? CGFloat,
-                4
-            )
+            XCTAssertEqual(storage.footnoteNumber(at: broken.location), "1")
         }
     }
 

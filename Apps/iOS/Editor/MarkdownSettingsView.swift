@@ -1,3 +1,4 @@
+import EditorKit
 import MarkdownRender
 import PlatformKit
 import SwiftUI
@@ -15,9 +16,11 @@ struct MarkdownSettingsView: View {
     @State private var selectedThemeID: UUID = EditorPreferenceStore.selectedTheme.id
     @State private var bodyFontSize: Double = EditorPreferenceStore.bodyFontSize
     @State private var accentID: String = EditorPreferenceStore.accentColorID
+    @State private var correctsSpelling: Bool = EditorPreferenceStore.correctsSpelling
     @State private var smartPunctuation: Bool = EditorPreferenceStore.smartPunctuation
     @State private var loadRemoteImages: Bool = EditorPreferenceStore.loadRemoteImages
     @State private var preferEmDashes: Bool = EditorPreferenceStore.preferEmDashes
+    @State private var movedLinks: MovedLinksPolicy = EditorPreferenceStore.movedLinks
 
     private let themes = EditorTheme.builtInThemes
 
@@ -27,8 +30,11 @@ struct MarkdownSettingsView: View {
                 themeSection
                 accentSection
                 textSection
-                editingSection
+                spellingSection
+                punctuationSection
                 imagesSection
+                linksSection
+                PDFSettingsSection()
                 aboutSection
             }
             .navigationTitle(L("Settings"))
@@ -137,7 +143,23 @@ struct MarkdownSettingsView: View {
         }
     }
 
-    private var editingSection: some View {
+    private var spellingSection: some View {
+        Section {
+            Toggle(isOn: $correctsSpelling) {
+                Text(L("Correct Spelling Automatically"))
+            }
+            .onChange(of: correctsSpelling) { _, newValue in
+                EditorPreferenceStore.correctsSpelling = newValue
+                onApply()
+            }
+        } header: {
+            Text(L("Editing"))
+        } footer: {
+            Text(L("Code, math, link addresses, HTML and front matter always stay as you type them."))
+        }
+    }
+
+    private var punctuationSection: some View {
         Section {
             Toggle(isOn: $smartPunctuation) {
                 Text(L("Smart Punctuation"))
@@ -154,12 +176,25 @@ struct MarkdownSettingsView: View {
                 onApply()
             }
             .disabled(!smartPunctuation)
-        } header: {
-            Text(L("Editing"))
         } footer: {
             Text(L(
                 "As you type, straight quotes become curly quotes and two hyphens become an en dash (–). Prefer Em Dashes makes them an em dash (—) instead."
             ))
+        }
+    }
+
+    private var linksSection: some View {
+        Section {
+            Picker(L("When a linked file is renamed or moved"), selection: $movedLinks) {
+                Text(L("Ask")).tag(MovedLinksPolicy.ask)
+                Text(L("Update Links")).tag(MovedLinksPolicy.update)
+                Text(L("Leave Links Unchanged")).tag(MovedLinksPolicy.leave)
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+            .onChange(of: movedLinks) { _, newValue in EditorPreferenceStore.movedLinks = newValue }
+        } header: {
+            Text(L("When a linked file is renamed or moved"))
         }
     }
 

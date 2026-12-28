@@ -40,9 +40,14 @@ extension MarkdownTextView {
     }
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        // A name in Chinese arrives as one piece from the input method.
+        defer { wikilinkNames.update(isWriting: true) }
         if let candidate = insertString as? String ?? (insertString as? NSAttributedString)?.string,
            commitFormattedComposition(with: candidate, replacing: replacementRange) {
             return
+        }
+        if replacementRange.location == NSNotFound, !isPerformingPaste {
+            markdownContainer?.indentListItemCode(forTyping: insertString)
         }
         // While an input method is composing (marked text present), the system
         // can route a commit through insertText before the marked text is

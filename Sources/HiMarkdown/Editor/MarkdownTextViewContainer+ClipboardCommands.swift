@@ -222,7 +222,9 @@ extension MarkdownTextViewContainer {
         guard !replacements.isEmpty else {
             return false
         }
-        if replacements.count == 1, replaceSelectedLines(in: replacements[0].range, with: "", actionName: "Cut") {
+        if replacements.count == 1,
+           deleteListItemCode(in: replacements[0].range, actionName: "Cut")
+           || replaceSelectedLines(in: replacements[0].range, with: "", actionName: "Cut") {
             return true
         }
         if replaceFormattedSelections(replacements, actionName: "Cut", leavesCaretAtFirstChange: true) { return true }

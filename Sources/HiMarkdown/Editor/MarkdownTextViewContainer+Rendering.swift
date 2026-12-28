@@ -251,7 +251,9 @@ extension MarkdownTextViewContainer {
         } else if length == 0
             || lastRenderedTextVersion == textVersion && MarkdownFinalLine
             .startsBodyText(after: lastRenderedReparseBlocks ?? []) {
-            textView.typingAttributes = renderer.bodyTypingAttributes
+            textView.typingAttributes = renderer.lastLineTypingAttributes(
+                after: length == 0 ? [] : lastRenderedReparseBlocks ?? [], in: textView.string as NSString
+            )
         }
     }
 
@@ -414,7 +416,9 @@ extension MarkdownTextViewContainer {
         // instance. localImageURL reads it to resolve `/`-rooted image paths.
         let previousImageRoot = renderer.imageRootURL
         renderer.imageRootURL = MarkdownImageRootURL.resolved(forSource: textView.string, documentBaseURL: imageBaseURL)
-        let footnoteBodies = MarkdownFootnoteIndex.definitionsByLabel(in: resolution.document)
+        let previousFootnotes = renderer.footnotes ?? .none
+        let footnotes = MarkdownFootnotes(in: resolution.document)
+        renderer.footnotes = footnotes
         let windows = resolution.recomputedWholesale || updatesImagePreviews || mathDefinitionsChanged
             || renderer.imageRootURL != previousImageRoot
             ? nil
@@ -423,13 +427,11 @@ extension MarkdownTextViewContainer {
                 snapshot: snapshot,
                 expansionDocument: resolution.document,
                 expansionBlocks: resolution.reparseBlocks,
-                dependents: MarkdownFootnoteIndex.references(
-                    in: resolution.sourceOrderedSpans,
-                    whoseNoteChangedFrom: lastRenderedFootnoteBodies,
-                    to: footnoteBodies
+                dependents: footnotes.places(
+                    changedFrom: previousFootnotes, blocks: resolution.reparseBlocks,
+                    spans: resolution.sourceOrderedSpans, in: resolution.document.source as NSString
                 )
             )
-        lastRenderedFootnoteBodies = footnoteBodies
         // Render block content (tables, images, math) to the text COLUMN width
         // — where text actually wraps — not the full view width. With a centered
         // or inset column the view can be far wider, so fitting to `bounds.width`
@@ -456,7 +458,7 @@ extension MarkdownTextViewContainer {
                 sourceOrderedSpans: resolution.sourceOrderedSpans,
                 sourceOrderedBlockIndex: resolution.blockIndex,
                 sourceOrderedSpanIndex: resolution.spanIndex,
-                mermaidImageProvider: mermaidImageProvider(),
+                diagramProvider: diagramProvider(),
                 literalTableCaret: literalTableCaret,
                 forTextStorage: true
             )

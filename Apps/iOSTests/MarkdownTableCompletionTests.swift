@@ -52,6 +52,34 @@ final class MarkdownTableCompletionTests: XCTestCase {
         XCTAssertEqual(controller.textView.selectedRange.location, (expected as NSString).range(of: "After.").location)
     }
 
+    /// The caret leaves the table for prose, so the keyboard gets other settings a moment
+    /// later. That once emptied the history of the document.
+    func testUndoReturnsToTheCellAfterTheKeyboardHasOtherSettings() async throws {
+        let source = "| Item | Status |\n| --- | --- |\n| Alpha | Ready |"
+        let (controller, window) = editor(source: source, width: 390)
+        defer { window.isHidden = true }
+        let field = try tapCell(in: controller, carrier: 0, row: 1, column: 0)
+        XCTAssertTrue(field.isFirstResponder)
+        field.text = "AlphaX"
+        field.onCommit?(field, .returnKey)
+        XCTAssertTrue(controller.textView.isFirstResponder)
+        XCTAssertNotEqual(controller.source, source)
+        for _ in 0..<20 { try await Task.sleep(for: .milliseconds(25)) }
+        XCTAssertNotEqual(controller.textView.typingHelp, .none, "the settings for prose are in use")
+        // UIKit ends editing when the simulator's keyboard service goes away, and without the
+        // keyboard Undo leaves the cell closed.
+        if !controller.textView.isFirstResponder { XCTAssertTrue(controller.textView.becomeFirstResponder()) }
+
+        let undo = try XCTUnwrap(controller.textView.undoManager)
+        XCTAssertTrue(undo.canUndo)
+        XCTAssertTrue(controller.editingControls.state.canUndo, "the button knows about it")
+        undo.undo()
+        XCTAssertEqual(controller.source, source)
+        XCTAssertEqual(controller.activeCellField?.text, "Alpha")
+        XCTAssertFalse(controller.editingControls.state.canUndo)
+        XCTAssertTrue(controller.editingControls.state.canRedo)
+    }
+
     func testTapAppendedRowCommitsThePreviousDraft() throws {
         let source = "| Item | Status |\n| --- | --- |\n| One | Ready |"
         let (controller, window) = editor(source: source, width: 390)

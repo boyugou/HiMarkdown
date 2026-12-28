@@ -26,10 +26,13 @@ final class EditorFlowUITests: EditorUITestCase {
         app.typeText("\n")
         let continued = source + "\n- "
         XCTAssertTrue(waitForValue(continued, in: editor))
-        let toolbar = app.scrollViews.containing(.button, identifier: "Bold")
-        toolbar.buttons["Undo"].tap()
+        app.buttons["Undo"].firstMatch.tap()
         XCTAssertTrue(waitForValue(source, in: editor))
-        toolbar.buttons["Redo"].tap()
+        // An iPhone keeps Redo behind a touch and hold.
+        if UIDevice.current.userInterfaceIdiom == .phone { app.buttons["editor.undo"].press(forDuration: 1) }
+        let redo = app.buttons["Redo"].firstMatch
+        XCTAssertTrue(redo.waitForExistence(timeout: 5))
+        redo.tap()
         XCTAssertTrue(waitForValue(continued, in: editor))
     }
 
@@ -89,9 +92,7 @@ final class EditorFlowUITests: EditorUITestCase {
         let app = try launchEditor(source: "plainword", caret: 9)
         let textView = app.textViews.firstMatch
         textPoint(textView, x: 28, y: 38).doubleTap()
-        let bold = app.buttons["Bold"]
-        XCTAssertTrue(bold.waitForExistence(timeout: 5))
-        bold.tap()
+        tapBold(in: app)
         XCTAssertTrue(waitForValue("**plainword**", in: textView))
     }
 }

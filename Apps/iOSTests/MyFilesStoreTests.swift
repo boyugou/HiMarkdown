@@ -1,3 +1,4 @@
+import EditorKit
 import UIKit
 import XCTest
 @testable import HiMarkdowniOS
@@ -110,7 +111,7 @@ final class MyFilesStoreTests: XCTestCase {
         let inbox = try store.createFolder(named: "Inbox", in: MyFilesStore.documentsRoot)
         defer { try? FileManager.default.removeItem(at: inbox) }
         let item = MyFilesItem(url: note, isDirectory: false, modifiedDate: .now, size: 0)
-        let moved = try XCTUnwrap(store.move([item], into: inbox, outsideFolders: [trip])[note])
+        let moved = try XCTUnwrap(store.move([item], into: inbox, outsideFolders: [trip]).places[note])
         XCTAssertEqual(try String(contentsOf: moved, encoding: .utf8), text)
     }
 
@@ -200,6 +201,91 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: other, encoding: .utf8), "![Map](map.jpeg)")
     }
 
+    /// It can mean a note at the new place, or an address on a website.
+    func testMovingNoteKeepsALinkWithoutAFileAndWhatIsAttachedToTheNote() throws {
+        let source = try store.createFolder(named: "Source", in: root)
+        let target = try store.createFolder(named: "Target", in: root)
+        _ = try store.createDocument(named: "Other", in: source)
+        let note = try store.createDocument(
+            named: "Index", in: source, contents: "[Other](Other.md) [later](later.md) [issues](../../issues)"
+        )
+        XCTAssertEqual(setxattr(note.path, "com.example.note", "kept", 4, 0, 0), 0)
+        let moved = try store.move(fileItem(note), into: target)
+        XCTAssertEqual(
+            try String(contentsOf: moved, encoding: .utf8),
+            "[Other](../Source/Other.md) [later](later.md) [issues](../../issues)"
+        )
+        XCTAssertEqual(getxattr(moved.path, "com.example.note", nil, 0, 0, 0), 4)
+    }
+
+    private func note(_ target: String, from directory: String) throws -> LinkedNote? {
+        try store.note(for: XCTUnwrap(MarkdownWikilink(target: target)), from: [directory], in: root)
+    }
+
+    func testAWikilinkFindsItsNoteAnywhereOrMakesOne() throws {
+        let travel = try store.createFolder(named: "Travel", in: root)
+        let work = try store.createFolder(named: "Work", in: root)
+        let budget = try store.createDocument(named: "Budget", in: work, contents: "Money")
+
+        let found = try XCTUnwrap(try note("budget#Food", from: "Travel"))
+        XCTAssertNil(found.newNote)
+        XCTAssertEqual(found.heading, "#food")
+        XCTAssertTrue(found.url.isSameFile(as: budget))
+        let made = try XCTUnwrap(try note("Version 2.1", from: "Travel"))
+        XCTAssertEqual(made.newNote, NewNote())
+        XCTAssertTrue(made.url.isSameFile(as: travel.appendingPathComponent("Version 2.1.md")))
+        XCTAssertNil(try note("version 2.1", from: "Travel")?.newNote)
+        XCTAssertNil(try note("map.png", from: "Travel"))
+        XCTAssertEqual(try String(contentsOf: budget, encoding: .utf8), "Money")
+
+        let next = try XCTUnwrap(try note("plans/2027/Next", from: "Travel"))
+        XCTAssertEqual(next.newNote?.folders.map(\.lastPathComponent), ["plans", "2027"])
+        try Data("x".utf8).write(to: travel.appendingPathComponent("plans/Other.md"))
+        store.discardIfWithoutText(try XCTUnwrap(next.newNote), at: next.url)
+        XCTAssertEqual(try FileManager.default.subpathsOfDirectory(atPath: travel.path).sorted(), [
+            "Version 2.1.md", "plans", "plans/Other.md"
+        ])
+    }
+
+    /// A hidden file at any level hides nothing else, and a file that is only in iCloud exists.
+    func testHiddenFilesDoNotHideNotes() throws {
+        for folder in ["A", "A/B", "A/B/C", "D"] {
+            let url = root.appendingPathComponent(folder)
+            try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: url.appendingPathComponent("In \(url.lastPathComponent).md"))
+        }
+        for file in [".DS_Store", ".gitignore", "A/.DS_Store", "A/B/.hidden", "A/B/C/.zz", "D/.Cloud.md.icloud"] {
+            try Data("x".utf8).write(to: root.appendingPathComponent(file))
+        }
+        try FileManager.default.createDirectory(
+            at: root.appendingPathComponent(".git/objects"), withIntermediateDirectories: true
+        )
+        try Data("x".utf8).write(to: root.appendingPathComponent(".git/objects/Note.md"))
+        try store.createFolder(named: "Empty", in: root)
+        let content = store.content(of: root)
+        XCTAssertEqual(Set(content.documents), [
+            ["A", "In A.md"], ["A", "B", "In B.md"], ["A", "B", "C", "In C.md"], ["D", "In D.md"], ["D", "Cloud.md"]
+        ])
+        XCTAssertEqual(Set(content.folders), [["A"], ["A", "B"], ["A", "B", "C"], ["D"], ["Empty"]])
+        XCTAssertNil(content.error)
+        XCTAssertEqual(try note("empty/New", from: "A")?.url.deletingLastPathComponent().lastPathComponent, "Empty")
+    }
+
+    func testNothingIsMadeWhileAFolderCannotBeRead() throws {
+        let closed = try store.createFolder(named: "Closed", in: root)
+        _ = try store.createDocument(named: "Open", in: root, contents: "Text")
+        try Data("x".utf8).write(to: closed.appendingPathComponent("Secret.md"))
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: closed.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: closed.path) }
+        XCTAssertNotNil(try note("Open", from: "Other"))
+        XCTAssertThrowsError(try note("Secret", from: "Other"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Other/Secret.md").path))
+        XCTAssertThrowsError(try store.note(
+            for: XCTUnwrap(MarkdownWikilink(target: "Any")), from: [], in: root.appendingPathComponent("Gone")
+        ))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("Gone").path))
+    }
+
     func testBatchMoveFollowsCollisionResolvedNoteAndKeepsOriginalBOMAndLineEndings() throws {
         let source = try store.createFolder(named: "Source", in: root)
         let destination = try store.createFolder(named: "Destination", in: root)
@@ -212,7 +298,7 @@ final class MyFilesStoreTests: XCTestCase {
         let bom = Data([0xFF, 0xFE])
         try (bom + XCTUnwrap(first.data(using: .utf16LittleEndian))).write(to: index)
 
-        let moved = try store.move([fileItem(index), fileItem(route)], into: destination)
+        let moved = try store.move([fileItem(index), fileItem(route)], into: destination).places
 
         let movedRoute = try XCTUnwrap(moved[route])
         XCTAssertEqual(movedRoute.lastPathComponent, "Route 3.md")
@@ -277,6 +363,30 @@ final class MyFilesStoreTests: XCTestCase {
         XCTAssertEqual(try text("trip/days/One.md"), "[p](../Plan.md)")
         XCTAssertEqual(try text("First.md"), "[s](Second.md) [b](../Budget.md) [me](First.md#a)")
         XCTAssertEqual(try text("Second.md"), "[f](First.md)")
+    }
+
+    /// Nobody can change a link in a note whose text is not here, so the person hears about it.
+    func testMovingReturnsTheNotesThatAreOnlyInTheCloud() throws {
+        let destination = try store.createFolder(named: "Destination", in: root)
+        let folder = try store.createFolder(named: "Trip", in: root)
+        let away = try store.createDocument(named: "Away", in: folder, contents: "[Shared](../Shared.md)")
+        let here = try store.createDocument(named: "Here", in: folder, contents: "[Shared](../Shared.md)")
+        _ = try store.createDocument(named: "Shared", in: root)
+        let store = MyFilesStore(isOnlyInCloud: { $0.lastPathComponent == away.lastPathComponent })
+
+        let moved = try store.move(
+            [MyFilesItem(url: folder, isDirectory: true, modifiedDate: .now, size: 0)], into: destination
+        )
+
+        let new = try XCTUnwrap(moved.places[folder])
+        XCTAssertEqual(moved.unread.map(\.path), [new.appendingPathComponent("Away.md").path])
+        XCTAssertEqual(
+            try String(contentsOf: new.appendingPathComponent("Away.md"), encoding: .utf8), "[Shared](../Shared.md)"
+        )
+        XCTAssertEqual(
+            try String(contentsOf: new.appendingPathComponent(here.lastPathComponent), encoding: .utf8),
+            "[Shared](../../Shared.md)"
+        )
     }
 
     func testBatchMoveRollsBackAlreadyMovedFilesIfALaterRenameFails() throws {

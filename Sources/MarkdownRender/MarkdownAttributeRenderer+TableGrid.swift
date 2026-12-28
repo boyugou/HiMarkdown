@@ -46,6 +46,7 @@ public extension MarkdownAttributeRenderer {
         width: CGFloat = 0
     ) -> TableGridPlan {
         var plan = TableGridPlan()
+        var lists = MarkdownListIndent.DepthResolver(source: source as NSString)
         for run in tableRuns(in: blocks) {
             // Under a partial render, the plan only needs tables whose carrier
             // or covered rows intersect the application window. Tables entirely
@@ -54,12 +55,14 @@ public extension MarkdownAttributeRenderer {
             if let restrictedTo, !tableRun(run, intersects: restrictedTo) {
                 continue
             }
+            // A table in a list item is as wide as the item's text.
+            let indent = width > 0 ? itemIndent(of: run.carrier, source: source as NSString, lists: &lists) : 0
             addGrid(
                 run: run,
                 source: source,
                 visibilityPolicy: visibilityPolicy,
                 restrictedTo: restrictedTo,
-                width: width,
+                width: width > 0 ? max(1, width - indent) : 0,
                 plan: &plan
             )
         }

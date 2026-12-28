@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownExport
+import SwiftUI
 
 extension MarkdownTextViewContainer {
     @objc func exportAsRTF() {
@@ -80,13 +81,20 @@ extension MarkdownTextViewContainer {
         let panel = NSSavePanel()
         let configuration = MarkdownExportPanelConfiguration.pdf(documentURL: snapshot.documentURL)
         configuration.apply(to: panel)
+        let pages = PDFPageSetupModel(setup: .stored())
+        let pageControls = NSHostingView(rootView: PDFPageSetupView(model: pages))
+        pageControls.setFrameSize(pageControls.fittingSize)
+        panel.accessoryView = pageControls
         let title = configuration.documentTitle
         panel.beginSheetModal(for: window) { [weak window] response in
             guard response == .OK, let url = panel.url else { return }
+            let setup = pages.setup
+            setup.store()
             Task { @MainActor [weak window] in
                 do {
                     try await MarkdownPDFExporter.writePDF(
-                        from: snapshot.source, title: title, to: url, syntaxOptions: snapshot.syntaxOptions,
+                        from: snapshot.source, title: title, to: url, setup: setup,
+                        syntaxOptions: snapshot.syntaxOptions,
                         imageBaseURL: snapshot.imageBaseURL, documentURL: snapshot.documentURL,
                         workspaceFolderURL: snapshot.workspaceFolderURL
                     )
@@ -155,9 +163,6 @@ extension MarkdownTextViewContainer {
         panel.beginSheetModal(for: window) { [weak window] response in
             guard response == .OK, let url = panel.url else { return }
             Task { @MainActor [weak window] in
-                // Render each Mermaid diagram to a bundled PNG (light theme, to
-                // match the export CSS), the same offscreen-WebKit path the
-                // HTML/PDF exports use.
                 let epubData = await MarkdownExportImageScope.holdingDocumentScope(
                     for: snapshot.documentURL,
                     workspaceFolderURL: snapshot.workspaceFolderURL
@@ -166,7 +171,7 @@ extension MarkdownTextViewContainer {
                         from: snapshot.source, title: title, syntaxOptions: snapshot.syntaxOptions,
                         imageBaseURL: snapshot.imageBaseURL,
                         readImage: MarkdownExportImageScope.assetReader,
-                        mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
+                        diagramProvider: { await DiagramRenderer.shared.diagram(for: $0, look: .paper)?.picture }
                     )
                 }
                 do {

@@ -4,11 +4,11 @@ final class LinkTapUITests: EditorUITestCase {
     private let source = "[Open example](https://example.com)\n\nAfter link."
 
     func testTappingALinkWhileNotEditingOpensIt() throws {
-        let app = try launchEditor(source: source, caret: source.utf16.count)
-        dismissKeyboard(in: app)
+        let app = try launchEditor(source: source, isReading: true)
         capture("link-reading", app: app)
         textPoint(app.textViews.firstMatch, x: 48, y: 38).tap()
-        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 8), "the link opens through the system")
+        let browser = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        XCTAssertTrue(browser.wait(for: .runningForeground, timeout: 20), "the link opens through the system")
     }
 
     func testTappingALinkWhileEditingKeepsTheEditorOpen() throws {

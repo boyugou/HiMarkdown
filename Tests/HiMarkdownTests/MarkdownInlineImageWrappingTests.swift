@@ -17,14 +17,13 @@ final class MarkdownInlineImageWrappingTests: XCTestCase {
 
         Compare ![the chart inline](./chart.png) with last week.
         """ + "\n"
-        let host = makeMarkdownTextViewFocusedEditor()
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 616, height: 520))
         let container = host.container
         let textView = container.textView
         let manager = try XCTUnwrap(textView.layoutManager)
         let textContainer = try XCTUnwrap(textView.textContainer)
         manager.delegate = container.spellCheckLayoutDelegate
         container.documentURL = folder.appendingPathComponent("Note.md")
-        host.window.setContentSize(NSSize(width: 616, height: 520))
         container.layoutSubtreeIfNeeded()
         container.updateText(source)
         container.applyMarkdownRendering(preservingSelection: true)

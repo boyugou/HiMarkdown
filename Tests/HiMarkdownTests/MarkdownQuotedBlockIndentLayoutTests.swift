@@ -24,9 +24,8 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
     func testQuotedCodePanelIsIndentedPastTheQuoteBar() throws {
         let textView = try layOut("> ```go\n> package main\n> func main() {}\n> ```\n")
         let panel = try XCTUnwrap(textView.codeBlockPanels().first)
-        // The bar is 4 points wide at the column's edge. A quoted panel inset by
-        // the quote step (18) starts well past it, leaving the rail visible.
-        XCTAssertEqual(panel.style.leadingInset, MarkdownAttributeRenderer.quoteIndentStep, accuracy: 0.5)
+        // The panel starts where the text of the quote does.
+        XCTAssertEqual(panel.style.leadingInset, textView.pageMetrics.quoteIndent, accuracy: 0.5)
         XCTAssertGreaterThan(
             panel.rect.minX,
             textView.textContainerOrigin.x + 14,
@@ -77,20 +76,20 @@ final class MarkdownQuotedBlockIndentLayoutTests: XCTestCase {
         }
     }
 
+    /// A quote has no right edge of its own, so code in it ends where all code ends. In a callout
+    /// it keeps the same distance to the panel around it as the text.
     @MainActor
-    func testQuotedCodePanelIsHorizontallySymmetric() throws {
-        let textView = try layOut("> ```go\n> package main\n> func main() {}\n> ```\n")
-        let panel = try XCTUnwrap(textView.codeBlockPanels().first)
-        let origin = textView.textContainerOrigin
-        let containerWidth = try XCTUnwrap(textView.textContainer).size.width
-        let margin = MarkdownBlockMetrics.columnMargin
-        // Both edges inset past the base panel margins by the same quote step, so
-        // the panel sits symmetrically inside the quote body instead of running its
-        // right edge out to the column.
-        let leftInset = panel.rect.minX - (origin.x + margin)
-        let rightInset = (origin.x + containerWidth - margin) - panel.rect.maxX
-        XCTAssertEqual(leftInset, rightInset, accuracy: 0.5, "quoted code panel must be inset equally on both sides")
-        XCTAssertEqual(leftInset, MarkdownAttributeRenderer.quoteIndentStep, accuracy: 0.5)
+    func testQuotedCodePanelEndsAtTheEdgeOfWhatContainsIt() throws {
+        let code = "> ```go\n> package main\n> ```\n"
+        let quoted = try layOut(code)
+        let column = quoted.textContainerOrigin.x + (try XCTUnwrap(quoted.textContainer)).size.width
+        XCTAssertEqual(try XCTUnwrap(quoted.codeBlockPanels().first).rect.maxX, column, accuracy: 0.5)
+
+        let callout = try layOut("> [!NOTE]\n" + code)
+        XCTAssertEqual(
+            try XCTUnwrap(callout.codeBlockPanels().first).rect.maxX,
+            column - callout.pageMetrics.calloutTrailingPadding, accuracy: 0.5
+        )
     }
 
     @MainActor

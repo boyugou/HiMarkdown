@@ -130,6 +130,7 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             (.daylight, "# ###", "\n"),
             (.daylight, "> > #  ", "\n"),
             (.midnight, "> ## ###", "\r\n"),
+            (.daylight, "- #  ", "\n"),
         ]
         for (theme, marker, newline) in fixtures {
             let host = makeMarkdownTextViewFocusedEditor()
@@ -153,7 +154,8 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             let following = (source as NSString).range(of: "Following paragraph.").location
             let paragraph = NSRange(location: following, length: 0)
             let originalParagraphY = try lineMinY(view, character: following)
-            let label = marker.hasPrefix(">") ? "quoted-heading-draft-" : "heading-draft-"
+            let container = [">": "quoted-", "-": "item-"][marker.prefix(1)] ?? ""
+            let label = container + "heading-draft-"
             if !marker.contains("###") { try drawCapture(view, name: label + "active-" + theme.name.lowercased()) }
 
             view.setSelectedRange(paragraph)
@@ -183,6 +185,8 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
         let fixtures = [
             (source: "# T", caret: 3, expected: "# "),
             (source: "> > # T", caret: 7, expected: "> > # "),
+            (source: "- # T", caret: 5, expected: "- # "),
+            (source: "> 1. # T", caret: 8, expected: "> 1. # "),
             (source: "# ()", caret: 3, expected: "# "),
         ]
         for fixture in fixtures {

@@ -123,26 +123,10 @@ public extension MarkdownAttributeRenderer {
         anchorParagraph.lineBreakMode = .byClipping
         anchorParagraph.maximumLineHeight = drawSize.height
         anchorParagraph.minimumLineHeight = drawSize.height
-        // Breathing room ABOVE the grid so it doesn't butt against the block
-        // above it. Trailing space is deliberately NOT put here: paragraph
-        // spacing after the carrier line is part of that line, so a click in the
-        // band below the image maps back to a table row and wrongly reverts the
-        // grid to source. The blank line after the table holds that space instead
-        // (see `separatorHeight`).
-        anchorParagraph.paragraphSpacingBefore = 12 * CGFloat(settings.bodyFontSize) / 17.0
         // The carrier may be a multi-UTF-16 grapheme — a no-leading-pipe table
         // whose first header cell starts with an emoji. Attach to the whole
         // composed-character sequence so a length-1 range can't split it.
         let carrierString = attributed.string as NSString
-        // Inset the grid to match a leading-whitespace-indented table's source
-        // column — e.g. a table written under a list item (`  | a | b |`) parses
-        // as a sibling top-level table, and without this the grid jumps to the
-        // left margin while the source sat indented. The block-image drawers on
-        // both platforms offset their left edge by `firstLineHeadIndent`. A
-        // non-indented table measures "" -> zero, so the common case is unchanged.
-        let indent = tableCarrierLeadingIndent(in: carrierString, at: carrierRange.location)
-        anchorParagraph.firstLineHeadIndent = indent
-        anchorParagraph.headIndent = indent
         let carrierGlyphRange = carrierString.rangeOfComposedCharacterSequence(at: carrierRange.location)
         attributed.addAttributes([
             // A headed table is frozen and edited by clicking, so the caret steps
@@ -162,21 +146,5 @@ public extension MarkdownAttributeRenderer {
                 range: NSRange(location: concealStart, length: NSMaxRange(carrierRange) - concealStart)
             )
         }
-    }
-
-    /// The point width of the run of spaces/tabs starting at `location` measured
-    /// in the body font, so an indented table's grid lands where its source pipe
-    /// column sat. Tabs are measured at the body font's natural advance.
-    private func tableCarrierLeadingIndent(in source: NSString, at location: Int) -> CGFloat {
-        var end = location
-        while end < source.length {
-            let c = source.character(at: end)
-            guard c == 0x20 || c == 0x09 else { break }
-            end += 1
-        }
-        guard end > location else { return 0 }
-        let whitespace = source.substring(with: NSRange(location: location, length: end - location))
-        let font = bodyFont(ofSize: CGFloat(settings.bodyFontSize), weight: .regular)
-        return (whitespace as NSString).size(withAttributes: [.font: font]).width
     }
 }

@@ -4,8 +4,7 @@ import XCTest
 
 /// A setext heading (`Title` over `===`/`---`) renders its title in the heading
 /// style with the underline line collapsed out of view — no blank band where the
-/// concealed underline sits — and a multi-line title's own lines stay together
-/// (the trailing paragraph gap lands only after the last content line).
+/// concealed underline sits — and a multi-line title's own lines stay together.
 final class MarkdownSetextHeadingRenderingTests: XCTestCase {
     func testUnderlineLineCollapsesWhenConcealed() throws {
         let source = "Title\n===\n\nBody.\n"
@@ -21,24 +20,19 @@ final class MarkdownSetextHeadingRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
 
-    func testMultiLineTitleInteriorLinesHaveNoTrailingGap() throws {
+    func testTheLinesOfATitleStayTogether() throws {
         let source = "First line\nSecond line\n===\n\nBody.\n"
         let ns = source as NSString
         let rendered = MarkdownAttributeRenderer().render(source, width: 700)
-        // Interior content line ("First line"): no trailing paragraph gap.
-        let interior = try XCTUnwrap(rendered.attribute(
-            .paragraphStyle,
-            at: ns.range(of: "First line").location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)
-        XCTAssertEqual(interior.paragraphSpacing, 0, "interior title lines sit together, no inter-line gap")
-        // Last content line ("Second line"): keeps the heading's trailing gap.
-        let last = try XCTUnwrap(rendered.attribute(
-            .paragraphStyle,
-            at: ns.range(of: "Second line").location,
-            effectiveRange: nil
-        ) as? NSParagraphStyle)
-        XCTAssertGreaterThan(last.paragraphSpacing, 0, "the last title line keeps the heading's trailing gap")
+        for line in ["First line", "Second line"] {
+            let style = try XCTUnwrap(rendered.attribute(
+                .paragraphStyle,
+                at: ns.range(of: line).location,
+                effectiveRange: nil
+            ) as? NSParagraphStyle)
+            XCTAssertEqual(style.paragraphSpacing, 0, line)
+            XCTAssertEqual(style.paragraphSpacingBefore, 0, line)
+        }
     }
 
     func testAtxHeadingUnchanged() throws {
@@ -50,6 +44,5 @@ final class MarkdownSetextHeadingRenderingTests: XCTestCase {
             effectiveRange: nil
         ) as? NSParagraphStyle)
         XCTAssertEqual(para.maximumLineHeight, 0, "an ATX heading is not collapsed (uses lineHeightMultiple, no max)")
-        XCTAssertGreaterThan(para.paragraphSpacing, 0, "an ATX heading keeps its trailing gap")
     }
 }

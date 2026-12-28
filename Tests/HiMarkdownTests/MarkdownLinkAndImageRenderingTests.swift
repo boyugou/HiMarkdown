@@ -16,7 +16,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         return try XCTUnwrap(bitmap.representation(using: .png, properties: [:]))
     }
 
-    func testFootnoteReferenceInsideQuoteRendersSuperscriptWithTooltip() {
+    func testFootnoteReferenceInsideQuoteShowsItsNumberAndTooltip() {
         // A footnote reference is an inline construct (applyInlineStyles), so
         // it must style correctly regardless of the enclosing block — a
         // blockquote's own paragraph-level styling must not suppress it.
@@ -32,7 +32,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
             range: NSRange(location: 0, length: (source as NSString).range(of: "\n").location)
         )
         let attrs = rendered.attributes(at: refRange.location, effectiveRange: nil)
-        XCTAssertNotNil(attrs[.baselineOffset], "footnote reference renders as superscript even inside a quote")
+        XCTAssertEqual(rendered.footnoteNumber(at: refRange.location), "1")
         XCTAssertEqual(attrs[.toolTip] as? String, "The note body.")
         XCTAssertEqual(rendered.string, source, "source fidelity preserved")
     }
@@ -109,19 +109,18 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         XCTAssertNotEqual(aliasColor, .clear, "the alias must remain visible")
     }
 
-    func testRendererStylesMissingImageSpanAsSafePlaceholder() {
+    func testRendererShowsALabelForAMissingImageWithinALine() {
         let source = "Look ![Alt text](images/pic.png) here."
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
         let imageLocation = (source as NSString).range(of: "Alt text").location
-        let color = rendered.attribute(.foregroundColor, at: imageLocation, effectiveRange: nil) as? NSColor
         let preview = rendered.attribute(
             .hiMarkdownImagePreview,
             at: imageLocation,
             effectiveRange: nil
         ) as? MarkdownImagePreview
 
-        XCTAssertEqual(color, .controlAccentColor)
         XCTAssertNil(preview)
+        XCTAssertEqual(rendered.missingPicture(in: (source as NSString).range(of: "![Alt"))?.title, "Alt text")
     }
 
     func testRendererLoadsLocalImageSpanAsSourcePreservingPreview() throws {
@@ -151,7 +150,7 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
 
         XCTAssertEqual(rendered.string, source)
         XCTAssertNil(rendered.attribute(.attachment, at: imageLocation, effectiveRange: nil))
-        XCTAssertLessThanOrEqual(preview.bounds.width, 220)
+        XCTAssertEqual(preview.bounds.width, 300, accuracy: 0.5, "a wide picture fills the column")
         XCTAssertEqual(preview.bounds.width / preview.bounds.height, 2.0, accuracy: 0.01)
     }
 

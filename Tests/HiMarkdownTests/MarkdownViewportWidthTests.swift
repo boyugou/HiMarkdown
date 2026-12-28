@@ -7,12 +7,13 @@ final class MarkdownViewportWidthTests: XCTestCase {
     private func editor(
         source: String = String(repeating: "A paragraph that wraps across the editor. ", count: 100),
         centered: Bool = false,
+        lineWidth: Double = 720,
         renderScheduler: RenderScheduler = RenderScheduler()
     ) -> (window: NSWindow, container: MarkdownTextViewContainer) {
         let container = MarkdownTextViewContainer(renderScheduler: renderScheduler)
         container.scrollView.scrollerStyle = .legacy
         container.applyLayoutOptions(EditorLayoutOptions(
-            preferredLineWidth: 720, centersTextColumn: centered, usesFullWidth: !centered
+            preferredLineWidth: lineWidth, centersTextColumn: centered, usesFullWidth: !centered
         ))
         let window = NSWindow(
             contentRect: NSRect(x: 0, y: 0, width: 1_200, height: 400),
@@ -223,7 +224,10 @@ final class MarkdownViewportWidthTests: XCTestCase {
 
     func testScrollerStyleChangesRefreshCenteredLayoutWithoutAnEdit() throws {
         var scheduledRender: (() -> Void)?
-        let fixture = editor(centered: true, renderScheduler: RenderScheduler { scheduledRender = $0 })
+        // The column is as wide as the window allows, so the scroller takes room from it.
+        let fixture = editor(
+            centered: true, lineWidth: 1_200, renderScheduler: RenderScheduler { scheduledRender = $0 }
+        )
         let container = fixture.container
         for style: NSScroller.Style in [.overlay, .legacy, .overlay] {
             scheduledRender = nil

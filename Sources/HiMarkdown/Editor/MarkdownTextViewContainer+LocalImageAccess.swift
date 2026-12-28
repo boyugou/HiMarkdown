@@ -87,6 +87,8 @@ struct LocalImageAccessState {
     var deniedImageFolder: URL?
     var reportedSessionID: UUID?
     var onFolderAccessNeeded: ((UUID?, URL?) -> Void)?
+    /// Asks the user for a folder, beginning with this one.
+    var openFolder: ((URL) -> Void)?
     let reader: LocalImageFileReader
     var bookmarks = SecurityScopedBookmarkStore()
     var entries: [URL: Entry] = [:]
@@ -133,8 +135,9 @@ extension MarkdownTextViewContainer {
 
     func configureLocalImageLoading() {
         renderer.localImageLoader = { [weak self] url, _ in
-            self?.localImageResult(for: url) ?? .unavailable
+            self?.localImageResult(for: url) ?? .loading
         }
+        renderer.missingPictureText = \.message
     }
 
     private func localImageResult(for resolvedURL: URL) -> MarkdownLocalImageLoadResult {
@@ -156,7 +159,7 @@ extension MarkdownTextViewContainer {
                 self?.finishLocalImageRead(read, at: url)
             }
         }
-        let result = entry?.result ?? .unavailable
+        let result = entry?.result ?? .loading
         if case .permissionDenied = result { localImages.encounteredDenial = true }
         return result
     }
@@ -170,11 +173,10 @@ extension MarkdownTextViewContainer {
         case .resolved(let result, let signature):
             let previous = localImages.entries.updateValue(
                 .init(result: result, signature: signature, checkedAt: now), forKey: url
-            )?.result ?? .unavailable
-            // A missing asset and an in-progress asset share the same
-            // placeholder. Stable results do not trigger another render.
+            )?.result ?? .loading
+            // The page already gives this reason.
             switch (previous, result) {
-            case (.unavailable, .unavailable), (.permissionDenied, .permissionDenied):
+            case (.notFound, .notFound), (.notAPicture, .notAPicture), (.permissionDenied, .permissionDenied):
                 return
             default:
                 guard !sourceCodeMode else { return }

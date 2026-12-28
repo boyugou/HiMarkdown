@@ -21,6 +21,7 @@ struct DocumentAccessService {
     private let rememberBookmark: (URL) throws -> Void
     private let rememberRecentDocument: (URL) -> Void
     private let fileAccess: SecurityScopedFileAccess
+    private let enclosingFolderAccessURL: (URL) -> URL?
     /// Security-scoped write access with the bookmark fallback, shared with the
     /// background autosave writer so both run the identical sandbox logic.
     private nonisolated let saveAccess: SecurityScopedSaveAccess
@@ -40,6 +41,7 @@ struct DocumentAccessService {
             rememberBookmark: bookmarkStore.remember,
             rememberRecentDocument: recentDocumentRegistry.remember,
             fileAccess: fileAccess,
+            enclosingFolderAccessURL: bookmarkStore.enclosingFolderAccessURL,
             saveFileAs: { document, url in
                 try fileService.saveAs(&document, to: url, syntaxOptions: EditorPreferences.currentMarkdownSyntax())
             }
@@ -56,6 +58,7 @@ struct DocumentAccessService {
         forgetBookmark: @escaping (URL) -> Void = { _ in },
         rememberRecentDocument: @escaping (URL) -> Void,
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
+        enclosingFolderAccessURL: @escaping (URL) -> URL? = { _ in nil },
         saveFileAs: ((inout MarkdownDocument, URL) throws -> Void)? = nil
     ) {
         self.saveFile = saveFile
@@ -65,6 +68,7 @@ struct DocumentAccessService {
         self.rememberBookmark = rememberBookmark
         self.rememberRecentDocument = rememberRecentDocument
         self.fileAccess = fileAccess
+        self.enclosingFolderAccessURL = enclosingFolderAccessURL
         let saveAccess = SecurityScopedSaveAccess(
             fileAccess: fileAccess,
             resolveBookmark: resolveBookmark,
@@ -231,6 +235,19 @@ struct DocumentAccessService {
     private func rememberSuccessfulAccess(to url: URL) throws {
         try rememberBookmark(url)
         recordRecentDocument(url)
+    }
+
+    /// Gives the file of an open document another place, with the access that the
+    /// person once gave to it or to a folder around it.
+    var mover: DocumentFileMover {
+        DocumentFileMover(
+            accessURLs: { [enclosingFolderAccessURL, saveAccess] file in
+                [enclosingFolderAccessURL(file), saveAccess.resolvedBookmarkIfAvailable(for: file)?.url]
+                    .compactMap(\.self)
+            },
+            fileAccess: fileAccess,
+            rememberAccess: { [rememberBookmark] in try? rememberBookmark($0) }
+        )
     }
 
     private func recordRecentDocument(_ url: URL) {

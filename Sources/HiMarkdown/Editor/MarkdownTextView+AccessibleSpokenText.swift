@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownCore
+import MarkdownRender
 
 extension MarkdownTextView {
     /// VoiceOver reads concealed non-prose constructs the same way it reads
@@ -33,7 +34,8 @@ extension MarkdownTextView {
             in: document,
             source: textStorage.string as NSString,
             containedIn: range,
-            labels: .macOS
+            labels: .macOS,
+            missingPicture: { textStorage.missingPicture(in: $0)?.spokenText }
         )
         guard !substitutions.isEmpty else {
             return super.accessibilityAttributedString(for: range)
@@ -62,6 +64,7 @@ extension MarkdownAccessibleSpokenText.Labels {
         mathFormula: L("Math formula"),
         tableSummaryFormat: L("Table, %1$d rows, %2$d columns"),
         tableRowFormat: L("Row %d"),
-        tableEmptyCell: L("empty")
+        tableEmptyCell: L("empty"),
+        footnoteFormat: L("footnote %d")
     )
 }

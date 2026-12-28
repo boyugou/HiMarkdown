@@ -152,7 +152,7 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
 
         // ==Marked text== renders with a highlight background.
         let marked = attributes(at: "Marked text")
-        XCTAssertNotNil(marked[.backgroundColor], "highlight carries a background")
+        XCTAssertNotNil(marked[.hiMarkdownHighlight], "highlight carries a background")
 
         // 19^th^ superscript and H~2~O subscript carry baseline offsets.
         let sup = attributes(at: "19^th^", offset: 3)
@@ -180,9 +180,8 @@ final class MarkdownFormattingShowcaseFixtureTests: XCTestCase {
         let nested = attributes(at: "...by using additional")
         XCTAssertNotNil(nested, "nested quote line renders")
 
-        // Footnote reference [^first] gets the superscript-style footnote span.
-        let fnRef = attributes(at: "[^first]", offset: 1)
-        XCTAssertNotNil(fnRef[.baselineOffset], "footnote reference styles as a reference")
+        let reference = (storage.string as NSString).range(of: "[^first]").location
+        XCTAssertEqual(storage.footnoteNumber(at: reference), "1")
     }
 
     func testHTMLExportIsControlCleanAndStructured() throws {

@@ -115,17 +115,68 @@ final class MarkdownDocumentWorkspaceTests: XCTestCase {
         let old = URL(fileURLWithPath: "/tmp/old.md")
         let new = URL(fileURLWithPath: "/tmp/new.md")
         workspace.addOrActivate(sampleDocument(named: "old.md", url: old))
-        workspace.updateFileURL(from: old, to: new)
+        workspace.updateFileURLs(workspace.paths(below: old), movedTo: new)
         XCTAssertEqual(workspace.documents.first { $0.fileURL == new }?.fileURL, new)
         XCTAssertNil(workspace.documents.first { $0.fileURL == old })
+    }
+
+    /// A tab that kept the old path would write its text into a new file there.
+    func testFilesInsideARenamedFolderFollowIt() {
+        var workspace = MarkdownDocumentWorkspace()
+        for path in ["/tmp/notes/a.md", "/tmp/notes/sub/b.md", "/tmp/notes-2/c.md"] {
+            let url = URL(fileURLWithPath: path)
+            workspace.addOrActivate(sampleDocument(named: url.lastPathComponent, url: url))
+        }
+        workspace.updateFileURLs(
+            workspace.paths(below: URL(fileURLWithPath: "/tmp/notes", isDirectory: true)),
+            movedTo: URL(fileURLWithPath: "/tmp/archive", isDirectory: true)
+        )
+        XCTAssertEqual(
+            workspace.documents.compactMap(\.fileURL?.path),
+            ["/tmp/archive/a.md", "/tmp/archive/sub/b.md", "/tmp/notes-2/c.md"]
+        )
+    }
+
+    func testReopenedDocumentsReplaceOnlyAnUntouchedPlaceholder() {
+        let reopened = ["a.md", "b.md"].map { sampleDocument(named: $0, url: URL(fileURLWithPath: "/tmp/\($0)")) }
+        var fresh = MarkdownDocumentWorkspace()
+        fresh.addReopened(reopened, active: reopened[1].sessionID, replacingPlaceholder: true)
+        XCTAssertEqual(fresh.documents, reopened)
+        XCTAssertEqual(fresh.activeDocument, reopened[1])
+
+        var used = MarkdownDocumentWorkspace()
+        used.addOrActivate(sampleDocument(named: "c.md", url: URL(fileURLWithPath: "/tmp/c.md")))
+        let active = used.activeDocumentID
+        used.addReopened(reopened, active: reopened[1].sessionID, replacingPlaceholder: true)
+        XCTAssertEqual(used.documents.map(\.displayName), ["c.md", "a.md", "b.md"])
+        XCTAssertEqual(used.activeDocumentID, active)
     }
 
     func testUpdateFileURLIsNoOpWhenFileNotOpen() {
         var workspace = MarkdownDocumentWorkspace()
         workspace.addOrActivate(sampleDocument(named: "a.md", url: URL(fileURLWithPath: "/tmp/a.md")))
         let before = workspace.documents
-        workspace.updateFileURL(from: URL(fileURLWithPath: "/tmp/missing.md"), to: URL(fileURLWithPath: "/tmp/x.md"))
+        workspace.updateFileURLs(
+            workspace.paths(below: URL(fileURLWithPath: "/tmp/missing.md")), movedTo: URL(fileURLWithPath: "/tmp/x.md")
+        )
         XCTAssertEqual(workspace.documents, before)
+    }
+
+    func testARenamedFolderTakesItsOpenDocumentsAlong() {
+        var workspace = MarkdownDocumentWorkspace()
+        for path in ["/tmp/Notes/a.md", "/tmp/Notes/Deep/b.md", "/tmp/Notes 2/c.md", "/tmp/Notes.md"] {
+            workspace.addOrActivate(sampleDocument(
+                named: (path as NSString).lastPathComponent, url: URL(fileURLWithPath: path)
+            ))
+        }
+        workspace.updateFileURLs(
+            workspace.paths(below: URL(fileURLWithPath: "/tmp/Notes")), movedTo: URL(fileURLWithPath: "/tmp/Work")
+        )
+        XCTAssertEqual(
+            workspace.documents.compactMap(\.fileURL?.path),
+            ["/tmp/Work/a.md", "/tmp/Work/Deep/b.md", "/tmp/Notes 2/c.md", "/tmp/Notes.md"]
+        )
+        XCTAssertEqual(workspace.documents.map(\.displayName), ["a.md", "b.md", "c.md", "Notes.md"])
     }
 
     func testAddOrActivateRefocusesExistingFile() {

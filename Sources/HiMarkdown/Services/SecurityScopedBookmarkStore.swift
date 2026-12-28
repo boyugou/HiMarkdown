@@ -10,6 +10,8 @@ struct ResolvedSecurityScopedBookmark: Equatable {
 struct SecurityScopedBookmarkStore: @unchecked Sendable {
     enum BookmarkError: Error, Equatable {
         case bookmarkMissing
+        /// The file or folder has gone to the Trash.
+        case inTrash
     }
 
     private let userDefaults: UserDefaults
@@ -56,7 +58,16 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
         }
     }
 
+    /// A bookmark follows its file or folder, also into the Trash. What is written there is lost
+    /// when somebody empties it, so nothing follows that far. The bookmark stays, because it is
+    /// right again once the file is back. What was opened from the Trash on purpose still opens.
     func resolveBookmark(for url: URL) throws -> ResolvedSecurityScopedBookmark {
+        let resolved = try resolveStoredBookmark(for: url)
+        guard url.isInsideTrashFolder || !resolved.url.isInsideTrashFolder else { throw BookmarkError.inTrash }
+        return resolved
+    }
+
+    private func resolveStoredBookmark(for url: URL) throws -> ResolvedSecurityScopedBookmark {
         let key = identifier(for: url)
         guard let data = storedBookmarks[key] else {
             throw BookmarkError.bookmarkMissing
@@ -65,6 +76,8 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
         do {
             return try resolveBookmarkData(data)
         } catch {
+            // It is valid again once the disk is connected.
+            if url.isOnDisconnectedDisk { throw error }
             // A manual open may have replaced the bookmark while the system
             // was still resolving it. Remove only the bytes that failed.
             Self.storageLock.withLock {
@@ -74,6 +87,20 @@ struct SecurityScopedBookmarkStore: @unchecked Sendable {
                 userDefaults.set(bookmarks, forKey: storageKey)
             }
             throw error
+        }
+    }
+
+    /// A bookmark follows its file, so the one of the old path is still right for
+    /// the new path. The old path can get another file, which it must not open.
+    func follow(_ moves: [FileMove]) {
+        Self.storageLock.withLock {
+            var bookmarks = storedBookmarks
+            for (path, data) in storedBookmarks {
+                guard let newPath = moves.newPath(for: path) else { continue }
+                bookmarks.removeValue(forKey: path)
+                bookmarks[newPath] = data
+            }
+            userDefaults.set(bookmarks, forKey: storageKey)
         }
     }
 

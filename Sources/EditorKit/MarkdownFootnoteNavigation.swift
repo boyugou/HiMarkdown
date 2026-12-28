@@ -88,12 +88,8 @@ public enum MarkdownFootnoteNavigation {
 
         // Definition under the caret → its initiating reference, if retained.
         for block in document.blocks {
-            guard case .footnoteDefinition = block.kind,
-                  let markerRange = block.markupRange,
-                  NSLocationInRange(characterLocation, markerRange),
-                  let label = definitionLabel(of: block, source: ns) else {
-                continue
-            }
+            guard let label = block.footnoteLabel(in: ns), let markerRange = block.markupRange,
+                  NSLocationInRange(characterLocation, markerRange) else { continue }
             if let range = history.returnRange(for: label),
                document.spans
                    .contains(where: { $0.sourceRange == range && $0.kind == .footnoteReference(label: label) }) {
@@ -109,12 +105,7 @@ public enum MarkdownFootnoteNavigation {
         in document: ParsedMarkdown,
         source: NSString
     ) -> Int? {
-        for block in document.blocks {
-            guard case .footnoteDefinition = block.kind,
-                  definitionLabel(of: block, source: source) == label else { continue }
-            return block.sourceRange.location
-        }
-        return nil
+        document.blocks.first { $0.footnoteLabel(in: source) == label }?.sourceRange.location
     }
 
     private static func referenceLocation(forLabel label: String, in document: ParsedMarkdown) -> Int? {
@@ -124,20 +115,5 @@ public enum MarkdownFootnoteNavigation {
             }
         }
         return nil
-    }
-
-    /// Extracts the label from a `[^label]:` definition block's markup line.
-    private static func definitionLabel(of block: MarkdownBlock, source: NSString) -> String? {
-        guard let markupRange = block.markupRange,
-              markupRange.location != NSNotFound,
-              markupRange.length > 0,
-              NSMaxRange(markupRange) <= source.length else {
-            return nil
-        }
-        let markup = source.substring(with: markupRange).trimmingCharacters(in: .whitespaces)
-        guard markup.hasPrefix("[^"), let close = markup.firstIndex(of: "]") else { return nil }
-        let start = markup.index(markup.startIndex, offsetBy: 2)
-        guard start < close else { return nil }
-        return String(markup[start..<close])
     }
 }

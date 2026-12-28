@@ -15,7 +15,8 @@ extension MarkdownDocumentWorkspace {
     mutating func applyExternalFileChange(
         _ outcome: ExternalChangeProbeOutcome,
         checked original: MarkdownDocument,
-        protectingActiveEditor: Bool
+        protectingActiveEditor: Bool,
+        isOpenElsewhere: (URL) -> Bool = { _ in false }
     ) -> ExternalFileApplication {
         guard let live = documents.first(where: { $0.sessionID == original.sessionID }),
               live.fileURL == original.fileURL,
@@ -49,10 +50,10 @@ extension MarkdownDocumentWorkspace {
             replaceDocument(sessionID: live.sessionID, with: live.refreshed(fromDisk: reload))
             return .reloaded
         case .relocated(let relocation):
-            let destination = relocation.url.canonicalDocumentPath
-            guard !documents.contains(where: {
-                $0.sessionID != live.sessionID && $0.fileURL?.canonicalDocumentPath == destination
-            }) else {
+            let isTaken = documents.contains {
+                $0.sessionID != live.sessionID && $0.fileURL?.isSameDocument(as: relocation.url) == true
+            }
+            guard !isTaken, !isOpenElsewhere(relocation.url) else {
                 guard let oldURL = live.fileURL else { return .discarded }
                 return .warning(ExternalChangeWarning(url: oldURL, fingerprint: .missing))
             }

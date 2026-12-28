@@ -12,7 +12,10 @@ extension MarkdownParser {
         }
         let codeIndex = MarkdownRangeOverlapIndex(codeRanges)
         var definitions = ReferenceDefinitions()
-        for block in blocks where block.kind == .referenceDefinition {
+        // The first definition of a label wins, and `blocks` need not be in source order.
+        let definitionBlocks = blocks.filter { $0.kind == .referenceDefinition }
+            .sorted { $0.sourceRange.location < $1.sourceRange.location }
+        for block in definitionBlocks {
             // A `[label]: url` line inside a fenced/indented code block still
             // parses as a reference-definition line block; skip those.
             guard !codeIndex.intersects(block.sourceRange) else { continue }
@@ -29,16 +32,36 @@ extension MarkdownParser {
         return definitions
     }
 
-    func referenceDefinition(from line: String)
+    /// Reads `[label]: address "title"`. The address and the title can also be on lines of their
+    /// own. Any other text behind the address makes the whole line ordinary text.
+    func referenceDefinition(from text: String)
         -> (label: String, destination: String, title: String?, destinationRange: NSRange)? {
+        guard let (label, payloadStart) = referenceLabel(in: text) else { return nil }
+        var payload = (text as NSString).substring(from: payloadStart)
+        if payload.utf16.contains(where: { $0 == 0x0A || $0 == 0x0D }) {
+            payload = String(String.UnicodeScalarView(payload.unicodeScalars.map {
+                $0 == "\n" || $0 == "\r" ? " " : $0
+            }))
+        }
+        let (destination, title, token) = linkPayload(from: payload)
+        guard !destination.isEmpty else { return nil }
+        if title == nil {
+            let rest = NSRange(location: NSMaxRange(token), length: payload.utf16.count - NSMaxRange(token))
+            guard Self.trimmingBlanks(rest, in: payload as NSString).length == 0 else { return nil }
+        }
+        return (label, destination, title, NSRange(location: payloadStart + token.location, length: token.length))
+    }
+
+    /// The label of a definition and where the text behind its colon starts.
+    func referenceLabel(in line: String) -> (label: String, end: Int)? {
         let nsLine = line as NSString
         let indentationLength = leadingMarkdownIndentLength(in: line)
         guard indentationLength <= 3,
               indentationLength < nsLine.length,
-              nsLine.substring(with: NSRange(location: indentationLength, length: 1)) == "[",
+              nsLine.character(at: indentationLength) == 0x5B,
               let labelEnd = closingBracketLocation(from: indentationLength + 1, in: nsLine, source: line),
               labelEnd + 1 < nsLine.length,
-              nsLine.substring(with: NSRange(location: labelEnd + 1, length: 1)) == ":" else {
+              nsLine.character(at: labelEnd + 1) == 0x3A else {
             return nil
         }
         let labelRange = NSRange(location: indentationLength + 1, length: labelEnd - indentationLength - 1)
@@ -46,14 +69,8 @@ extension MarkdownParser {
         // A `[^…]` label is reserved for footnote definitions; never claim it
         // as a reference-link definition (even when footnotes are disabled),
         // so prose like `[^1]: note` does not generate a stray reference link.
-        guard !rawLabel.hasPrefix("^") else { return nil }
-        guard let label = normalizedReferenceLabel(rawLabel) else { return nil }
-        let payloadStart = labelEnd + 2
-        guard payloadStart <= nsLine.length else { return nil }
-        let payload = nsLine.substring(with: NSRange(location: payloadStart, length: nsLine.length - payloadStart))
-        let (destination, title, token) = linkPayload(from: payload)
-        guard !destination.isEmpty else { return nil }
-        return (label, destination, title, NSRange(location: payloadStart + token.location, length: token.length))
+        guard !rawLabel.hasPrefix("^"), let label = normalizedReferenceLabel(rawLabel) else { return nil }
+        return (label, labelEnd + 2)
     }
 
     func parseImages(_ source: String) -> [MarkdownSpan] {
@@ -113,10 +130,10 @@ extension MarkdownParser {
             cursor = bytes.index(after: start)
             if isImage {
                 guard cursor < bytes.endIndex, bytes[cursor] == UInt8(ascii: "[") else { continue }
-            } else if start > bytes.startIndex, bytes[bytes.index(before: start)] == UInt8(ascii: "!") {
-                continue
             }
             let location = start.utf16Offset(in: source)
+            if !isImage, start > bytes.startIndex, bytes[bytes.index(before: start)] == UInt8(ascii: "!"),
+               !isEscaped(location: location - 1, in: source) { continue }
             guard !isEscaped(location: location, in: source), let span = parse(location) else { continue }
             spans.append(span)
             cursor = String.Index(utf16Offset: NSMaxRange(span.sourceRange), in: source)

@@ -134,23 +134,41 @@ extension MarkdownParser {
         return length
     }
 
-    func parseHardLineBreaks(_ source: String) -> [MarkdownSpan] {
+    /// Two spaces or a backslash at the end of a line. A backslash breaks the line only where the
+    /// text goes on below, and is a character like any other in `C:\Users\` at the end of a text.
+    func parseHardLineBreaks(_ source: String, blocks: [MarkdownBlock]) -> [MarkdownSpan] {
         let nsSource = source as NSString
-        return SourceLineIndex(source).lines.compactMap { line in
+        let lines = SourceLineIndex(source).lines
+        // Few documents need this.
+        lazy var blockByStart = Dictionary(
+            blocks.map { ($0.sourceRange.location, $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        func textGoesOn(below index: Int) -> Bool {
+            guard index + 1 < lines.count,
+                  Self.trimmingBlanks(lines[index + 1].contentRange, in: nsSource).length > 0 else { return false }
+            let below = lines[index + 1].fullRange.location
+            guard let block = blockByStart[lines[index].fullRange.location] else { return true }
+            guard let next = blockByStart[below] else { return NSMaxRange(block.contentRange) > below }
+            return next.continuesText(of: block, in: nsSource)
+        }
+
+        return lines.indices.compactMap { index in
+            let line = lines[index]
             guard line.fullRange.length > line.contentRange.length,
                   line.contentRange.length > 0 else { return nil }
 
             let contentEnd = line.contentRange.location + line.contentRange.length
             let lastCharacterLocation = contentEnd - 1
-            let lastCharacter = nsSource.substring(with: NSRange(location: lastCharacterLocation, length: 1))
-
-            if lastCharacter == "\\", !isEscaped(location: lastCharacterLocation, in: source) {
+            let lastCharacter = nsSource.character(at: lastCharacterLocation)
+            if lastCharacter == 0x5C {
+                guard !isEscaped(location: lastCharacterLocation, in: source), textGoesOn(below: index)
+                else { return nil }
                 return hardLineBreakSpan(markerRange: NSRange(location: lastCharacterLocation, length: 1))
             }
 
             var trailingSpaceStart = contentEnd
             while trailingSpaceStart > line.contentRange.location,
-                  nsSource.substring(with: NSRange(location: trailingSpaceStart - 1, length: 1)) == " " {
+                  nsSource.character(at: trailingSpaceStart - 1) == 0x20 {
                 trailingSpaceStart -= 1
             }
 
@@ -312,5 +330,17 @@ extension MarkdownParser {
             index -= 1
         }
         return slashCount % 2 == 1
+    }
+}
+
+public extension MarkdownSpan {
+    /// Whether this is a line break with no text of `range` behind it, so that there is nothing to break.
+    func isBreakBehindLastText(of range: NSRange, in source: NSString) -> Bool {
+        guard kind == .hardLineBreak else { return false }
+        let rest = NSRange(
+            location: NSMaxRange(sourceRange), length: max(0, NSMaxRange(range) - NSMaxRange(sourceRange))
+        )
+        return source.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted, range: rest)
+            .location == NSNotFound
     }
 }

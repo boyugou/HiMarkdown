@@ -15,7 +15,6 @@ extension AppDelegate {
         guard userActivity.activityType == MarkdownHandoffPayload.activityType else { return false }
 
         if userActivity.supportsContinuationStreams {
-            let pending = pendingExternalOpenURLs
             userActivity.getContinuationStreams { inputStream, _, _ in
                 guard let inputStream else { return }
                 let box = HandoffStreamBox(stream: inputStream)
@@ -24,7 +23,7 @@ extension AppDelegate {
                     guard let payload = MarkdownHandoffPayload.decode(data),
                           let url = AppDelegate.writeHandoffDocument(payload) else { return }
                     DispatchQueue.main.async {
-                        pending.submit([url])
+                        self.openExternally([url])
                         NSApp.activate(ignoringOtherApps: true)
                     }
                 }
@@ -34,7 +33,7 @@ extension AppDelegate {
 
         if let string = userActivity.userInfo?[MarkdownHandoffPayload.fileURLKey] as? String,
            let url = URL(string: string), MarkdownFileDropResolver.isSupportedFileURL(url) {
-            pendingExternalOpenURLs.submit([url])
+            openExternally([url])
             return true
         }
         return false
@@ -45,7 +44,7 @@ extension AppDelegate {
     /// document with the same name never overwrites one still open (and edited)
     /// from an earlier handoff, and the name is reduced to one path component so
     /// a hostile `../` cannot leave that folder. Returns nil on a write failure.
-    static func writeHandoffDocument(_ payload: MarkdownHandoffPayload) -> URL? {
+    nonisolated static func writeHandoffDocument(_ payload: MarkdownHandoffPayload) -> URL? {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("Handoff", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)

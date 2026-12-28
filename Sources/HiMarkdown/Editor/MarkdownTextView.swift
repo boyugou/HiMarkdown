@@ -14,7 +14,21 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// MarkdownTextView+CodeLanguagePicker).
     var codeLanguagePickerPopover: NSPopover?
     var linkEditorPopover: NSPopover?
+    lazy var wikilinkNames = WikilinkNameList(editor: self)
     var placeholderText: String? { didSet { needsDisplay = true } }
+    /// The space to the left of the text column. Nil centers the column.
+    var leadingMargin: CGFloat? {
+        didSet {
+            invalidateTextContainerOrigin()
+            needsDisplay = true
+        }
+    }
+
+    override var textContainerOrigin: NSPoint {
+        var origin = super.textContainerOrigin
+        if let leadingMargin { origin.x = leadingMargin }
+        return origin
+    }
 
     /// True while an arrow-key override walks the caret across concealed runs
     /// (`moveCaret(forward:by:)`): the selection
@@ -25,6 +39,9 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     var caretSettlingDepth = 0
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
     var formattedComposition: MarkdownFormattedComposition?
+    /// The text without what an input method is composing. The document has this
+    /// text until the composition is confirmed.
+    var sourceBeforeComposition: String?
     /// Selection AppKit temporarily clears when it starts Replace All.
     var findCaretBeforeSelectionReset: (location: Int, version: Int, sessionID: UUID?)?
     /// True for the duration of `paste(_:)`. A lone "\n" reaching the change
@@ -39,7 +56,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// TextKit. See `visibleCharacterRange(for:)`.
     var drawPassActive = false
     var drawPassVisibleRanges: [(rect: NSRect, range: NSRange?)] = []
-    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [(rect: NSRect, style: MarkdownCodeBlockBackground)])] = []
+    var drawPassCodeBlockPanels: [(rect: NSRect, panels: [MarkdownPageDecorations.CodePanel])] = []
     var tableOfContentsTrackingArea: NSTrackingArea?
     var tableOfContentsPointerInWindow: NSPoint?
     var tableOfContentsPointerTarget: ContentsPointerTarget?
@@ -121,19 +138,16 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
 
         // Panels drawn here sit behind the glyphs that super.draw renders.
         //
-        // Block-list-driven overlays (alert backgrounds, blockquote bars,
+        // Block-list-driven overlays (callout panels, blockquote bars,
         // thematic-break rules) read from the cached `lastRenderedDocument`
         // instead of `NSTextStorage` attribute markers, so they remain
         // visible across the in-flight window between an immediate keystroke
         // `edited(.editedCharacters)` and the debounced render commit.
-        drawBlockListAlertBackgrounds(in: dirtyRect)
-        drawBlockListBlockquoteBars(in: dirtyRect)
-        drawBlockListNestedAlertBackgrounds(in: dirtyRect)
+        drawQuotesAndCallouts(in: dirtyRect)
         drawCodeBlockPanels(in: dirtyRect)
         drawCodeBlockLineNumbers(in: dirtyRect)
         drawSourceCodeModeLineNumbers(in: dirtyRect)
-        drawBlockListHeadingDividers(in: dirtyRect)
-        drawInlineCodeBackgrounds(in: dirtyRect)
+        drawTextFills(in: dirtyRect)
         super.draw(dirtyRect)
         drawGeneratedBlockSelection(in: dirtyRect)
         drawBlockListThematicBreaks(in: dirtyRect)

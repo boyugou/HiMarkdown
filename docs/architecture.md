@@ -228,7 +228,7 @@ A block-math body spanning multiple source lines renders as well: the rendered i
 
 PDF and PNG export reuse the same `MathJaxSVGRenderer` to pre-render every math expression to inline `<svg>` before the HTML reaches WebKit (`MarkdownExportMathPreRenderer`), so math-bearing exports don't depend on the CDN MathJax script in `<head>` (which stays as a fallback) and don't race the async typeset before the snapshot.
 
-Mermaid needs a real DOM and is therefore not on the JavaScriptCore path. The editor renders Mermaid via an offscreen-`NSWindow` `WKWebView` (`MermaidDiagramRenderer`) using a vendored `mermaid.bundle.js`, kicking an async render and invalidating the cached snapshot when the image arrives. HTML, PDF, and PNG export run `MarkdownExportMermaidPreRenderer` before writing/snapshotting, replacing successfully rendered Mermaid `<pre>` blocks with inline SVG from the same offline WebKit renderer. The CDN Mermaid loader remains only as an online fallback for diagrams that fail to pre-render; when every diagram is inlined, the self-contained HTML writer drops the otherwise-dead loader.
+Mermaid needs a real DOM and is therefore not on the JavaScriptCore path. `DiagramRenderer` (MarkdownRender) draws diagrams for both apps with the vendored `mermaid.bundle.js` in a web view that nobody sees. `DiagramLook` turns the theme into Mermaid's settings, and `DiagramPage` holds the script and a content policy that forbids any request. One drawing gives a PDF page, which the editors draw as a vector picture (`MarkdownGlyphArtwork.diagram`), and an SVG, which `MarkdownExportDiagrams` puts into exported pages. `DiagramStore` draws one diagram at a time, attempts it again when WebKit does not answer, and remembers mistakes. An editor asks for a picture on each pass and renders again when a missing one is there. An export waits for it. A diagram with a mistake stays code, and no page loads Mermaid from the web.
 
 ## Reliability Requirements
 
@@ -299,10 +299,11 @@ These full-document numbers are not the per-keystroke cost: interactive edits ro
 
 ## Shared export target and the iOS app
 
-`Sources/MarkdownExport` holds the Foundation-only export emitters — the
+`Sources/MarkdownExport` holds the export emitters that need no AppKit or UIKit — the
 HTML document/body renderer with its sanitization and code-highlighting
 bridge, the JSCore math pre-renderer, the local-image data:-URI inliner,
-XML text sanitation, and the table-row splitter — shared by the macOS
+XML text sanitation, the table-row splitter, and the steps that turn a printed
+web view into a finished PDF file (`PDFComposer`) — shared by the macOS
 app's export commands and the iOS app's Share as HTML/PDF. The DOCX/RTF
 emitters stay in the macOS target (they depend on AppKit imaging).
 

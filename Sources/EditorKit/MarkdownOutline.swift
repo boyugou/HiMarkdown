@@ -206,7 +206,7 @@ public enum MarkdownOutline {
         // is not read as a setext underline (which would inject a phantom heading
         // pointing into the metadata). Mirrors the block parser's rule.
         var index = MarkdownFrontMatter.leadingBlockEnd(in: ns)
-        var fence: (marker: Character, count: Int)?
+        var fences = MarkdownFenceScanner()
         let parser = MarkdownParser()
         var inMath = false
         var inHTML = false
@@ -225,12 +225,7 @@ public enum MarkdownOutline {
                 inHTML = !line.allSatisfy { $0 == " " || $0 == "\t" }
                 continue
             }
-            if let opener = fence {
-                if MarkdownParser.isFenceCloser(line, forOpener: opener) { fence = nil }
-                continue
-            }
-            if !inMath, let opener = MarkdownParser.fenceOpener(inLine: line) {
-                fence = opener
+            if !inMath, fences.enter(contentRange, in: ns) != .other {
                 lastLineText = nil
                 continue
             }

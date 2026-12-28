@@ -9,7 +9,8 @@ public enum MarkdownCodeBlockExtractor {
     /// the language info string) of the fenced code block containing
     /// `cursorLocation`, or nil when the caret is not inside one. A caret at the
     /// very end of the block (just past the closing fence) still counts as
-    /// inside, matching how the editor treats block boundaries.
+    /// inside, matching how the editor treats block boundaries. The code loses the
+    /// indentation that it only has because its fence is indented.
     public static func codeBlockContent(
         text: String,
         cursorLocation: Int,
@@ -23,7 +24,7 @@ public enum MarkdownCodeBlockExtractor {
                 || cursorLocation == NSMaxRange(block.sourceRange) else { continue }
             let content = block.contentRange
             guard content.location != NSNotFound, NSMaxRange(content) <= source.length else { return "" }
-            return source.substring(with: content)
+            return block.fencedCodeText(in: source)
         }
         return nil
     }

@@ -83,9 +83,8 @@ enum MarkdownRTFExporter {
         let blocks: [MarkdownBlock]
         let spans: [MarkdownSpan]
 
-        /// Labels with a matching `[^label]: …` definition, so a `[^label]`
-        /// reference renders as a superscript marker rather than literal text.
-        let definedFootnoteLabels: Set<String>
+        private let definedFootnotes: Set<String>
+        private var footnoteNumbers: MarkdownFootnoteNumbers
 
         /// Color table being built. Index 0 is the RTF "auto" sentinel (emitted
         /// as an empty `\colortbl` entry); concrete colors start at index 1.
@@ -95,16 +94,14 @@ enum MarkdownRTFExporter {
         /// Footnote bodies collected while walking, keyed in encounter order so
         /// the trailing notes section lists them once each.
         var footnotes: [(label: String, body: String)] = []
-        /// 1-based numbers in first-REFERENCE order, matching DOCX so the
-        /// same document numbers its notes identically in both formats.
-        var footnoteNumbers: [String: Int] = [:]
 
-        func footnoteNumberText(for label: String) -> String {
-            if let existing = footnoteNumbers[label] { return String(existing) }
-            let number = footnoteNumbers.count + 1
-            footnoteNumbers[label] = number
-            return String(number)
+        /// The number that a reference shows, nil for a label without a definition.
+        func footnoteNumber(referredTo label: String) -> Int? {
+            definedFootnotes.contains(label) ? footnoteNumbers.assign(label) : nil
         }
+
+        /// The number of a note, nil if nothing refers to it.
+        func footnoteNumber(of label: String) -> Int? { footnoteNumbers[label] }
 
         init(source: String, syntaxOptions: MarkdownSyntaxOptions) {
             self.nsSource = source as NSString
@@ -114,10 +111,8 @@ enum MarkdownRTFExporter {
             self.parsed = parsed
             self.blocks = parsed.blocks.sorted { $0.sourceRange.location < $1.sourceRange.location }
             self.spans = parsed.spans.sorted { $0.sourceRange.location < $1.sourceRange.location }
-            self.definedFootnoteLabels = Set(parsed.blocks.compactMap { block -> String? in
-                guard case .footnoteDefinition = block.kind else { return nil }
-                return MarkdownRTFExporter.footnoteLabel(block: block, in: source as NSString)
-            })
+            self.definedFootnotes = Set(parsed.blocks.compactMap { $0.footnoteLabel(in: source as NSString) })
+            self.footnoteNumbers = MarkdownFootnoteNumbers(parsed)
         }
 
         /// Reserves a color-table slot for `color`, returning its 1-based RTF

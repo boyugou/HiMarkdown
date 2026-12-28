@@ -115,6 +115,13 @@ enum WorkspaceFolderTree {
         MarkdownFileTypes.isDocument(url)
     }
 
+    /// The names on the way from the folder to each of its documents.
+    static func documentPaths(_ nodes: [WorkspaceFileNode], below folders: [String] = []) -> [[String]] {
+        nodes.flatMap { node in
+            node.children.map { documentPaths($0, below: folders + [node.name]) } ?? [folders + [node.name]]
+        }
+    }
+
     /// Flattens a built tree into a single list of every Markdown *file* (no
     /// directories), ordered by `sort`. Backs the folder browser's flat
     /// "File List" mode — useful for date-sorted "most recently edited"

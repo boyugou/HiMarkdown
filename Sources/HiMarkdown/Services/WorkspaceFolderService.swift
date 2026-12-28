@@ -36,7 +36,6 @@ struct WorkspaceFolderService {
     private let makeBookmarkData: @Sendable (URL) throws -> Data
     private let storeBookmark: (Data, URL) -> Void
     private let resolveBookmark: @Sendable (URL) throws -> ResolvedSecurityScopedBookmark
-    private let forgetBookmark: (URL) -> Void
     private let fileAccess: SecurityScopedFileAccess
     private let buildTree: @Sendable (URL, WorkspaceFolderSort) -> [WorkspaceFileNode]
     private let defaults: UserDefaults
@@ -53,7 +52,6 @@ struct WorkspaceFolderService {
             makeBookmarkData: bookmarkStore.makeBookmarkData,
             storeBookmark: bookmarkStore.remember(_:for:),
             resolveBookmark: bookmarkStore.resolveBookmark,
-            forgetBookmark: bookmarkStore.forget,
             fileAccess: fileAccess,
             buildTree: buildTree,
             defaults: defaults
@@ -64,7 +62,6 @@ struct WorkspaceFolderService {
         makeBookmarkData: @escaping @Sendable (URL) throws -> Data,
         storeBookmark: @escaping (Data, URL) -> Void,
         resolveBookmark: @escaping @Sendable (URL) throws -> ResolvedSecurityScopedBookmark,
-        forgetBookmark: @escaping (URL) -> Void = { _ in },
         fileAccess: SecurityScopedFileAccess = SecurityScopedFileAccess(),
         buildTree: @escaping @Sendable (URL, WorkspaceFolderSort) -> [WorkspaceFileNode] = {
             WorkspaceFolderTree.build(at: $0, sort: $1)
@@ -74,7 +71,6 @@ struct WorkspaceFolderService {
         self.makeBookmarkData = makeBookmarkData
         self.storeBookmark = storeBookmark
         self.resolveBookmark = resolveBookmark
-        self.forgetBookmark = forgetBookmark
         self.fileAccess = fileAccess
         self.buildTree = buildTree
         self.defaults = defaults
@@ -100,8 +96,30 @@ struct WorkspaceFolderService {
     func restoreLastFolder(isCurrent: () -> Bool = { true }) async -> WorkspaceFolder? {
         guard let path = defaults.string(forKey: Self.lastFolderPathKey) else { return nil }
         let url = URL(fileURLWithPath: path, isDirectory: true)
-        let sort = WorkspaceFolderSort.current
         let revision = Self.folderSelectionRevision
+        let restored = await read(url)
+        guard !Task.isCancelled, isCurrent(), Self.folderSelectionRevision == revision,
+              defaults.string(forKey: Self.lastFolderPathKey) == path else {
+            return nil
+        }
+        guard let restored else {
+            if !url.isOnDisconnectedDisk { clearLastFolder() }
+            return nil
+        }
+        let folder = remember(restored, openedAs: url)
+        let restoredPath = folder.bookmarkURL.standardizedFileURL.path
+        if restoredPath != path { defaults.set(restoredPath, forKey: Self.lastFolderPathKey) }
+        return folder
+    }
+
+    /// Reads the folder a window of the last run showed.
+    func restoreFolder(at url: URL) async -> WorkspaceFolder? {
+        guard let restored = await read(url), !Task.isCancelled else { return nil }
+        return remember(restored, openedAs: url)
+    }
+
+    private func read(_ url: URL) async -> FolderRestoreRead? {
+        let sort = WorkspaceFolderSort.current
         let worker = Task.detached(priority: .userInitiated) {
             [resolveBookmark, buildTree, makeBookmarkData] () -> FolderRestoreRead? in
             let resolved: ResolvedSecurityScopedBookmark?
@@ -122,28 +140,21 @@ struct WorkspaceFolderService {
                 )
             }
         }
-        let restored = await withTaskCancellationHandler {
+        return await withTaskCancellationHandler {
             await worker.value
         } onCancel: {
             worker.cancel()
         }
-        guard !Task.isCancelled, isCurrent(), Self.folderSelectionRevision == revision,
-              defaults.string(forKey: Self.lastFolderPathKey) == path else {
-            return nil
-        }
-        guard let restored else {
-            clearLastFolder()
-            return nil
-        }
+    }
+
+    private func remember(_ restored: FolderRestoreRead, openedAs url: URL) -> WorkspaceFolder {
         var bookmarkURL = url
         if let data = restored.replacementBookmark {
             // Leave the old lookup usable for existing recent-folder items.
             storeBookmark(data, url)
-            let restoredPath = restored.accessURL.standardizedFileURL.path
-            if restoredPath != url.standardizedFileURL.path {
+            if restored.accessURL.standardizedFileURL.path != url.standardizedFileURL.path {
                 bookmarkURL = restored.accessURL
                 storeBookmark(data, bookmarkURL)
-                defaults.set(restoredPath, forKey: Self.lastFolderPathKey)
             }
         }
         return WorkspaceFolder(url: restored.accessURL, nodes: restored.nodes, bookmarkURL: bookmarkURL)
@@ -160,13 +171,12 @@ struct WorkspaceFolderService {
         defaults.set(isVisible, forKey: Self.lastFolderSidebarVisibleKey)
     }
 
-    /// Forgets the persisted folder so it is not restored next launch.
+    /// Forgets the persisted folder so it is not restored next launch. Its
+    /// bookmark stays: Recent Folders and other windows open it with that.
     func closeFolder(_ folderURL: URL) {
-        if isLastFolder(folderURL) {
-            Self.folderSelectionRevision &+= 1
-            clearLastFolder()
-        }
-        forgetBookmark(folderURL)
+        guard isLastFolder(folderURL) else { return }
+        Self.folderSelectionRevision &+= 1
+        clearLastFolder()
     }
 
     private func isLastFolder(_ folderURL: URL) -> Bool {
@@ -176,6 +186,14 @@ struct WorkspaceFolderService {
     private func clearLastFolder() {
         defaults.removeObject(forKey: Self.lastFolderPathKey)
         defaults.removeObject(forKey: Self.lastFolderSidebarVisibleKey)
+    }
+
+    /// The folder with its new place, after it or a folder around it was renamed or moved.
+    func folder(_ folder: WorkspaceFolder, movedTo url: URL) -> WorkspaceFolder {
+        if isLastFolder(folder.bookmarkURL) {
+            defaults.set(url.standardizedFileURL.path, forKey: Self.lastFolderPathKey)
+        }
+        return WorkspaceFolder(url: resolvedAccessURL(for: url), nodes: folder.nodes, bookmarkURL: url)
     }
 
     /// Runs `body` while holding the folder's security-scoped access.

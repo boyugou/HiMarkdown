@@ -34,7 +34,8 @@ A version that waits for Apple's review stays there, unless it has one of those 
 
 ## Publish a GitHub release
 
-Merge `next` into `main`. Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
+Translate the strings that `python3 script/strings_check.py --every-language`
+lists. Merge `next` into `main`. Make the version and build agree in `Packaging/Info.plist`, `project.yml`, and
 `Apps/QuickLook/project.yml`. Add the version as the first numbered section
 in [CHANGELOG.md](../CHANGELOG.md). Commit and push the release source, then
 check that CI passes for that commit.
@@ -44,8 +45,8 @@ NOTARY_PROFILE=hi-markdown-notary ./script/publish_release.sh --dry-run
 NOTARY_PROFILE=hi-markdown-notary ./script/publish_release.sh
 ```
 
-The dry run checks the source, version, GitHub access, CI, and Apple keychain
-profile and prints the release notes. The publish command builds with one
+The dry run checks the source, version, translations, GitHub access, CI, and
+Apple keychain profile and prints the release notes. The publish command builds with one
 compiler job by default, checks the stapled disk image and mounted app,
 creates the GitHub release, then downloads the versioned DMG, stable download,
 and checksum without credentials and compares them with the local files. At the

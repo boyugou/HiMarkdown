@@ -133,27 +133,16 @@ public extension MarkdownBlockEditor {
     private static func unmatchedMathDelimiter(source: NSString, before limit: Int) -> Bool {
         var location = 0
         var hasOpenMath = false
-        var openFence: MarkdownFenceMarker?
+        var fences = MarkdownFenceScanner()
 
         while location < limit {
             let lineRange = source.lineRange(for: NSRange(location: location, length: 0))
-            // Allocation-free peek: only lines that can begin a fence or a
-            // `$$` delimiter are substring-ed and parsed.
-            if MarkdownFenceMarkerParser.lineStartsWithCandidate(
-                in: source, lineRange: lineRange,
-                candidates: { (char: unichar) -> Bool in char == 0x60 || char == 0x7E || char == 0x24 }
-            ) {
-                let line = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
-
-                if let fence = MarkdownFenceMarkerParser.marker(in: line) {
-                    if openFence == nil {
-                        openFence = fence
-                    } else if fence.closes(openFence) {
-                        openFence = nil
-                    }
-                } else if openFence == nil, isMathDelimiterLine(line) {
-                    hasOpenMath.toggle()
-                }
+            let content = lineContentRange(in: source, lineRange: lineRange)
+            let start = content.location + MarkdownListMarkerGeometry.leadingIndent(in: source, line: content).length
+            // Only a line that begins with a dollar sign needs a string of its own.
+            if fences.enter(content, in: source) == .other, start < NSMaxRange(content),
+               source.character(at: start) == 0x24, isMathDelimiterLine(source.substring(with: content)) {
+                hasOpenMath.toggle()
             }
 
             let next = NSMaxRange(lineRange)

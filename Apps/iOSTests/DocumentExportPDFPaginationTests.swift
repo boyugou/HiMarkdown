@@ -103,8 +103,10 @@ final class DocumentExportPDFPaginationTests: XCTestCase {
         let url = try await DocumentExport.htmlFileURL(source: source, title: "diagram", documentURL: nil)
         defer { try? FileManager.default.removeItem(at: url) }
         let html = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(html.contains("<div class=\"mermaid-svg\"><img src=\"data:image/png;base64,"))
+        XCTAssertTrue(html.contains("<div class=\"mermaid-svg\"><svg "))
+        XCTAssertTrue(html.contains(">Shown<"))
         XCTAssertFalse(html.contains("flowchart LR"))
+        XCTAssertFalse(html.contains("<script"), "the page needs no script")
     }
 
     /// Whole-document export fidelity: every major construct in the showcase must

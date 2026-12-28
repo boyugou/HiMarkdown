@@ -46,13 +46,19 @@ extension ContentView {
             switch workspace.applyExternalFileChange(
                 outcome,
                 checked: original,
-                protectingActiveEditor: protectsEditor
+                protectingActiveEditor: protectsEditor,
+                isOpenElsewhere: { documentWindows.owner(of: $0, except: sessionID) != nil }
             ) {
             case .discarded:
                 break
             case .unchanged, .reloaded:
                 _ = externalChangeScanGeneration.recordFailure(nil, for: sessionID)
+                let isBack = externalChangeWarningState.warning(for: original) != nil
                 externalChangeWarningState.record(.init(warning: nil, alert: nil), for: original)
+                // Autosave has stopped at the warning, and the next one would come with the next edit.
+                if isBack, let live = workspace.documents.first(where: { $0.sessionID == sessionID }), live.isDirty {
+                    requestAutoSave(for: live)
+                }
             case .warning(let warning):
                 _ = externalChangeScanGeneration.recordFailure(nil, for: sessionID)
                 // Inline recovery follows the affected tab. An event from a

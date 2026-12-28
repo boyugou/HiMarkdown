@@ -20,24 +20,28 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
         return controller
     }
 
+    /// These documents have no place, so nobody knows where their pictures are. The
+    /// page says so instead of the picture.
+    private let notSaved = NSLocalizedString("Save the document to show images from its folder.", comment: "")
+
     func testImageWithAltTextIsSpokenAsItsAltTextNotRawSource() throws {
         let controller = renderedController("See this: ![a red fox](fox.png) in the snow.")
         let spoken = try XCTUnwrap(controller.accessibilitySpokenValue())
-        XCTAssertEqual(spoken.string, "See this: a red fox in the snow.")
+        XCTAssertEqual(spoken.string, "See this: a red fox, \(notSaved) in the snow.")
     }
 
     func testLongDataURLImageIsSpokenAsAltTextNotTheBase64Token() throws {
         let base64Token = String(repeating: "A", count: 500)
         let controller = renderedController("Before. ![diagram](data:image/png;base64,\(base64Token)) After.")
         let spoken = try XCTUnwrap(controller.accessibilitySpokenValue())
-        XCTAssertEqual(spoken.string, "Before. diagram After.")
+        XCTAssertTrue(spoken.string.hasPrefix("Before. diagram, "), spoken.string)
         XCTAssertFalse(spoken.string.contains(base64Token), "the raw base64 token must not be spoken")
     }
 
     func testMultipleImagesEachGetTheirOwnAltText() throws {
         let controller = renderedController("![first](a.png) and ![second](b.png).")
         let spoken = try XCTUnwrap(controller.accessibilitySpokenValue())
-        XCTAssertEqual(spoken.string, "first and second.")
+        XCTAssertEqual(spoken.string, "first, \(notSaved) and second, \(notSaved).")
     }
 
     func testTextWithNoImagesReturnsNilSoTheDefaultValueIsUsed() {
@@ -45,13 +49,9 @@ final class MarkdownAccessibleSpokenTextTests: XCTestCase {
         XCTAssertNil(controller.accessibilitySpokenValue())
     }
 
-    func testEmptyAltImageReturnsNilLeavingItToTheDefaultValue() {
-        // Deliberate scope cut (see accessibilitySpokenValue's doc comment):
-        // iOS has no localized placeholder for empty alt text the way macOS's
-        // L("Image") does, so an empty-alt image is left unsubstituted rather
-        // than introducing a new, only-partially-localized string.
+    func testAPictureWithoutAltTextSaysWhyItIsMissing() throws {
         let controller = renderedController("Look: ![](fox.png) there.")
-        XCTAssertNil(controller.accessibilitySpokenValue())
+        XCTAssertEqual(try XCTUnwrap(controller.accessibilitySpokenValue()).string, "Look: fox.png, \(notSaved) there.")
     }
 
     func testInlineMathIsSpokenAsBareLaTeXWithoutDollarDelimiters() throws {

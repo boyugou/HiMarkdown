@@ -83,7 +83,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
 
     // MARK: - Open
 
-    func openEditor(for url: URL, matching query: String? = nil, isNewNote: Bool = false) {
+    func openEditor(for url: URL, matching query: String? = nil, newNote: NewNote? = nil) {
         // Mark the row open in the sidebar (tap, create, import, and open-in all
         // route through here).
         selectedURL = url
@@ -92,7 +92,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         // The split coordinator owns the editor column and the open-document
         // lifecycle (flush/close on swap); route every open through it.
         if let split = workspace {
-            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult), isNewNote: isNewNote)
+            split.openDocument(url, revealing: query.map(DocumentReveal.searchResult), newNote: newNote)
             return
         }
         // Defensive fallback when not hosted in the split coordinator: present
@@ -118,7 +118,7 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let directory = directory
         changeFiles({
             try MyFilesStore().createDocument(named: NSLocalizedString("Untitled", comment: ""), in: directory)
-        }, then: { self.openEditor(for: $0, isNewNote: true) })
+        }, then: { self.openEditor(for: $0, newNote: NewNote()) })
     }
 
     /// Adds files away from the main thread. A sync service may keep the caller waiting,
@@ -185,10 +185,12 @@ extension MyFilesViewController: UICollectionViewDelegate {
             title: NSLocalizedString("Rename", comment: ""),
             initial: item.displayName,
             placeholder: ""
-        ) { [weak self] name in
-            self?.changeFiles([item], by: { try MyFilesStore().rename($0, to: name) }, destination: { $0 }) { results in
-                if case .failure(let error)? = results.first?.result { self?.presentError(error) }
-            }
+        ) { [weak self] name in self?.rename(item, to: name) }
+    }
+
+    func rename(_ item: MyFilesItem, to name: String) {
+        changeFiles([item], by: { try MyFilesStore().rename($0, to: name) }, destination: { $0 }) { [weak self] in
+            if case .failure(let error)? = $0.first?.result { self?.presentError(error) }
         }
     }
 
@@ -226,16 +228,17 @@ extension MyFilesViewController: UICollectionViewDelegate {
         let change: (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void = { complete in
             Task {
                 do {
-                    let locations = try await MyFilesStore.moveInBackground(
+                    let moved = try await MyFilesStore.moveInBackground(
                         items, into: destination, outsideFolders: self.locations.folders.map(\.url)
                     )
-                    if !locations.isEmpty {
+                    if !moved.places.isEmpty {
                         self.endSelecting()
                         Haptics.success()
                     }
                     self.reload(animated: true)
                     finish()
-                    complete(items.compactMap { item in locations[item.url].map { (item, $0) } })
+                    complete(items.compactMap { item in moved.places[item.url].map { (item, $0) } })
+                    self.workspace?.movedNotes.report(moved.unread)
                 } catch {
                     self.reload(animated: true)
                     self.presentError(error)
@@ -245,7 +248,11 @@ extension MyFilesViewController: UICollectionViewDelegate {
             }
         }
         if let split = workspace {
-            split.changeFiles(items, onCloseFailure: finish, perform: change)
+            split.changeFiles(items, onCloseFailure: finish, after: {
+                await MyFilesStore.getFromCloud(
+                    items, into: destination, outsideFolders: self.locations.folders.map(\.url)
+                )
+            }, perform: change)
         } else {
             change { _ in }
         }

@@ -16,10 +16,13 @@ final class AppCommandDefinitionTests: XCTestCase {
             "documentCreationCommands": AppCommandDefinition.documentCreationCommands,
             "documentPrintCommands": AppCommandDefinition.documentPrintCommands,
             "documentRecoveryCommands": AppCommandDefinition.documentRecoveryCommands,
+            "documentReopeningCommands": AppCommandDefinition.documentReopeningCommands,
             "documentSavingCommands": AppCommandDefinition.documentSavingCommands,
+            "documentFileCommands": AppCommandDefinition.documentFileCommands,
             "exportCommands": AppCommandDefinition.exportCommands,
             "fileLocationCommands": AppCommandDefinition.fileLocationCommands,
             "findCommands": AppCommandDefinition.findCommands,
+            "folderFindCommands": AppCommandDefinition.folderFindCommands,
             "headingCommands": AppCommandDefinition.headingCommands,
             "inlineFormattingCommands": AppCommandDefinition.inlineFormattingCommands,
             "insertCommands": AppCommandDefinition.insertCommands,
@@ -54,15 +57,20 @@ final class AppCommandDefinitionTests: XCTestCase {
             [
                 "New Document",
                 "New Tab",
+                "New Window",
                 "Open…",
-                "Close Document",
+                "Open in New Window",
+                "Close",
+                "Close Window",
                 "Reopen Closed File",
                 "Open Folder…",
                 "Open Quickly…",
-                "Find in Folder…",
                 "Save",
                 "Save As…",
                 "Save All",
+                "Duplicate",
+                "Rename…",
+                "Move To…",
                 "Revert to Saved",
                 "Reopen with Encoding…",
                 "Print…"
@@ -73,12 +81,13 @@ final class AppCommandDefinitionTests: XCTestCase {
             [
                 "command+n",
                 "command+t",
+                "command+option+n",
                 "command+o",
                 "command+w",
+                "command+shift+w",
                 "command+shift+t",
                 "command+shift+o",
                 "command+shift+p",
-                "command+shift+f",
                 "command+s",
                 "command+shift+s",
                 "command+option+s",
@@ -153,33 +162,17 @@ final class AppCommandDefinitionTests: XCTestCase {
         })
     }
 
-    func testCloseCommandClosesActiveDocumentTab() {
-        let command = AppCommandDefinition.documentCommands.first { $0.id == "close-document" }
-
-        XCTAssertEqual(command?.title, "Close Document")
-        XCTAssertEqual(command?.notificationName, .closeHiMarkdownDocument)
-        XCTAssertEqual(command?.shortcut?.description, "command+w")
-        XCTAssertEqual(command?.helpText, "Close the active Markdown document tab. (⌘W)")
-    }
-
-    func testCloseCommandRequiresCloseableDocument() {
-        let command = AppCommandDefinition.documentCommands.first { $0.id == "close-document" }
-
-        XCTAssertEqual(command?.availability, .closeableDocument)
-        XCTAssertFalse(command?.isEnabled(
-            workspaceFolderAvailable: true,
-            tableContextAvailable: true,
-            documentFileAvailable: true,
-            recentlyClosedDocumentAvailable: true,
-            closeableDocumentAvailable: false
-        ) == true)
-        XCTAssertTrue(command?.isEnabled(
-            workspaceFolderAvailable: false,
-            tableContextAvailable: false,
-            documentFileAvailable: false,
-            recentlyClosedDocumentAvailable: false,
-            closeableDocumentAvailable: true
-        ) == true)
+    /// Settings and Acknowledgements have no document, and Close works there too.
+    func testCloseCommandsNeedOnlyAWindow() {
+        let commands = AppCommandDefinition.documentClosingCommands
+        XCTAssertEqual(commands.map(\.notificationName), [.closeHiMarkdownDocument, .closeHiMarkdownWindow])
+        for command in commands {
+            XCTAssertTrue(command.isEnabled(workspaceFolderAvailable: false, keyWindowAvailable: true))
+            XCTAssertFalse(command.isEnabled(
+                workspaceFolderAvailable: true, documentOpen: true, documentFileAvailable: true,
+                keyWindowAvailable: false
+            ))
+        }
     }
 
     func testReopenClosedCommandRestoresMostRecentFileTab() {
@@ -212,15 +205,19 @@ final class AppCommandDefinitionTests: XCTestCase {
     func testDocumentCommandsAreSplitIntoNativeFileMenuGroups() {
         XCTAssertEqual(
             AppCommandDefinition.documentCreationCommands.map(\.id),
-            ["new-document", "new-tab", "open"]
+            ["new-document", "new-tab", "new-window", "open"]
         )
         XCTAssertEqual(
             AppCommandDefinition.documentClosingCommands.map(\.id),
-            ["close-document", "reopen-closed-document"]
+            ["close-document", "close-window"]
+        )
+        XCTAssertEqual(
+            AppCommandDefinition.documentReopeningCommands.map(\.id),
+            ["open-in-new-window", "reopen-closed-document"]
         )
         XCTAssertEqual(
             AppCommandDefinition.workspaceOpeningCommands.map(\.id),
-            ["open-folder", "open-quickly", "find-in-folder"]
+            ["open-folder", "open-quickly"]
         )
         XCTAssertEqual(
             AppCommandDefinition.documentSavingCommands.map(\.id),
@@ -237,7 +234,8 @@ final class AppCommandDefinitionTests: XCTestCase {
     }
 
     func testWorkspaceScopedCommandsRequireAnOpenWorkspaceFolder() {
-        let commandsByID = Dictionary(uniqueKeysWithValues: AppCommandDefinition.documentCommands.map { ($0.id, $0) })
+        let commands = AppCommandDefinition.documentCommands + AppCommandDefinition.folderFindCommands
+        let commandsByID = Dictionary(uniqueKeysWithValues: commands.map { ($0.id, $0) })
 
         XCTAssertEqual(commandsByID["open-folder"]?.availability, .always)
         XCTAssertEqual(commandsByID["open-quickly"]?.availability, .workspaceFolder)
@@ -372,17 +370,13 @@ final class AppCommandDefinitionTests: XCTestCase {
     func testViewPreferenceTogglesExposePolishedMenuMetadata() {
         XCTAssertEqual(
             AppMenuToggleDefinition.viewToggles.map(\.title),
-            ["Show Outline", "Show Status Bar", "Smart Punctuation", "Center Text Column", "Full Width"]
+            ["Show Outline", "Show Status Bar", "Center Text Column", "Full Width"]
         )
 
         let togglesByID = Dictionary(uniqueKeysWithValues: AppMenuToggleDefinition.viewToggles.map { ($0.id, $0) })
         XCTAssertEqual(togglesByID["show-outline"]?.helpText, "Show or hide the document outline sidebar.")
         XCTAssertEqual(togglesByID["show-outline"]?.shortcut?.description, "command+shift+l")
         XCTAssertNil(togglesByID["show-status-bar"]?.shortcut)
-        XCTAssertEqual(
-            togglesByID["smart-punctuation"]?.helpText,
-            "Type curly quotes and en dashes automatically (skipped in code)."
-        )
         XCTAssertEqual(togglesByID["center-text-column"]?.helpText, "Center the writing column in the editor window.")
         XCTAssertNil(togglesByID["center-text-column"]?.shortcut)
         XCTAssertEqual(
@@ -477,7 +471,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             tableContextAvailable: true,
             documentFileAvailable: true,
             recentlyClosedDocumentAvailable: true,
-            closeableDocumentAvailable: true,
+            keyWindowAvailable: true,
             revertableDocumentAvailable: false
         ) == true)
         XCTAssertTrue(command?.isEnabled(
@@ -485,7 +479,7 @@ final class AppCommandDefinitionTests: XCTestCase {
             tableContextAvailable: false,
             documentFileAvailable: false,
             recentlyClosedDocumentAvailable: false,
-            closeableDocumentAvailable: false,
+            keyWindowAvailable: false,
             revertableDocumentAvailable: true
         ) == true)
     }
@@ -792,7 +786,24 @@ final class AppCommandDefinitionTests: XCTestCase {
 
     func testMenuShortcutsAvoidReservedMacSystemShortcuts() {
         let reservedShortcuts: Set<String> = [
-            "command+shift+/",
+            "command+shift+/", // Help
+            "command+`", // the next window
+            "command+shift+`",
+            "command+m", // Minimize and Minimize All
+            "command+option+m",
+            "command+h", // Hide and Hide Others
+            "command+option+h",
+            "command+q",
+            "command+shift+q", // Log Out
+            "command+control+q", // Lock Screen
+            "command+control+f", // Full Screen
+            "command+control+s", // Show or Hide Sidebar
+            "command+control+d", // Look Up
+            "command+option+d", // the Dock
+            "command+,",
+            "command+shift+3", // pictures of the screen
+            "command+shift+4",
+            "command+shift+5",
         ]
         let commandShortcuts = AppCommandDefinition.allCommands.compactMap(\.shortcut?.description)
         let toggleShortcuts = AppMenuToggleDefinition.viewToggles.compactMap(\.shortcut?.description)
@@ -802,6 +813,15 @@ final class AppCommandDefinitionTests: XCTestCase {
             reservedInUse.isEmpty,
             "Do not steal macOS-reserved menu shortcuts such as ⌘? / Help search: \(reservedInUse.joined(separator: ", "))"
         )
+    }
+
+    /// On a MacBook the function keys change the brightness and the volume.
+    func testShortcutsNeedNoFunctionKey() {
+        let functionKeys: ClosedRange<UInt32> = 0xF704...0xF726
+        for command in AppCommandDefinition.allCommands {
+            guard let key = command.shortcut?.key.unicodeScalars.first else { continue }
+            XCTAssertFalse(functionKeys.contains(key.value), command.id)
+        }
     }
 
     func testMenuCommandTitlesUseNativeEllipsisGlyph() {
@@ -894,6 +914,7 @@ final class AppCommandDefinitionTests: XCTestCase {
         let expectedAlwaysEnabledCommandIDs: Set<String> = [
             "new-document",
             "new-tab",
+            "new-window",
             "open",
             "open-folder",
             "zoom-in",
@@ -942,12 +963,12 @@ final class AppCommandDefinitionTests: XCTestCase {
         )
 
         let commandsByID = Dictionary(uniqueKeysWithValues: AppCommandDefinition.modeCommands.map { ($0.id, $0) })
-        XCTAssertEqual(commandsByID["focus-mode"]?.shortcut?.description, "F8")
-        XCTAssertEqual(commandsByID["focus-mode"]?.helpText, "Dim surrounding text and focus the active line. (F8)")
-        XCTAssertEqual(commandsByID["typewriter-mode"]?.shortcut?.description, "F9")
+        XCTAssertEqual(commandsByID["focus-mode"]?.shortcut?.description, "command+control+o")
+        XCTAssertEqual(commandsByID["focus-mode"]?.helpText, "Dim surrounding text and focus the active line. (⌃⌘O)")
+        XCTAssertEqual(commandsByID["typewriter-mode"]?.shortcut?.description, "command+control+t")
         XCTAssertEqual(
             commandsByID["typewriter-mode"]?.helpText,
-            "Keep the insertion point vertically centered while typing. (F9)"
+            "Keep the insertion point vertically centered while typing. (⌃⌘T)"
         )
     }
 

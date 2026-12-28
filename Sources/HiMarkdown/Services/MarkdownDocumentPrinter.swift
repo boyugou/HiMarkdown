@@ -45,7 +45,8 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
                 customCSS: MarkdownExportThemeCSS.combinedCustomCSS(for: .paper)
             )
             let mermaidHTML = await MarkdownExportOfflineHTML.prepared(
-                baseHTML: baseHTML, source: source, parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source)
+                baseHTML: baseHTML, source: source, parsed: MarkdownParser(syntaxOptions: syntaxOptions).parse(source),
+                diagramLook: MarkdownExportThemeCSS.diagramLook(for: .paper)
             )
             // Local images must inline: the nil-base-URL load below can neither
             // resolve relative paths nor read file:// subresources.
@@ -78,9 +79,10 @@ final class MarkdownDocumentPrinter: NSObject, WKNavigationDelegate {
         Task { @MainActor in
             self.didBeginPrinting = true
             let paper = NSPrintInfo.shared
-            await MarkdownPDFExporter.fitWideContent(
-                in: webView, pageWidth: paper.paperSize.width - paper.leftMargin - paper.rightMargin
-            )
+            await MarkdownPDFExporter.fitContent(in: webView, textArea: CGSize(
+                width: paper.paperSize.width - paper.leftMargin - paper.rightMargin,
+                height: paper.paperSize.height - paper.topMargin - paper.bottomMargin
+            ))
             self.runPrintOperation()
         }
     }

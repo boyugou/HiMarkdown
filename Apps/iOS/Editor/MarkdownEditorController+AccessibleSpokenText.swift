@@ -1,4 +1,5 @@
 import MarkdownCore
+import MarkdownRender
 import UIKit
 
 extension MarkdownAccessibleSpokenText.Labels {
@@ -10,7 +11,8 @@ extension MarkdownAccessibleSpokenText.Labels {
         mathFormula: NSLocalizedString("Math formula", comment: ""),
         tableSummaryFormat: NSLocalizedString("Table, %1$d rows, %2$d columns", comment: ""),
         tableRowFormat: NSLocalizedString("Row %d", comment: ""),
-        tableEmptyCell: NSLocalizedString("empty", comment: "")
+        tableEmptyCell: NSLocalizedString("empty", comment: ""),
+        footnoteFormat: NSLocalizedString("footnote %d", comment: "")
     )
 }
 
@@ -25,7 +27,8 @@ extension MarkdownEditorController {
             in: document,
             source: source,
             containedIn: full,
-            labels: .iOS
+            labels: .iOS,
+            missingPicture: { textView.textStorage.missingPicture(in: $0)?.spokenText }
         )
         guard !substitutions.isEmpty else { return nil }
         let result = NSMutableAttributedString(attributedString: textView.attributedText)

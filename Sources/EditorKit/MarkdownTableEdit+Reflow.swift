@@ -25,7 +25,37 @@ public extension MarkdownTableEditor {
 
         let columnCount = cells.map(\.count).max() ?? 0
         guard columnCount > 0 else { return nil }
+        let renderedRows = alignedRows(cells, separatorIndex: separatorIndex, indent: table.leadingIndent)
 
+        let replacement = renderedRows.joined(separator: table.newline)
+        let cursorRow = min(max(0, cursorBaseRow), renderedRows.count - 1)
+        let cursorColumn = min(max(0, table.columnIndex), columnCount - 1)
+        var cursorOffset = table.blockRange.location
+        for index in 0..<cursorRow {
+            cursorOffset += (renderedRows[index] as NSString).length + (table.newline as NSString).length
+        }
+        cursorOffset += MarkdownTableRow(renderedRows[cursorRow]).contentRange(column: cursorColumn)?.location ?? 0
+
+        return MarkdownBlockEdit(
+            replacementRange: table.blockRange,
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0),
+            tableRowOrigins: renderedRows.indices.map(Optional.some)
+        )
+    }
+
+    /// Whether the author, a formatter or this editor padded the table so that
+    /// its columns line up in the source.
+    internal static func isAligned(_ table: TableBlock, in text: String) -> Bool {
+        let cells = table.isHeaderless ? Array(table.cells.dropFirst()) : table.cells
+        return alignedRows(cells, separatorIndex: table.isHeaderless ? 0 : 1, indent: table.leadingIndent)
+            .joined(separator: table.newline)
+            .isLiterallyEqual(to: (text as NSString).substring(with: table.blockRange))
+    }
+
+    /// The rows as they are in the source, each cell padded to the width of its column.
+    internal static func alignedRows(_ cells: [[String]], separatorIndex: Int, indent: String) -> [String] {
+        let columnCount = cells.map(\.count).max() ?? 0
         let alignments = (0..<columnCount).map { column -> MarkdownColumnAlignment in
             column < cells[separatorIndex].count ? separatorAlignment(cells[separatorIndex][column]) : .none
         }
@@ -40,39 +70,16 @@ public extension MarkdownTableEditor {
             return width
         }
 
-        // Padded cell strings, kept so cursor positioning uses their real
-        // character lengths (display width != character count for CJK).
-        let paddedCells: [[String]] = cells.indices.map { rowIndex in
-            (0..<columnCount).map { column -> String in
+        return cells.indices.map { rowIndex in
+            let padded = (0..<columnCount).map { column -> String in
                 if rowIndex == separatorIndex {
                     return separatorDashes(alignment: alignments[column], width: widths[column])
                 }
                 let value = column < cells[rowIndex].count ? cells[rowIndex][column] : ""
                 return value + String(repeating: " ", count: max(0, widths[column] - displayWidth(value)))
             }
+            return indent + "| " + padded.joined(separator: " | ") + " |"
         }
-        let renderedRows = paddedCells.map { table.leadingIndent + "| " + $0.joined(separator: " | ") + " |" }
-
-        let replacement = renderedRows.joined(separator: table.newline)
-        let cursorRow = min(max(0, cursorBaseRow), renderedRows.count - 1)
-        let cursorColumn = min(max(0, table.columnIndex), columnCount - 1)
-        var cursorOffset = table.blockRange.location
-        for index in 0..<cursorRow {
-            cursorOffset += (renderedRows[index] as NSString).length + (table.newline as NSString).length
-        }
-        // "| " prefix plus each prior cell's actual character length and its
-        // " | " separator.
-        cursorOffset += table.leadingIndent.utf16.count + 2
-        for column in 0..<cursorColumn {
-            cursorOffset += (paddedCells[cursorRow][column] as NSString).length + 3
-        }
-
-        return MarkdownBlockEdit(
-            replacementRange: table.blockRange,
-            replacementString: replacement,
-            selectedRangeAfterEdit: NSRange(location: cursorOffset, length: 0),
-            tableRowOrigins: renderedRows.indices.map(Optional.some)
-        )
     }
 
     /// The monospaced display width of `text`, counting East Asian wide

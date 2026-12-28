@@ -65,6 +65,53 @@ final class MarkdownExportScreenLayoutTests: XCTestCase {
         }
     }
 
+    func testAPageIsLaidOutLikeTheEditor() async throws {
+        let source = """
+        - Bullet
+
+        1. Number
+
+        - [ ] Task
+
+        - ```
+          code
+          ```
+
+        <details>
+        <summary>More</summary>
+        </details>
+
+        <p>Below</p>
+        """
+        let measure = """
+        (() => {
+          const start = word => {
+            const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            while (texts.nextNode()) {
+              const place = texts.currentNode.data.indexOf(word);
+              if (place < 0) { continue; }
+              const range = document.createRange();
+              range.setStart(texts.currentNode, place);
+              range.setEnd(texts.currentNode, place + word.length);
+              return range.getBoundingClientRect();
+            }
+          };
+          const code = document.querySelector('li > pre').getBoundingClientRect();
+          const item = document.querySelector('li:has(> pre)').getBoundingClientRect();
+          const details = document.querySelector('details').getBoundingClientRect();
+          return [start('Bullet').left, start('Number').left, start('Task').left, code.left,
+                  code.top - item.top, start('Below').top - details.bottom];
+        })()
+        """
+        let result = try await load(source).evaluateJavaScript(measure)
+        let values = try XCTUnwrap(result as? [Double])
+        for (value, name) in zip(values[1...3], ["number", "task", "code"]) {
+            XCTAssertEqual(value, values[0], accuracy: 1, "\(name): the text of all lists starts at the same place")
+        }
+        XCTAssertGreaterThan(values[4], 15, "the bullet has a line above the code")
+        XCTAssertGreaterThan(values[5], 8, "text below a disclosure keeps its distance")
+    }
+
     func testOnlyAStyledPagePutsATableInABox() {
         let box = "class=\"table-scroll\""
         XCTAssertTrue(MarkdownHTMLExporter.htmlDocument(from: wideTable, title: nil).contains(box))

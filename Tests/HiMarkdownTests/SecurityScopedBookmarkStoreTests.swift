@@ -28,6 +28,41 @@ final class SecurityScopedBookmarkStoreTests: XCTestCase {
         XCTAssertEqual(storedBookmarks["/tmp/HiMarkdown/Note.md"], bookmarkData)
     }
 
+    /// What is written in the Trash is lost when somebody empties it. A window of the last run and
+    /// Recent Folders would open the folder there.
+    func testAFolderInTheTrashIsNotFollowedAndIsFoundAgainWhenItIsBack() throws {
+        let root = try makeMarkdownTextViewTemporaryDirectory().resolvingSymlinksInPath()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent("Notes", isDirectory: true)
+        let moved = root.appendingPathComponent("Moved", isDirectory: true)
+        func isSame(_ first: URL, _ second: URL) -> Bool { first.canonicalDocumentPath == second.canonicalDocumentPath }
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let store = SecurityScopedBookmarkStore(
+            userDefaults: try makeUserDefaults(), makeBookmarkData: { try $0.bookmarkData() },
+            resolveBookmarkData: { data in
+                var isStale = false
+                let url = try URL(resolvingBookmarkData: data, bookmarkDataIsStale: &isStale)
+                return ResolvedSecurityScopedBookmark(url: url, isStale: isStale)
+            }
+        )
+        try store.remember(folder)
+        try FileManager.default.moveItem(at: folder, to: moved)
+        XCTAssertTrue(isSame(try store.resolveBookmark(for: folder).url, moved), "elsewhere it is followed")
+
+        let trashed = try XCTUnwrap(
+            WorkspaceFileMutation.moveToTrash(moved, fileManager: TemporaryTrash(in: root))
+        )
+        XCTAssertThrowsError(try store.resolveBookmark(for: folder)) {
+            XCTAssertEqual($0 as? SecurityScopedBookmarkStore.BookmarkError, .inTrash)
+        }
+        // Somebody can open what is in the Trash.
+        try store.remember(trashed)
+        XCTAssertTrue(isSame(try store.resolveBookmark(for: trashed).url, trashed))
+
+        try FileManager.default.moveItem(at: trashed, to: folder)
+        XCTAssertTrue(isSame(try store.resolveBookmark(for: folder).url, folder))
+    }
+
     func testResolveReturnsResolvedBookmark() throws {
         let defaults = try makeUserDefaults()
         let url = URL(fileURLWithPath: "/tmp/Note.md")

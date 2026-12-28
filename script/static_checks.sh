@@ -52,7 +52,8 @@ grep -q 'Apache License' LICENSE && grep -q 'Version 2.0, January 2004' LICENSE 
   grep -q 'Hi Markdown' NOTICE && grep -q 'Apache License, Version 2.0' NOTICE ||
   fail "LICENSE and NOTICE must identify the project's Apache 2.0 license"
 git check-ignore -q BenchmarkResults/results.log || fail "local benchmark logs must be ignored"
-hits="$(git grep -l -I -i -E 'typ[o]ra|git[l]ab|sol[a]rized|markdown-[i]t' -- . || true)"
+hits="$(git grep -l -I -i -E 'typ[o]ra|git[l]ab|sol[a]rized|markdown-[i]t' -- . \
+  ':!Sources/*/Resources/*.bundle.js' || true)"
 [[ -z "$hits" ]] || fail "unrelated product names in tracked files:"$'\n'"$hits"
 hits="$(git grep -n -I -i -E 'watchos|tvos' -- project.yml Apps/QuickLook/project.yml Package.swift || true)"
 [[ -z "$hits" ]] || fail "unsupported platform in build manifest:"$'\n'"$hits"
@@ -118,7 +119,7 @@ while IFS= read -r strings; do
   [[ -f "$strings" ]] || continue
   plutil -lint "$strings" >/dev/null 2>&1 || fail "$strings is not a valid strings file"
 done < <(git ls-files '*.strings')
-python3 script/ios_strings_check.py || fail "an iOS string has no Simplified Chinese translation"
+python3 script/strings_check.py || fail "a string of the iPhone app has no Simplified Chinese translation"
 python3 script/store_listing.py || fail "an App Store listing text is missing, too long or out of date"
 
 section "Source and project rules"

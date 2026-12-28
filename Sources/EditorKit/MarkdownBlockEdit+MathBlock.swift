@@ -13,25 +13,15 @@ public extension MarkdownBlockEditor {
         }
 
         if selectedRange.length == 0 {
-            let newline = lineEndingBeforeInsertion(in: source, insertionLocation: selectedRange.location) ?? "\n"
-            let prefix = selectedRange.location == 0 ? "" : newline
-            let replacement = "\(prefix)$$\(newline)\(newline)$$"
-            let cursorLocation = selectedRange.location
-                + (prefix as NSString).length
-                + ("$$" as NSString).length
-                + (newline as NSString).length
-
-            return MarkdownBlockEdit(
-                replacementRange: selectedRange,
-                replacementString: replacement,
-                selectedRangeAfterEdit: NSRange(location: cursorLocation, length: 0)
-            )
+            return insertionEdit(in: source, selectedRange: selectedRange) { newline in
+                ("$$\(newline)\(newline)$$", ("$$" + newline).utf16.count)
+            }
         }
 
-        let affectedRange = affectedLineRange(in: source, selectedRange: selectedRange)
-        let selectedText = source.substring(with: affectedRange)
-        let newline = inferredNewline(in: source, lineRange: affectedRange, insertionLocation: selectedRange.location)
-        let content = MarkdownLineEndingInference.removingTrailingLineEnding(from: selectedText)
+        let lines = affectedLineRange(in: source, selectedRange: selectedRange)
+        let affectedRange = lineContentRange(in: source, lineRange: lines)
+        let content = source.substring(with: affectedRange)
+        let newline = inferredNewline(in: source, lineRange: lines, insertionLocation: selectedRange.location)
         let replacement = "$$\(newline)\(content)\(newline)$$"
 
         return MarkdownBlockEdit(

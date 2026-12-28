@@ -17,6 +17,7 @@ extension MarkdownTextView {
         let resigned = super.resignFirstResponder()
         if resigned {
             markdownContainer?.pendingEmphasisPair = nil
+            wikilinkNames.completion.close()
             markdownContainer?.editorFocusChanged?(.elsewhere)
         }
         return resigned

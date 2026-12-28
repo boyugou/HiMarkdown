@@ -78,3 +78,17 @@ enum TextEncoding: Equatable, Sendable {
         }
     }
 }
+
+extension TextEncoding {
+    /// Some apps attach the name of the encoding to a file and later believe it. It
+    /// is wrong once a file in another encoding has been saved as Unicode.
+    func removeOtherEncodingName(from file: URL) {
+        let attribute = "com.apple.TextEncoding"
+        var bytes = [UInt8](repeating: 0, count: 128)
+        let count = getxattr(file.path, attribute, &bytes, bytes.count, 0, 0)
+        guard count > 0 else { return }
+        let name = String(decoding: bytes.prefix(count), as: UTF8.self).lowercased()
+        guard self != .utf8 || !name.hasPrefix("utf-8;") else { return }
+        removexattr(file.path, attribute, 0)
+    }
+}

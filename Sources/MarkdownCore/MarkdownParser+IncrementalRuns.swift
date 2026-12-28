@@ -71,6 +71,15 @@ extension MarkdownParser {
         return false
     }
 
+    /// Whether the line above the one at `location` ends with a backslash. It is a line break only
+    /// if the text goes on below, so the two lines have to be parsed together.
+    func followsBackslash(lineAt location: Int, in source: NSString) -> Bool {
+        guard location > 0, location < source.length else { return false }
+        var end = location
+        while end > 0, [0x0A, 0x0D].contains(source.character(at: end - 1)), location - end < 2 { end -= 1 }
+        return end > 0 && end < location && source.character(at: end - 1) == 0x5C
+    }
+
     /// Whether two neighboring blocks are lines of one paragraph or one quote.
     private static func share(_ outside: MarkdownBlock?, _ inside: MarkdownBlock?) -> Bool {
         enum Run { case paragraph, quote }

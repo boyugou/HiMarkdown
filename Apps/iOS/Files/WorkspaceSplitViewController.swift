@@ -18,9 +18,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     private let makeDocument: (URL) -> MarkdownUIDocument
 
     private struct OpenRequest: Equatable {
-        let url: URL
-        let target: DocumentReveal?
-        var isNewNote = false
+        var url: URL
+        var target: DocumentReveal?
+        var newNote: NewNote?
     }
 
     /// The document most recently requested to open. A document's `close` is async,
@@ -29,13 +29,30 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// last-opened/selection never disagree.
     private var pendingOpen: OpenRequest?
     private var openings = 0
-    private var isEditorWaitingForList = false
+    /// Between one column and two, the system takes the editor off the screen to
+    /// put it elsewhere. Nobody has gone back then, and the document stays open.
+    private var isChangingColumns = false {
+        didSet { if isChangingColumns { currentEditor?.holdEditing() } else { currentEditor?.resumeHeldEditing() } }
+    }
+
     /// A flush-and-close → present transition is in flight.
     private var isTransitioningDocument = false
     private typealias CloseAction = (Bool, @escaping () -> Void) -> Void
     private var actionsAfterClose: [CloseAction] = []
     private var activeFileChanges = 0
     private var hasDeferredDocumentTransition = false
+
+    let movedNotes = MovedNotes()
+
+    /// The person has renamed, moved or deleted these in this window, all in one step.
+    private func linksFollow(_ changes: [(from: URL, to: URL?)]) {
+        movedNotes.follow(changes, in: [MyFilesStore.documentsRoot] + locations.folders.map(\.url))
+    }
+
+    /// The text on the screen, which may not be saved yet.
+    var openNote: (file: URL, text: String)? {
+        currentEditor.flatMap { $0.isDocumentReady ? ($0.documentFileURL, $0.document.source) : nil }
+    }
 
     /// The root browser, for open-in / Handoff routing from the scene.
     var rootBrowser: MyFilesViewController { browser }
@@ -61,6 +78,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         browser = MyFilesViewController(locations: locations)
         super.init(style: .doubleColumn)
         delegate = self
+        movedNotes.window = self
         browser.owner = self
         // Sidebar beside the document on a regular width; the browser can be
         // hidden to give the editor the full width.
@@ -187,7 +205,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// document already open there first. On a compact width this pushes the
     /// editor onto the browser's stack; on a regular width it fills the detail
     /// column beside the browser.
-    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, isNewNote: Bool = false) {
+    func openDocument(_ url: URL, revealing target: DocumentReveal? = nil, newNote: NewNote? = nil) {
         beginOpening()
         browser.selectedURL = url
         if !isTransitioningDocument, isDocumentOpen(url), currentEditor?.canKeepOpen == true {
@@ -195,8 +213,16 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             currentEditor?.reveal(target)
             return
         }
-        pendingOpen = OpenRequest(url: url, target: target, isNewNote: isNewNote)
+        goNext(to: OpenRequest(url: url, target: target, newNote: newNote))
         transitionDocument()
+    }
+
+    /// A note that was made for a destination that is never shown goes away.
+    private func goNext(to request: OpenRequest?) {
+        if let dropped = pendingOpen, let note = dropped.newNote, dropped.url != request?.url {
+            Task.detached { MyFilesStore().discardIfWithoutText(note, at: dropped.url) }
+        }
+        pendingOpen = request
     }
 
     /// Keep the outgoing editor discoverable until its last write finishes.
@@ -223,7 +249,7 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             let actions = self.actionsAfterClose
             self.actionsAfterClose.removeAll()
             guard success else {
-                self.pendingOpen = nil
+                self.goNext(to: nil)
                 self.browser.selectedURL = editor.documentFileURL
                 self.isTransitioningDocument = false
                 self.show(.secondary)
@@ -282,14 +308,12 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             if isLastOpened {
                 EditorPreferenceStore.lastOpenedDocument = DocumentReference.string(for: new, in: locations)
             }
-            if let pending = pendingOpen, pending.url.isSameFile(as: old) {
-                pendingOpen = OpenRequest(url: new, target: pending.target)
-            }
+            if pendingOpen?.url.isSameFile(as: old) == true { pendingOpen?.url = new }
             editor.updateLocation()
             if currentEditor === editor, !isTransitioningDocument { browser.selectedURL = new }
         }
         editor.locations = locations
-        editor.isNewNote = request.isNewNote
+        editor.newNote = request.newNote
         editor.document.onDeletion = { [weak self, weak editor] file, trash in
             guard let self, let editor, currentEditor === editor else { return }
             let name = editor.navigationItem.title ?? ""
@@ -301,6 +325,8 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             guard let self, let editor, self.currentEditor === editor else { return }
             self.closeCurrentDocument()
         }
+        editor.onRename = { [weak self] in self?.linksFollow([($0, $1)]) }
+        editor.isMovingWithinWindow = { [weak self] in self?.isChangingColumns ?? false }
         editor.reveal(request.target)
         currentEditor = editor
         setViewController(UINavigationController(rootViewController: editor), for: .secondary)
@@ -314,12 +340,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
             show(.secondary)
             return
         }
-        isEditorWaitingForList = true
         sliding.animate(alongsideTransition: nil) { _ in
             DispatchQueue.main.async { [weak self] in
-                guard let self else { return }
-                isEditorWaitingForList = false
-                if currentEditor != nil { show(.secondary) }
+                if let self, currentEditor != nil { show(.secondary) }
             }
         }
     }
@@ -339,7 +362,9 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     }
 
     func closeCurrentDocument() {
-        pendingOpen = nil
+        // A linked note that is still looked for does not open over the list.
+        beginOpening()
+        goNext(to: nil)
         transitionDocument()
     }
 
@@ -371,23 +396,24 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
     /// Waits for the last save before touching the open file or a containing folder. A
     /// document that is still being read follows the change. One close gate covers a
     /// whole batch, and requests that arrive meanwhile follow their item to its final
-    /// location.
+    /// location. `preparation` can take a while and holds up no other change.
     func changeFiles(
         _ items: [MyFilesItem], onCloseFailure: @escaping () -> Void = {},
+        after preparation: @escaping @MainActor () async -> Void = {},
         perform change: @escaping (@escaping ([(item: MyFilesItem, destination: URL?)]) -> Void) -> Void
     ) {
         let apply: CloseAction = { canProceed, finish in
             guard canProceed else { onCloseFailure(); finish(); return }
             self.activeFileChanges += 1
-            change { changed in
+            let changed: ([(item: MyFilesItem, destination: URL?)]) -> Void = { changed in
+                self.linksFollow(changed.filter { $0.item.url != $0.destination }.map { ($0.item.url, $0.destination) })
                 if let pending = self.pendingOpen {
                     for (item, newURL) in changed {
                         guard let relative = item.relativePath(to: pending.url) else { continue }
                         self.pendingOpen = newURL.map { root in
-                            OpenRequest(
-                                url: relative.reduce(root) { $0.appendingPathComponent($1) },
-                                target: pending.target
-                            )
+                            var pending = pending
+                            pending.url = relative.reduce(root) { $0.appendingPathComponent($1) }
+                            return pending
                         }
                         break
                     }
@@ -397,6 +423,14 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
                 if resume { self.hasDeferredDocumentTransition = false }
                 finish()
                 if resume { self.transitionDocument() }
+            }
+            Task {
+                await preparation()
+                await FileMoves.shared.inTurn {
+                    await withCheckedContinuation { done in
+                        change { changed($0); done.resume() }
+                    }
+                }
             }
         }
         guard let open = currentOpenDocumentURL, items.contains(where: { $0.relativePath(to: open) != nil }) else {
@@ -415,7 +449,28 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         UINavigationController(rootViewController: EditorPlaceholderViewController())
     }
 
+    override func willTransition(
+        to newCollection: UITraitCollection, with coordinator: any UIViewControllerTransitionCoordinator
+    ) {
+        if newCollection.horizontalSizeClass != traitCollection.horizontalSizeClass {
+            isChangingColumns = coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+                self?.isChangingColumns = false
+            }
+        }
+        super.willTransition(to: newCollection, with: coordinator)
+    }
+
     // MARK: - UISplitViewControllerDelegate
+
+    func splitViewController(
+        _ svc: UISplitViewController,
+        displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode
+    ) -> UISplitViewController.DisplayMode {
+        isChangingColumns = true
+        return proposedDisplayMode
+    }
+
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) { isChangingColumns = false }
 
     /// Collapsing to a compact width keeps the editor on top when a document is
     /// open, so rotating an iPad with a document open does not drop to the
@@ -424,8 +479,11 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         _ svc: UISplitViewController,
         topColumnForCollapsingToProposedTopColumn proposedTopColumn: UISplitViewController.Column
     ) -> UISplitViewController.Column {
-        currentEditor != nil ? .secondary : .primary
+        isChangingColumns = true
+        return currentEditor != nil ? .secondary : .primary
     }
+
+    func splitViewControllerDidCollapse(_ svc: UISplitViewController) { isChangingColumns = false }
 
     // MARK: - UINavigationControllerDelegate
 
@@ -440,8 +498,13 @@ final class WorkspaceSplitViewController: UISplitViewController, UISplitViewCont
         // selection don't go stale — a stale editor would otherwise be re-tiled
         // (and re-opened) when the window expands back to a regular width. The
         // document itself is closed by the editor's own teardown.
-        guard isCollapsed, !isTransitioningDocument, !isEditorWaitingForList, currentEditor != nil,
-              viewController is MyFilesViewController else { return }
+        //
+        // On a slow device, the news that the list is there for one document can come when the next
+        // one is already on its way. Nobody can have gone back from an editor that is still to come.
+        guard isCollapsed, !isChangingColumns, traitCollection.horizontalSizeClass != .regular,
+              !isTransitioningDocument, currentEditor?.hasBeenShown == true,
+              viewController is MyFilesViewController,
+              navigationController.topViewController === viewController else { return }
         closeCurrentDocument()
     }
 }

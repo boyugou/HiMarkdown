@@ -1,3 +1,4 @@
+import PlatformKit
 import SwiftUI
 
 struct OutlineSidebarRowView: View, Equatable {
@@ -6,7 +7,6 @@ struct OutlineSidebarRowView: View, Equatable {
     let number: String?
     let moveAvailability: MarkdownOutlineMoveAvailability?
     let filterQuery: String
-    let baseFontSize: Double
     @Binding var showSectionNumbers: Bool
     let onSelect: () -> Void
     let onMove: (Bool) -> Void
@@ -19,7 +19,6 @@ struct OutlineSidebarRowView: View, Equatable {
             && lhs.number == rhs.number
             && lhs.moveAvailability == rhs.moveAvailability
             && lhs.filterQuery == rhs.filterQuery
-            && lhs.baseFontSize == rhs.baseFontSize
     }
 
     var body: some View {
@@ -31,11 +30,9 @@ struct OutlineSidebarRowView: View, Equatable {
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 OutlineSidebarRowTitleView(
                     title: displayTitle,
-                    level: item.level,
                     isActive: isActive,
                     number: number,
-                    filterQuery: filterQuery,
-                    baseFontSize: baseFontSize
+                    filterQuery: filterQuery
                 )
                 .equatable()
                 Spacer(minLength: 0)
@@ -82,10 +79,10 @@ struct OutlineSidebarRowView: View, Equatable {
     private func rowPlate(isActive: Bool, isHovered: Bool) -> some View {
         if isActive {
             Color.accentColor.opacity(0.14)
-                .clipShape(RoundedRectangle(cornerRadius: OutlineSidebarPresentation.rowCornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.control))
         } else if isHovered {
             Color.primary.opacity(0.07)
-                .clipShape(RoundedRectangle(cornerRadius: OutlineSidebarPresentation.rowCornerRadius))
+                .clipShape(RoundedRectangle(cornerRadius: CornerRadius.control))
         } else {
             Color.clear
         }

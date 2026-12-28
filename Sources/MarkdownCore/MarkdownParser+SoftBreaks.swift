@@ -32,35 +32,49 @@ struct SoftBreakMarkers: OptionSet {
 }
 
 extension MarkdownParser {
-    /// Paragraphs and quotes can each wrap across consecutive lines of their own
-    /// kind. Fenced code in a quote ends its paragraph. Container blocks can be appended out of order by the block parser.
+    /// Paragraphs and quotes can each wrap across consecutive lines of their own kind, and an
+    /// underlined heading is one block of several lines. Fenced code in a quote ends its paragraph.
+    /// Container blocks can be appended out of order by the block parser.
     func softBreakSpans(
         in source: String,
         blocks: [MarkdownBlock],
         markers: SoftBreakMarkers,
         scan: (String, SoftBreakMarkers) -> [MarkdownSpan]
     ) -> [MarkdownSpan] {
-        guard blocks.count > 1 else { return [] }
         let ordered = blocks.sorted { $0.sourceRange.location < $1.sourceRange.location }
         let raw = source as NSString
         var result: [MarkdownSpan] = []
+        func addSpans(of lines: [NSRange]) {
+            let run = SoftBreakRun(lines, source: raw)
+            let possible = run.crossLineMarkers.intersection(markers)
+            guard !possible.isEmpty else { return }
+            result.append(contentsOf: scan(run.text, possible).compactMap(run.spanAcrossBreak))
+        }
         var start = 0
         while start < ordered.count {
             let kind = ordered[start].kind
             var end = start + 1
             if kind == .paragraph || kind == .quote, ordered[start].quotedCodeRanges.isEmpty {
                 while end < ordered.count, ordered[end].kind == kind, ordered[end].quotedCodeRanges.isEmpty { end += 1 }
-                if end > start + 1 {
-                    let run = SoftBreakRun(ordered[start..<end], source: raw)
-                    let possible = run.crossLineMarkers.intersection(markers)
-                    if !possible.isEmpty {
-                        result.append(contentsOf: scan(run.text, possible).compactMap(run.spanAcrossBreak))
-                    }
-                }
+                if end > start + 1 { addSpans(of: ordered[start..<end].map(\.contentRange)) }
+            } else if case .heading = kind, ordered[start].setextUnderlineRange != nil {
+                addSpans(of: Self.lines(in: ordered[start].contentRange, source: raw))
             }
             start = end
         }
         return result
+    }
+
+    private static func lines(in range: NSRange, source: NSString) -> [NSRange] {
+        var lines: [NSRange] = []
+        var start = range.location
+        while start < NSMaxRange(range) {
+            var next = 0, end = 0
+            source.getLineStart(nil, end: &next, contentsEnd: &end, for: NSRange(location: start, length: 0))
+            lines.append(NSRange(location: start, length: min(end, NSMaxRange(range)) - start))
+            start = next
+        }
+        return lines
     }
 }
 
@@ -76,11 +90,10 @@ private struct SoftBreakRun {
     var crossLineMarkers: SoftBreakMarkers = []
     private var lines: [Line] = []
 
-    init(_ blocks: ArraySlice<MarkdownBlock>, source: NSString) {
+    init(_ ranges: [NSRange], source: NSString) {
         var length = 0
         var seen: SoftBreakMarkers = []
-        for block in blocks where block.contentRange.location != NSNotFound {
-            let range = block.contentRange
+        for range in ranges where range.location != NSNotFound {
             let line = source.substring(with: range)
             if !lines.isEmpty {
                 text.append(" ")

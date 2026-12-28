@@ -1,41 +1,53 @@
 import Foundation
 
+/// The yes-or-no preferences that a menu item shows with a checkmark.
 enum EditorBehaviorPreferenceToggle {
-    enum Target {
+    enum Target: Equatable {
         case sourceCodeMode
         case typewriterMode
         case focusMode
         case activeLineHighlight
         case codeBlockLineNumbers
         case codeBlockLineWrapping
+        case textChecking(EditorTextCheckingOption)
+
+        var key: String {
+            switch self {
+            case .sourceCodeMode: EditorPreferences.sourceCodeModeKey
+            case .typewriterMode: EditorPreferences.typewriterModeKey
+            case .focusMode: EditorPreferences.focusModeKey
+            case .activeLineHighlight: EditorPreferences.activeLineHighlightKey
+            case .codeBlockLineNumbers: EditorPreferences.codeBlockLineNumbersKey
+            case .codeBlockLineWrapping: EditorPreferences.codeBlockLineWrappingKey
+            case .textChecking(let option): option.preferenceKey
+            }
+        }
+
+        var defaultValue: Bool {
+            switch self {
+            case .sourceCodeMode: EditorPreferences.defaultSourceCodeMode
+            case .typewriterMode: EditorPreferences.defaultTypewriterMode
+            case .focusMode: EditorPreferences.defaultFocusMode
+            case .activeLineHighlight: EditorPreferences.defaultActiveLineHighlight
+            case .codeBlockLineNumbers: EditorPreferences.defaultCodeBlockLineNumbers
+            case .codeBlockLineWrapping: EditorPreferences.defaultCodeBlockLineWrapping
+            case .textChecking(let option): option.defaultValue
+            }
+        }
+
+        func value(in defaults: UserDefaults = .standard) -> Bool {
+            defaults.object(forKey: key) as? Bool ?? defaultValue
+        }
     }
 
     static func toggle(_ target: Target, in defaults: UserDefaults = .standard) {
-        let key: String
-        let defaultValue: Bool
+        set(target, to: !target.value(in: defaults), in: defaults)
+    }
 
-        switch target {
-        case .sourceCodeMode:
-            key = EditorPreferences.sourceCodeModeKey
-            defaultValue = EditorPreferences.defaultSourceCodeMode
-        case .typewriterMode:
-            key = EditorPreferences.typewriterModeKey
-            defaultValue = EditorPreferences.defaultTypewriterMode
-        case .focusMode:
-            key = EditorPreferences.focusModeKey
-            defaultValue = EditorPreferences.defaultFocusMode
-        case .activeLineHighlight:
-            key = EditorPreferences.activeLineHighlightKey
-            defaultValue = EditorPreferences.defaultActiveLineHighlight
-        case .codeBlockLineNumbers:
-            key = EditorPreferences.codeBlockLineNumbersKey
-            defaultValue = EditorPreferences.defaultCodeBlockLineNumbers
-        case .codeBlockLineWrapping:
-            key = EditorPreferences.codeBlockLineWrappingKey
-            defaultValue = EditorPreferences.defaultCodeBlockLineWrapping
+    static func set(_ target: Target, to value: Bool, in defaults: UserDefaults = .standard) {
+        defaults.set(value, forKey: target.key)
+        if case .textChecking = target {
+            NotificationCenter.default.post(name: .hiMarkdownTextCheckingChanged, object: nil)
         }
-
-        let currentValue = defaults.object(forKey: key) as? Bool ?? defaultValue
-        defaults.set(!currentValue, forKey: key)
     }
 }

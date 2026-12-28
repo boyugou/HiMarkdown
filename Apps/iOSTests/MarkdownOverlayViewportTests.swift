@@ -23,12 +23,11 @@ final class MarkdownOverlayViewportTests: XCTestCase {
         let end = view.layoutManager.usedRect(for: view.textContainer).maxY + view.textContainerInset.top
         let size = CGSize(width: 245, height: 105)
         let passes: [(String, (CGRect) -> Void)] = [
-            ("inline code", view.drawInlineCodeBackgrounds), ("bullets", view.drawBulletGlyphs),
-            ("code panels", view.drawCodeBlockPanels), ("quotes", view.drawBlockquoteBars),
+            ("text fills", view.drawTextFills), ("bullets", view.drawBulletGlyphs),
+            ("code panels", view.drawCodeBlockPanels), ("quotes", view.drawQuotesAndCallouts),
             ("contents", view.drawTableOfContents), ("checkboxes", view.drawCheckboxGlyphs),
-            ("rules", view.drawThematicBreaks), ("headings", view.drawHeadingDividers),
-            ("block images", view.drawBlockImageGlyphs), ("inline images", view.drawInlineImageGlyphs),
-            ("alerts", view.drawAlertBackgrounds)
+            ("rules", view.drawThematicBreaks),
+            ("block images", view.drawBlockImageGlyphs), ("inline images", view.drawInlineImageGlyphs)
         ]
         func pixels(in viewport: CGRect, drawing requested: CGRect, pass: (CGRect) -> Void) throws -> Data {
             // UIKit chooses different surface formats when an offscreen drawing

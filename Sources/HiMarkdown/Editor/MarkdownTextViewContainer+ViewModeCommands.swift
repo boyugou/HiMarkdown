@@ -249,10 +249,11 @@ extension MarkdownTextViewContainer {
         let origin = textView.textContainerOrigin
         if length == 0 {
             let font = textView.typingAttributes[.font] as? NSFont ?? NSFont.systemFont(ofSize: NSFont.systemFontSize)
-            return NSRect(
-                origin: origin,
-                size: NSSize(width: textContainer.size.width, height: manager.defaultLineHeight(for: font))
-            )
+            let style = textView.typingAttributes[.paragraphStyle] as? NSParagraphStyle
+            let multiple = style.map { $0.lineHeightMultiple > 0 ? $0.lineHeightMultiple : 1 } ?? 1
+            return NSRect(origin: origin, size: NSSize(
+                width: textContainer.size.width, height: manager.defaultLineHeight(for: font) * multiple
+            ))
         }
         let probeLocation = lineProbeLocation(at: location, affinity: affinity)
         let probe = NSRange(location: min(probeLocation, length - 1), length: 1)

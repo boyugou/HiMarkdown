@@ -3,6 +3,7 @@ import UIKit
 /// Native entry points that would otherwise act on hidden Markdown source.
 extension MarkdownTextView {
     override func insertText(_ text: String) {
+        defer { onTyping?() }
         if selectedRange.length > 0, onReplaceSelection?(text) == true { return }
         super.insertText(text)
     }
@@ -25,7 +26,7 @@ extension MarkdownTextView {
     }
 
     override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
-        if markedTextRange == nil, self.selectedRange.length > 0, markedText?.isEmpty == false {
+        if markedTextRange == nil, markedText?.isEmpty == false {
             onBeginComposition?()
         }
         super.setMarkedText(markedText, selectedRange: selectedRange)

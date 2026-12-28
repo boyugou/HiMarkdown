@@ -352,17 +352,9 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         XCTAssertTrue(html.contains("<code class=\"language-swift\">"), html)
     }
 
-    func testDocumentWithMermaidInjectsLoader() {
+    func testADocumentWithADiagramLoadsNoScript() {
         let html = MarkdownHTMLExporter.htmlDocument(from: "```mermaid\ngraph TD; A-->B;\n```", title: "T")
-        XCTAssertTrue(html.contains("mermaid.esm.min.mjs"), html)
-        XCTAssertTrue(html.contains("mermaid.initialize"), html)
-    }
-
-    func testDocumentWithoutMermaidOmitsLoader() {
-        // The .mermaid CSS rule is always present; only the loader script is
-        // conditional, so assert on that rather than the bare word.
-        let html = MarkdownHTMLExporter.htmlDocument(from: "Just text", title: "T")
-        XCTAssertFalse(html.contains("mermaid.esm.min.mjs"), html)
+        XCTAssertFalse(html.contains("<script"), html)
     }
 
     func testSoftWrappedLinesFormOneParagraph() {
@@ -689,19 +681,19 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         let outer = MarkdownHTMLExporter.htmlBody(from: "- a\n  - nested\n  > outer quote")
         XCTAssertEqual(
             outer,
-            "<ul><li><p>a</p><ul><li>nested</li></ul><blockquote><p>outer quote</p></blockquote></li></ul>"
+            "<ul><li>a<ul><li>nested</li></ul><blockquote><p>outer quote</p></blockquote></li></ul>"
         )
         // And it renders AFTER the sublist (source order).
         let after = MarkdownHTMLExporter.htmlBody(from: "- a\n  - sub\n  > after")
         XCTAssertEqual(
             after,
-            "<ul><li><p>a</p><ul><li>sub</li></ul><blockquote><p>after</p></blockquote></li></ul>"
+            "<ul><li>a<ul><li>sub</li></ul><blockquote><p>after</p></blockquote></li></ul>"
         )
         // Before-sublist case still works.
         let before = MarkdownHTMLExporter.htmlBody(from: "- a\n  > before\n  - nested")
         XCTAssertEqual(
             before,
-            "<ul><li><p>a</p><blockquote><p>before</p></blockquote><ul><li>nested</li></ul></li></ul>"
+            "<ul><li>a<blockquote><p>before</p></blockquote><ul><li>nested</li></ul></li></ul>"
         )
     }
 
@@ -722,19 +714,19 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // math block, and alert blocks indented under the marker.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  # H"),
-            "<ul><li><p>a</p><h1>H</h1></li></ul>"
+            "<ul><li>a<h1>H</h1></li></ul>"
         )
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  ---"),
-            "<ul><li><p>a</p><hr></li></ul>"
+            "<ul><li>a<hr></li></ul>"
         )
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  $$\n  E=mc^2\n  $$"),
-            "<ul><li><p>a</p><div class=\"math math-block\">\\[E=mc^2 \\tag{1}\\]</div></li></ul>"
+            "<ul><li>a<div class=\"math math-block\">\\[E=mc^2 \\tag{1}\\]</div></li></ul>"
         )
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  > [!NOTE]\n  > body"),
-            "<ul><li><p>a</p><blockquote class=\"alert alert-note\"><p>body</p></blockquote></li></ul>"
+            "<ul><li>a<blockquote class=\"alert alert-note\"><p>body</p></blockquote></li></ul>"
         )
     }
 
@@ -744,7 +736,7 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         let html = MarkdownHTMLExporter.htmlBody(from: "- a\n  | x | y |\n  | - | - |\n  | 1 | 2 |")
         XCTAssertEqual(
             html,
-            "<ul><li><p>a</p><table><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></li></ul>"
+            "<ul><li>a<table><thead><tr><th>x</th><th>y</th></tr></thead><tbody><tr><td>1</td><td>2</td></tr></tbody></table></li></ul>"
         )
     }
 
@@ -753,12 +745,12 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // CommonMark and renders as a `<blockquote>` inside the `<li>`.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  > quoted"),
-            "<ul><li><p>a</p><blockquote><p>quoted</p></blockquote></li></ul>"
+            "<ul><li>a<blockquote><p>quoted</p></blockquote></li></ul>"
         )
         // Multiple consecutive `>` lines coalesce into one blockquote.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  > line1\n  > line2"),
-            "<ul><li><p>a</p><blockquote><p>line1\nline2</p></blockquote></li></ul>"
+            "<ul><li>a<blockquote><p>line1\nline2</p></blockquote></li></ul>"
         )
     }
 
@@ -769,13 +761,13 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // indent stripped from the body.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "1. start\n   ```\n   code\n   ```"),
-            "<ol><li><p>start</p><pre spellcheck=\"false\"><code>code</code></pre></li></ol>"
+            "<ol><li>start<pre spellcheck=\"false\"><code>code</code></pre></li></ol>"
         )
         // A language-tagged fence nested in a list is syntax-highlighted, same
         // as a standalone fence.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- start\n  ```swift\n  let x = 1\n  ```"),
-            "<ul><li><p>start</p><pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre></li></ul>"
+            "<ul><li>start<pre spellcheck=\"false\"><code class=\"language-swift\"><span class=\"hl-keyword\">let</span> x = <span class=\"hl-number\">1</span></code></pre></li></ul>"
         )
         // A non-indented fenced block is NOT absorbed (separate from the list).
         XCTAssertEqual(
@@ -844,11 +836,11 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // a generic <pre spellcheck=\"false\"><code class="language-..."> code block.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- item\n  ```mermaid\n  graph LR\n  A-->B\n  ```"),
-            "<ul><li><p>item</p><pre spellcheck=\"false\" class=\"mermaid\">graph LR\nA--&gt;B</pre></li></ul>"
+            "<ul><li>item<pre spellcheck=\"false\" class=\"mermaid\">graph LR\nA--&gt;B</pre></li></ul>"
         )
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- item\n  ```math\n  E=mc^2\n  ```"),
-            "<ul><li><p>item</p><div class=\"math math-block\">\\[E=mc^2\\]</div></li></ul>"
+            "<ul><li>item<div class=\"math math-block\">\\[E=mc^2\\]</div></li></ul>"
         )
     }
 
@@ -915,11 +907,11 @@ final class MarkdownHTMLExporterTests: XCTestCase {
         // markup renders inside the item.
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  - b\n    > quote inside b"),
-            "<ul><li>a<ul><li><p>b</p><blockquote><p>quote inside b</p></blockquote></li></ul></li></ul>"
+            "<ul><li>a<ul><li>b<blockquote><p>quote inside b</p></blockquote></li></ul></li></ul>"
         )
         XCTAssertEqual(
             MarkdownHTMLExporter.htmlBody(from: "- a\n  - sub\n    # heading inside"),
-            "<ul><li>a<ul><li><p>sub</p><h1 id=\"heading-inside\">heading inside</h1></li></ul></li></ul>"
+            "<ul><li>a<ul><li>sub<h1 id=\"heading-inside\">heading inside</h1></li></ul></li></ul>"
         )
     }
 
@@ -1092,8 +1084,13 @@ final class MarkdownHTMLExporterTests: XCTestCase {
 
     func testWikilinkHrefMapping() {
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page"), "Page.html")
-        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page#Heading"), "Page.html#Heading")
-        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "#Heading"), "#Heading")
+        // The address is that of the exported heading.
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page#Fun Facts"), "Page.html#fun-facts")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "#Heading"), "#heading")
+        XCTAssertTrue(MarkdownHTMLExporter.htmlBody(from: "## Fun Facts").contains("id=\"fun-facts\""))
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Version 2.1"), "Version 2.1.html")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "Page.md"), "Page.html")
+        XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "C#"), "C%23.html")
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "notes/Deep"), "notes/Deep.html")
         XCTAssertEqual(MarkdownHTMLExporter.wikilinkHref(from: "diagram.png"), "diagram.png")
     }

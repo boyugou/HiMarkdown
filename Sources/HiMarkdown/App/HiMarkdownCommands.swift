@@ -2,32 +2,21 @@ import SwiftUI
 
 struct HiMarkdownCommands: Commands {
     @ObservedObject var recentDocuments = RecentDocumentsMenuModel.shared
+    @ObservedObject var keyWindow = KeyWindowModel.shared
     @AppStorage(EditorPreferences.outlineVisibleKey)
     private var outlineVisible = EditorPreferences.defaultOutlineVisible
     @AppStorage(EditorPreferences.statusBarVisibleKey)
     private var statusBarVisible = EditorPreferences.defaultStatusBarVisible
-    @AppStorage(EditorPreferences.sourceCodeModeKey)
-    private var sourceCodeMode = EditorPreferences.defaultSourceCodeMode
-    @AppStorage(EditorPreferences.focusModeKey)
-    private var focusMode = EditorPreferences.defaultFocusMode
-    @AppStorage(EditorPreferences.typewriterModeKey)
-    private var typewriterMode = EditorPreferences.defaultTypewriterMode
-    @AppStorage(EditorPreferences.activeLineHighlightKey)
-    private var activeLineHighlight = EditorPreferences.defaultActiveLineHighlight
     @AppStorage(EditorPreferences.centerEditorKey)
     private var centerEditor = EditorPreferences.defaultCenterEditor
     @AppStorage(EditorPreferences.fullWidthEditorKey)
     private var fullWidthEditor = EditorPreferences.defaultFullWidthEditor
-    @AppStorage(EditorPreferences.codeBlockLineNumbersKey)
-    private var codeBlockLineNumbers = EditorPreferences.defaultCodeBlockLineNumbers
-    @AppStorage(EditorPreferences.codeBlockLineWrappingKey)
-    private var codeBlockLineWrapping = EditorPreferences.defaultCodeBlockLineWrapping
     @AppStorage(ThemeStore.selectedIDKey)
     var selectedThemeID = ""
     @AppStorage(ThemeStore.autoByAppearanceKey)
     var autoThemeByAppearance = false
     @AppStorage(EditorPreferences.smartPunctuationKey)
-    private var smartPunctuation = EditorPreferences.defaultSmartPunctuation
+    var smartPunctuation = EditorPreferences.defaultSmartPunctuation
     @FocusedValue(\.hiMarkdownWorkspaceFolderAvailable) var workspaceFolderAvailable
     @FocusedValue(\.hiMarkdownEditorFocus) var editorFocus
     @FocusedValue(\.hiMarkdownDocumentOpen) var documentOpen
@@ -40,13 +29,18 @@ struct HiMarkdownCommands: Commands {
     @FocusedValue(\.hiMarkdownFormatAvailability) var formatAvailability
     @FocusedValue(\.hiMarkdownDocumentFileAvailable) var documentFileAvailable
     @FocusedValue(\.hiMarkdownRecentlyClosedDocumentAvailable) var recentlyClosedDocumentAvailable
-    @FocusedValue(\.hiMarkdownCloseableDocumentAvailable) var closeableDocumentAvailable
     @FocusedValue(\.hiMarkdownRevertableDocumentAvailable) var revertableDocumentAvailable
     @FocusedValue(\.hiMarkdownSaveableDocumentsAvailable) var saveableDocumentsAvailable
     @FocusedValue(\.hiMarkdownMultipleDocumentsAvailable) var multipleDocumentsAvailable
     @Environment(\.openWindow) var openWindow
 
     var body: some Commands {
+        // The menus stay when the last window is gone, so they provide the way
+        // to open one.
+        let _ = DocumentWindows.shared.openWindow = { [openWindow] id in
+            openWindow(id: HiMarkdownApp.documentWindowGroup, value: id)
+        }
+
         CommandGroup(replacing: .newItem) {
             fileCreationAndOpeningItems
         }
@@ -71,8 +65,6 @@ struct HiMarkdownCommands: Commands {
             preferenceToggle(AppMenuToggleDefinition.outlineVisible, isOn: $outlineVisible)
 
             preferenceToggle(AppMenuToggleDefinition.statusBarVisible, isOn: $statusBarVisible)
-
-            preferenceToggle(AppMenuToggleDefinition.smartPunctuation, isOn: $smartPunctuation)
 
             preferenceToggle(AppMenuToggleDefinition.centerTextColumn, isOn: $centerEditor)
 
@@ -114,11 +106,7 @@ struct HiMarkdownCommands: Commands {
         }
 
         CommandGroup(after: .textEditing) {
-            ForEach(AppCommandDefinition.findCommands) { command in
-                commandButton(command)
-            }
-
-            Divider()
+            findMenu
 
             textEditingToolsMenu
         }
@@ -142,43 +130,11 @@ struct HiMarkdownCommands: Commands {
             }
         }
 
+        // Show and Hide Sidebar, with Control-Command-S.
+        SidebarCommands()
+
         paragraphMenu
         formatMenu
         themeMenu
-    }
-
-    @ViewBuilder
-    func modeCommandToggle(_ command: AppCommandDefinition) -> some View {
-        if let target = command.behaviorPreferenceTarget {
-            if let shortcut = command.shortcut {
-                Toggle(L(command.title), isOn: modeBinding(for: target))
-                    .keyboardShortcut(shortcut.keyEquivalent, modifiers: shortcut.modifiers)
-                    .help(command.helpText)
-                    .accessibilityLabel(command.accessibilityLabel)
-            } else {
-                Toggle(L(command.title), isOn: modeBinding(for: target))
-                    .help(command.helpText)
-                    .accessibilityLabel(command.accessibilityLabel)
-            }
-        } else {
-            commandButton(command)
-        }
-    }
-
-    private func modeBinding(for target: EditorBehaviorPreferenceToggle.Target) -> Binding<Bool> {
-        switch target {
-        case .sourceCodeMode:
-            return $sourceCodeMode
-        case .typewriterMode:
-            return $typewriterMode
-        case .focusMode:
-            return $focusMode
-        case .activeLineHighlight:
-            return $activeLineHighlight
-        case .codeBlockLineNumbers:
-            return $codeBlockLineNumbers
-        case .codeBlockLineWrapping:
-            return $codeBlockLineWrapping
-        }
     }
 }

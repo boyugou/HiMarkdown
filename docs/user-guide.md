@@ -53,18 +53,37 @@ any other tool.
 - **New, open, save.** New Document (⌘N), Open… (⌘O), Save (⌘S), Save As… (⇧⌘S),
   and Save All (⌥⌘S) behave the way they do in any Mac app. Documents open in
   tabs; New Tab is ⌘T and Reopen Closed File is ⇧⌘T.
+- **Rename, move, duplicate.** Rename… and Move To… in the File menu change the
+  name or the folder of the file you are editing, and the document follows. They
+  never replace another file, and pictures and links in the document keep
+  working. If other documents in the open folder link to the file, Hi Markdown
+  offers to update their links. Duplicate makes a copy beside the file and opens
+  it in a new tab.
+- **Windows.** New Window (⌥⌘N) opens another window, and Open in New Window
+  moves the current document, or a file you right-click in the sidebar, to a
+  window of its own. A file is only ever open once: opening it again brings its
+  window and tab forward. Close (⌘W) closes the document and then the empty
+  window; Close Window (⇧⌘W) closes the window at once.
 - **A folder sidebar.** Open Folder… (⇧⌘O) shows a working directory in a
-  sidebar so you can move between related files. **Open Quickly…** (⇧⌘P) jumps to
+  sidebar, below the documents that are open. Click a file or folder to open it,
+  move with the arrow keys and press Return, or type the first letters of a name.
+  Drag a file onto a folder to move it there. ⌘⌫ moves the selected file or folder
+  to the Trash, and ⌘Z in the sidebar brings it back. **Open Quickly…** (⇧⌘P) jumps to
   a file by fuzzy name match, and **Find in Folder…** (⇧⌘F) searches the text of
   every file in the folder, with case-sensitive, whole-word, and regular
   expression options.
-- **Recent files.** The Open Recent menu remembers where you left off, and an
-  optional launch-restore reopens your most recent document automatically.
+- **Picking up where you left off.** Your windows return at the next launch
+  with their documents, carets, and scroll positions, unless you have asked
+  macOS to close windows when quitting an app or turned off Reopen windows and
+  documents on launch in Settings → General. Documents on a disk that is not
+  connected return at a later launch, when it is. Open Recent lists earlier
+  files, and a window without a document offers recent documents and folders.
 - **Safety by default.** Saves are coordinated and never silently overwrite a
-  file that changed on disk underneath you — external changes are detected and
-  you are prompted. Save As never mutates the original. Autosave and
-  crash-recovery drafts protect in-progress work without ever resurrecting edits
-  you discarded, and they report failures visibly rather than silently.
+  file that changed on disk underneath you. If that happens while you have
+  unsaved edits, a notice above the page says so: save your edits as a new file,
+  or revert to the version on disk. Save As never mutates the original. Autosave
+  and crash-recovery drafts protect in-progress work without ever resurrecting
+  edits you discarded, and they report failures visibly rather than silently.
 - **Encoding and line endings.** A file's existing line-ending style and UTF-8
   byte-order mark are preserved. If a file was saved in another encoding, use
   Reopen with Encoding… to read it correctly.
@@ -82,7 +101,7 @@ already carries that style, so the same key both applies and removes formatting.
 | Underline | ⌘U | `<u>underline</u>` |
 | Strikethrough | ⇧⌘X | `~~strike~~` |
 | Highlight | ⇧⌘H | `==highlight==` |
-| Inline code | ⌘` | `` `code` `` |
+| Inline code | ⌃⌘C | `` `code` `` |
 | Inline math | ⌃⌘M | `$x^2$` |
 | Link | ⌘K | `[text](url)` |
 | Clear formatting | ⌘\ | — |
@@ -92,6 +111,9 @@ A few conveniences make the raw syntax pleasant to type:
 - **Paired delimiters.** Typing an opening `*`, `_`, `` ` ``, `(`, `[`, or a link
   scaffold inserts its partner and places the caret between them. Deleting into
   an empty pair removes both sides cleanly.
+- **Links by name.** After `[[`, a list offers the documents of the folder. Type a
+  part of the name, choose with the arrow keys, and press Return. `[[Page#` offers
+  the headings of that page. ⌘-click the link to open the page.
 - **Comment out drafts.** Toggle Comment (⌥⌘/) wraps or unwraps a selection in an
   HTML comment so you can hide a passage without deleting it.
 - **Smart paste.** Pasting content copied from a web page converts its HTML into
@@ -103,6 +125,9 @@ A few conveniences make the raw syntax pleasant to type:
   beside the Markdown file when possible. In an untitled Mac document or when
   the folder cannot accept an attachment, the pasted picture is stored in the
   Markdown itself.
+- **Pictures that are missing.** In place of a picture that cannot be shown, the
+  page says why, for example that the file was not found. On the Mac, click it to
+  correct the address.
 
 ## Structure and blocks
 
@@ -115,7 +140,8 @@ itself as you write.
   the selected lines. Return continues the list at the current depth; Return on
   an empty item outdents one level and finally exits. Lists nest to any depth,
   and Increase / Decrease Indent (⌘] / ⌘[) re-nest the current item. Toggle a
-  checkbox with Toggle Task Checkbox (⇧⌘U) or by clicking it.
+  checkbox with Toggle Task Checkbox (⇧⌘U) or by clicking it. A heading or a
+  code block can start directly behind the marker of an item, as in `- ## Title`.
 - **Blockquotes and alerts.** Blockquote (⌥⌘') wraps the selection. A quote whose
   first line is `> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`, or
   `> [!CAUTION]` renders as a colored callout.
@@ -151,25 +177,29 @@ place:
 ## Math and diagrams
 
 - **Math.** Write inline math between `$…$` (Inline Math, ⌃⌘M) and display math
-  between `$$…$$` (Math Block, ⌥⌘M). Every formula, from a single letter to
+  between `$$…$$` (Math Block, ⇧⌘M). Every formula, from a single letter to
   matrices, alignment environments, and chemistry, is set in the same typeface
   by a bundled math engine that runs entirely offline. Optional alternative delimiters `\(…\)` and
   `\[…\]` can be enabled under Settings → Markdown. Display equations are
   numbered automatically, and `\label` / `\ref` cross-reference them. A command
   that a formula defines, such as with `\newcommand`, works in every
   formula of the same document.
-- **Diagrams.** A fenced code block tagged `mermaid` renders as a diagram inline.
-  While your caret is inside the block you see its source; the diagram redraws
-  when you leave it.
+- **Diagrams.** A fenced code block tagged `mermaid` is shown as a diagram, with
+  the colors of your theme and text in the size of the page. While your caret is
+  inside the block you see its source. All types of Mermaid 13 work, from
+  flowcharts and sequence diagrams to boards, timelines, and charts. A
+  diagram that names its own Mermaid theme keeps it.
 
 Math and diagrams render offline, so exports never depend on a network
 connection.
 
 ## Moving around a document
 
-- **Outline sidebar.** A heading outline tracks the section your caret is in,
-  filters by name, and can display automatic section numbers (1, 1.1, 2, …)
-  toggled from the row menu.
+- **Outline.** Show Outline (⇧⌘L) lists the headings beside the page and tracks
+  the section your caret is in. A long outline can be filtered by name, and the
+  row menu can number the sections (1, 1.1, 2, …) or move them. In a narrow
+  window the outline and then the sidebar give way to the page, and return when
+  there is room.
 - **Find and replace.** Find… (⌘F) and Replace… (⌥⌘F) use the system text
   finder; Find Next (⌘G) and Find Previous (⇧⌘G) step through matches.
 - **Jump.** Go to Line… (⌥⌘G) and Jump to Selection (⌘J) move the view; Previous
@@ -193,19 +223,22 @@ predictable.
 ## Appearance and themes
 
 - **Themes.** Choose from built-in color themes or edit your own, with JSON
-  import and export. Each theme declares whether it prefers Light, Dark, or
-  System appearance. A "Match theme to system appearance" mode pairs a light and
-  a dark theme that switch automatically with macOS.
+  import and export. Settings shows a short page in the theme, drawn by the
+  editor, which follows every color you change. Each theme declares whether it
+  prefers Light, Dark, or System appearance. A "Match theme to system
+  appearance" mode pairs a light and a dark theme that switch automatically with
+  macOS.
 - **Zoom.** Zoom In (⌘=), Zoom Out (⌘-), and Actual Size (⌘0) change the editor
   magnification, as do a two-finger trackpad pinch and Command-scroll. All
   gestures share one font-size preference so the level stays consistent.
 - **Text column.** Narrow, Widen, and Reset the text column width (⇧⌥⌘- /
   ⇧⌥⌘= / ⇧⌥⌘0) to control the measure of a line.
-- **Writing modes.** Focus Mode (F8) dims everything but the active passage;
-  Typewriter Mode (F9) keeps the caret line vertically centered; an optional
+- **Writing modes.** Focus Mode (⌃⌘O) dims everything but the active passage;
+  Typewriter Mode (⌃⌘T) keeps the caret line vertically centered; an optional
   active-line highlight marks the current line.
-- **Settings.** The settings panel groups General, Editor, Markdown, Themes, and
-  Appearance controls, including typography and code-block presentation.
+- **Settings.** The settings window has the panes General, Editor, Markdown,
+  Appearance, and Themes. Everything about code blocks is in Appearance:
+  colors, line numbers, wrapping, tab width, and the language of a new block.
 
 ## Exporting and printing
 
@@ -214,13 +247,20 @@ Hi Markdown exports the rendered document natively, with no external tools:
 - **HTML** — a standalone HTML5 document with embedded styles, sanitized at the
   point of emission so dangerous URL schemes and unsafe HTML attributes are
   stripped.
-- **PDF** and **PNG** — rendered through the system web engine with print-style
-  page rules; PNG is a full-height snapshot at a fixed width.
+- **PDF** — pages with working links, bookmarks for the headings, and text that can
+  be selected and searched. Choose the paper size, the margins, page numbers, and
+  whether each Heading 1 starts a new page below the file name in the save panel. The
+  next export begins with the same choices. The title, author, subject, and keywords
+  of the file come from the document's front matter if it has them. To start a new
+  page anywhere, put `<div style="page-break-after:always"></div>` on a line of its
+  own.
+- **PNG** — a full-height snapshot at a fixed width.
 - **Word (`.docx`)** and **RTF** — real document structure (heading styles,
   lists, tables, code), generated in-process.
 - **EPUB** — an EPUB 3 package with a heading-based table of contents and
   bundled local images.
-- **Print** uses the same paginated layout as PDF.
+- **Print** uses the same layout as PDF, on the paper that you choose in the print
+  panel.
 
 Math and diagrams are pre-rendered to inline images before export, so PDF, PNG,
 and self-contained HTML render them fully offline. The Copy submenu also offers
@@ -235,7 +275,8 @@ The touch app edits the same plain `.md` files with the same rendering engine.
   finds names and the text inside documents. Deleted items go to **Recently
   Deleted** in the Files app.
 - **New notes.** The button with the pencil opens a new note. Its first line becomes
-  its name. Tap the title above a document to give it another name.
+  its name. Tap the title above a document to give it another name. If other notes
+  link to a file that you rename or move, Hi Markdown offers to update their links.
 - **Files elsewhere.** **Open from Files…** and **Add Folder…** in the menu above the
   list open documents and whole folders from iCloud Drive or another service. They
   stay where they are, your changes are saved there, and My Files keeps them at
@@ -245,23 +286,37 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 - **Changes on another device.** What another device, app, or window writes into an
   open document appears in it and joins what you typed. If both changed the same
   lines, the app asks whether to keep both versions or one of them.
-- **Editing.** Tap a checkbox to toggle it, and tap a table cell to edit it in
-  place. The toolbar above the keyboard puts formatting one tap away and shows
-  which formats are active. A format chosen on an empty line or between words
-  applies to what you type next. Return continues lists and quotes, and ordered
-  lists renumber themselves.
-- **Links.** The Link button and ⌘K add a link, or open an existing one so that
-  you can change or remove its address. A link to another note opens the note,
-  at the linked heading when the address has one.
+- **Editing.** Tap a checkbox to toggle it. The bar above the keyboard shows
+  which formats are active and has the most frequent ones; in a list, it moves
+  items in and out. **Text Styles** (Aa) opens Title, Heading, Subheading, Body,
+  quotes, code, and all the styles for words in place of the keyboard. The **+**
+  menu adds pictures, tables, links, code blocks, formulas, footnotes, callouts,
+  and dividers. Touch and hold Undo for Redo. A format chosen on an empty line or
+  between words applies to what you type next. Return continues lists and quotes,
+  and ordered lists renumber themselves.
+- **Spelling.** The keyboard capitalizes sentences and corrects words in prose,
+  and leaves code, formulas, addresses, and front matter as you type them. Turn
+  the correction off with **Correct Spelling Automatically** in Settings.
+- **Tables.** Tap a cell to edit it. The Table button in the bar adds, moves,
+  and deletes rows and columns, aligns a column, and deletes the table. Next goes
+  from cell to cell and adds a row after the last one.
+- **Links to other documents.** After `[[`, or with **+ → Link to Document**, a list
+  offers your documents. Type a part of the name and tap it, or press Return.
+- **Links.** **+ → Link** and ⌘K ask for the text and the address, or open an
+  existing link so that you can change or remove its address. Paste an address
+  over selected words to link them at once. A link to another note opens the
+  note, at the linked heading when the address has one.
 - **Pictures, tables, formulas, and code blocks.** Delete beside a rendered one
   selects it first, and a second press removes it whole.
-- **iPad.** Touch and hold a document and choose **Open in New Window**, or drag it
-  to the edge of the screen, to have two side by side. A hardware keyboard gets
-  the full shortcut set.
+- **iPad.** The formats are in the shortcut bar beside the word suggestions. Touch
+  and hold a document and choose **Open in New Window**, or drag it to the edge of
+  the screen, to have two side by side. A hardware keyboard gets the full shortcut
+  set.
 - **Find, share, and hand off.** Find and replace uses the system find panel.
   Share sends the Markdown file together with its local pictures, or a PDF, a web page,
-  or an EPUB book with offline math and diagrams. Handoff carries a
-  document between your devices.
+  or an EPUB book with offline math and diagrams. The settings hold the paper size,
+  the margins, and page numbers of a PDF. Handoff carries a document between your
+  devices.
 
 ## Keyboard shortcuts
 
@@ -271,11 +326,12 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | ------- | -------- |
 | New Document | ⌘N |
 | New Tab | ⌘T |
+| New Window | ⌥⌘N |
 | Open… | ⌘O |
 | Open Folder… | ⇧⌘O |
 | Open Quickly… | ⇧⌘P |
-| Find in Folder… | ⇧⌘F |
-| Close Document | ⌘W |
+| Close | ⌘W |
+| Close Window | ⇧⌘W |
 | Reopen Closed File | ⇧⌘T |
 | Save | ⌘S |
 | Save As… | ⇧⌘S |
@@ -292,7 +348,7 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | Underline | ⌘U |
 | Strikethrough | ⇧⌘X |
 | Highlight | ⇧⌘H |
-| Inline code | ⌘` |
+| Inline code | ⌃⌘C |
 | Inline math | ⌃⌘M |
 | Link | ⌘K |
 | Clear formatting | ⌘\ |
@@ -311,7 +367,7 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 | Toggle Task Checkbox | ⇧⌘U |
 | Blockquote | ⌥⌘' |
 | Code Block | ⌥⌘C |
-| Math Block | ⌥⌘M |
+| Math Block | ⇧⌘M |
 | Insert Table | ⌥⌘T |
 | Image | ⇧⌘I |
 | Thematic Break | ⌥⌘- |
@@ -334,13 +390,16 @@ The touch app edits the same plain `.md` files with the same rendering engine.
 
 | Command | Shortcut |
 | ------- | -------- |
+| Show or Hide Sidebar | ⌃⌘S |
+| Show or Hide Outline | ⇧⌘L |
 | Source Code Mode | ⌘/ |
-| Focus Mode | F8 |
-| Typewriter Mode | F9 |
+| Focus Mode | ⌃⌘O |
+| Typewriter Mode | ⌃⌘T |
 | Zoom In / Out / Actual Size | ⌘= / ⌘- / ⌘0 |
 | Find… | ⌘F |
 | Find Next / Previous | ⌘G / ⇧⌘G |
 | Replace… | ⌥⌘F |
+| Find in Folder… | ⇧⌘F |
 
 ## Your files stay yours
 
@@ -351,4 +410,3 @@ remembering that access across launches through the system's security-scoped
 bookmarks. Optional untitled-document autosave writes plain `.md` files into an
 app-managed folder — never a private database. What you write is what is saved,
 and it stays readable by every other tool you use.
-</content>

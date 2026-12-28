@@ -165,8 +165,11 @@ public extension MarkdownAttributeRenderer {
         #endif
         let alignments = parser.parseColumnAlignments(rows[firstRow + (table.isHeaderless ? 0 : 1)])
         let depth = MarkdownBlockquote.markerRun(atLineStart: firstBlock.sourceRange.location, in: ns).depth
-        let quoteIndent = MarkdownAttributeRenderer.quoteIndentStep * CGFloat(max(1, depth))
-        let target = width - quoteIndent - 16
+        var lists = MarkdownListIndent.DepthResolver(source: ns)
+        let quoteIndent = metrics.quoteTextIndent(
+            ofLineAt: firstBlock.sourceRange.location, depth: max(1, depth), source: ns, lists: &lists
+        )
+        let target = width - quoteIndent
         guard target > 0,
               let content = forCells(ofTableAt: tableRange.location).tableGridContent(
                   cells: table.cells,
@@ -186,7 +189,6 @@ public extension MarkdownAttributeRenderer {
         anchor.minimumLineHeight = drawSize.height
         anchor.headIndent = quoteIndent
         anchor.firstLineHeadIndent = quoteIndent
-        anchor.paragraphSpacingBefore = CGFloat(settings.bodyFontSize) * 0.5
         let editableCells = MarkdownBlockImageGlyph.TableCells(
             rows: table.cells,
             alignments: alignments,
@@ -219,7 +221,7 @@ public extension MarkdownAttributeRenderer {
             // the grid raster, so these in-storage overlays are pure duplicates.
             // `styleQuotedTableRuns` re-runs after inline styling (see `render`), so
             // this strip wins over `applyInlineStyles` re-stamping the overlays.
-            for badge in NSAttributedString.Key.hiMarkdownBadges { attributed.removeAttribute(badge, range: rest) }
+            for fill in NSAttributedString.Key.hiMarkdownTextFills { attributed.removeAttribute(fill, range: rest) }
             attributed.removeAttribute(.hiMarkdownInlineImageGlyph, range: rest)
             attributed.removeAttribute(.hiMarkdownImagePreview, range: rest)
             attributed.addAttributes([

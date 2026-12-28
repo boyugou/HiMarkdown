@@ -58,24 +58,6 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         XCTAssertEqual(defaultH1?.pointSize, 32)
     }
 
-    func testHeadingSpacingScalesWithBodySizeButUnchangedAtDefault() {
-        let ns = "# H1\n\nbody" as NSString
-        func h1Spacing(bodySize: Double) -> CGFloat {
-            let r = MarkdownAttributeRenderer(settings: EditorRenderSettings(
-                bodyFontSize: bodySize,
-                lineHeightMultiple: 1.18
-            ))
-            let rendered = r.render("# H1\n\nbody", width: 800)
-            let loc = ns.range(of: "H1").location
-            let style = rendered.attribute(.paragraphStyle, at: loc, effectiveRange: nil) as? NSParagraphStyle
-            return style?.paragraphSpacing ?? 0
-        }
-        // Default body size 17 → established H1 spacing (16) unchanged.
-        XCTAssertEqual(h1Spacing(bodySize: 17), 16, accuracy: 0.01)
-        // Larger body → proportionally larger spacing.
-        XCTAssertGreaterThan(h1Spacing(bodySize: 28), 16)
-    }
-
     func testRendererPreservesSourceText() {
         let source = "# Title\n\nThis is **bold** and `code`."
         let rendered = MarkdownAttributeRenderer().render(source, width: 800)
@@ -431,7 +413,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         let markerColor = rendered.attribute(.foregroundColor, at: 10, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(markerColor, .secondaryLabelColor)
+        XCTAssertEqual(markerColor, ThemePalette(theme: .system).color(.secondaryText))
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -459,7 +441,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(firstBackslashColor, .secondaryLabelColor)
+        XCTAssertEqual(firstBackslashColor, ThemePalette(theme: .system).color(.secondaryText))
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -473,7 +455,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         let firstBackslashColor = rendered.attribute(.foregroundColor, at: 4, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(firstBackslashColor, .secondaryLabelColor)
+        XCTAssertEqual(firstBackslashColor, ThemePalette(theme: .system).color(.secondaryText))
         XCTAssertEqual(rendered.string, source)
     }
 
@@ -726,7 +708,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let noteLocation = ns.range(of: "NOTE").location
         XCTAssertEqual(
             rendered.attribute(.foregroundColor, at: noteLocation, effectiveRange: nil) as? NSColor,
-            MarkdownAttributeRenderer.alertAccent(for: .note, prefersDark: false)
+            MarkdownAttributeRenderer.alertTitleColor(for: .note, prefersDark: false)
         )
     }
 
@@ -747,7 +729,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
     }
 
-    func testRendererThemesAlertBodyAsSecondaryText() {
+    func testTextOfACalloutHasTheColorOfThePage() {
         let source = "> [!NOTE]\n> Body."
         let palette = ThemePalette(theme: .midnight)
         let renderer = MarkdownAttributeRenderer(
@@ -761,7 +743,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let bodyLocation = (source as NSString).range(of: "Body").location
         let color = rendered.attribute(.foregroundColor, at: bodyLocation, effectiveRange: nil) as? NSColor
 
-        XCTAssertEqual(color, palette.color(.secondaryText))
+        XCTAssertEqual(color, palette.color(.text))
     }
 
     func testEditingTheAlertMarkerShowsItsLiteralCharacters() {
@@ -796,7 +778,7 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         let noteLocation = (source as NSString).range(of: "NOTE").location
         let color = rendered.attribute(.foregroundColor, at: noteLocation, effectiveRange: nil) as? NSColor
         // The kind accent (not the dimmed-markup gray) — theme-aware, light variant.
-        XCTAssertEqual(color, MarkdownAttributeRenderer.alertAccent(for: .note, prefersDark: false))
+        XCTAssertEqual(color, MarkdownAttributeRenderer.alertTitleColor(for: .note, prefersDark: false))
         XCTAssertNotEqual(color, ThemePalette(theme: .daylight).color(.secondaryText))
     }
 

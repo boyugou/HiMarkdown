@@ -38,13 +38,9 @@ enum MarkdownExportVerificationLaunch {
                         to: out
                     )
                 case "epub":
-                    // Math pre-renders to inline SVG (JSCore) and Mermaid diagrams
-                    // render to bundled PNGs through an offscreen WebKit view — the
-                    // live run loop this launch seam provides is what lets the
-                    // Mermaid provider run (the headless test runner can't).
                     guard let data = await MarkdownEPUBExporter.epubData(
                         from: source, title: "Export Check",
-                        mermaidImageProvider: MarkdownEPUBMermaidProvider.provider()
+                        diagramProvider: { await DiagramRenderer.shared.diagram(for: $0, look: .paper)?.picture }
                     ) else {
                         FileHandle.standardError.write(Data("epub export produced no data\n".utf8))
                         _exit(1)

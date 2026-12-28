@@ -81,6 +81,11 @@ public enum MarkdownTableEditor {
               let block = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
               block.cells.indices.contains(row), row != 1,
               let count = block.cells.map(\.count).max(), (0..<count).contains(column) else { return nil }
+        let stored = block.cells[row].indices.contains(column) ? block.cells[row][column] : ""
+        if let edit = alignedCellEdit(
+            text: text, table: block, row: row, column: column,
+            value: changedValue(of: stored, to: draft, syntaxOptions: syntaxOptions) ?? stored, appendsRow: true
+        ) { return edit }
         let insertion = appendKeyboardRow(
             in: source,
             at: NSMaxRange(block.blockRange),
