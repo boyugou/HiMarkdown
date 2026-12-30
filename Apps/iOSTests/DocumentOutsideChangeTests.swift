@@ -251,16 +251,19 @@ final class DocumentOutsideChangeTests: XCTestCase {
     func testTextIsWrittenSoonAndAlsoWhileSomeoneKeepsTyping() async throws {
         let url = try file(), (_, editor) = try await open(url)
         change("harbor", to: "harbor office", in: editor)
-        try await waitFor { self.read(url)?.contains("harbor office") == true }
+        try await waitFor(4) { self.read(url)?.contains("harbor office") == true }
 
+        // Saving during sustained typing has a deadline of its own, independent of the setup timeout.
         let start = ContinuousClock.now
         var typed = 0
-        while read(url)?.contains("word 3") != true, ContinuousClock.now - start < .seconds(30) {
+        let firstEdits = "word 3 word 2 word 1"
+        while read(url)?.contains(firstEdits) != true, ContinuousClock.now - start < .seconds(13) {
             typed += 1
             change("Plan", to: "Plan word \(typed)", in: editor)
             try await Task.sleep(for: .milliseconds(400))
         }
-        XCTAssertEqual(read(url)?.contains("word 3"), true, "typing without a pause was never saved")
+        XCTAssertEqual(read(url)?.contains(firstEdits), true, "typing without a pause was never saved")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(13), "autosave missed its deadline")
     }
 
     /// The copy has to wait until the open document has written its text, which needs the

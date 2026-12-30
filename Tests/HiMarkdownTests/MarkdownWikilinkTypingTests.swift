@@ -153,17 +153,14 @@ final class MarkdownWikilinkTypingTests: XCTestCase {
     func testAKeyPressInALargeFolderIsFast() {
         let files = (0..<20_000).map { ["Folder \($0 % 300)", "Notes about subject \($0) and résumé.md"] }
         let search = MarkdownWikilinkSearch(files)
-        let clock = ContinuousClock()
-        var found = 0
-        let times = ["", "n", "19", "subject 1", "resume", "nothing here"].map { query in
-            // A machine that does something else for a moment is not the search.
-            (0..<3).map { _ in
-                clock.measure { found += search.suggestions(for: query, from: ["Folder 7"]).count }
-            }.min() ?? .zero
+        var samples = TypingSweep.Samples()
+        for query in ["", "n", "19", "subject 1", "resume", "nothing here"] {
+            var results: [MarkdownWikilinkSuggestion] = []
+            samples.record(query) { results = search.suggestions(for: query, from: ["Folder 7"]) }
+            XCTAssertEqual(results.count, query == "nothing here" ? 0 : 50, query)
         }
-        XCTAssertGreaterThan(found, 100)
-        // A debug build on a busy machine. The limit is for a mistake in the design.
-        XCTAssertLessThan(times.max() ?? .zero, .milliseconds(500), "\(times)")
+        // Count every search, including the first, excluding time the runner scheduled another process.
+        XCTAssertLessThan(samples.cpu.max() ?? .infinity, 500, samples.summary(label: "wikilink search"))
     }
 
     func testBracketsOfAnotherKeyboard() {

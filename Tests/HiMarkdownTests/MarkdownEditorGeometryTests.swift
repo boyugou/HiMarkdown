@@ -144,10 +144,9 @@ final class MarkdownEditorGeometryTests: XCTestCase {
             repeating: "A line of prose 中文\n",
             count: 100_000
         )))
-        let times = (0..<3).map { _ in
-            ContinuousClock().measure { for _ in 0..<1000 { _ = storage.string } }
-        }
-        XCTAssertLessThan(times.min() ?? .zero, .milliseconds(250), "\(times)")
+        var samples = TypingSweep.Samples()
+        samples.record("read text") { for _ in 0..<1000 { _ = storage.string } }
+        XCTAssertLessThan(samples.cpu.first ?? .infinity, 250, samples.summary(label: "repeated reads"))
     }
 
     func testLineIndexMatchesFoundationAcrossEditsAndUndoReplacements() {
