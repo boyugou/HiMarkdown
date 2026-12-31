@@ -227,15 +227,21 @@ extension ContentView {
             tabs: session.tabs.filter(\.url.isOnDisconnectedDisk),
             folderPath: session.folderPath.flatMap { URL(fileURLWithPath: $0).isOnDisconnectedDisk ? $0 : nil }
         )
-        documentOpenRequests.open(session.tabs.map(\.url)) { results, _ in
+        let urls = session.tabs.map(\.url)
+        documentOpenRequests.open(urls) { results, _ in
+            let byRequest = Dictionary(results.compactMap { result in
+                result.requestedURL.map { ($0, result) }
+            }, uniquingKeysWith: { first, _ in first })
+            // A Finder request can have won a tab in this window or another
+            // one while the files were being read. Snapshot on the first success.
+            lazy var paths = documentWindows.openDocumentPaths()
             var reopened: [MarkdownDocument] = []
             var active: UUID?
             for (index, tab) in session.tabs.enumerated() {
-                guard let document = results.first(where: { $0.requestedURL == tab.url })?.document,
-                      let url = document.fileURL, documentWindows.owner(of: url) == nil else { continue }
+                guard let document = byRequest[urls[index]]?.document, let url = document.fileURL else { continue }
                 // Two tabs can name one file by now, if it was moved in the Finder.
-                let same = reopened.first { $0.fileURL?.isSameDocument(as: url) == true }
-                if index == session.activeTab { active = (same ?? document).sessionID }
+                let same = paths.register(document.sessionID, at: url)
+                if index == session.activeTab { active = same ?? document.sessionID }
                 guard same == nil else { continue }
                 documentWindow.positions.restore(tab.position, for: document.sessionID)
                 reopened.append(document)
@@ -249,9 +255,9 @@ extension ContentView {
                 externalChangeWarningState.update(for: workspace.activeDocument)
             }
             alertState.reportDocumentOpenErrors(results.compactMap { result in
-                guard let url = result.requestedURL,
+                guard let alert = result.alert, let url = result.requestedURL,
                       FileManager.default.fileExists(atPath: url.path) else { return nil }
-                return result.alert
+                return alert
             })
         }
     }
