@@ -13,6 +13,9 @@ final class DocumentOpenRequests {
         return queue
     }()
 
+    // A completed read must not queue behind four unrelated slow file reads.
+    private static let pathQueue = DispatchQueue(label: "com.himarkdown.open-paths", qos: .userInitiated)
+
     private struct Request {
         let operation: BlockOperation
         let complete: ([DocumentOpenResult], Bool) -> Void
@@ -20,14 +23,17 @@ final class DocumentOpenRequests {
         let requested: [URL]
         /// Where they are now.
         let urls: [URL]
-        var fileKeys: [URL] { requested.map(\.standardizedFileURL) }
     }
 
     private let load: @Sendable (URL) -> DocumentOpenResult
-    private var pending: [UUID: Request] = [:]
+    private var pending: [Int: Request] = [:]
     private var idleWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
-    private var newestRequestForFile: [URL: UUID] = [:]
-    private var activationRequest: UUID?
+    /// Keep the intent of a newer open until every older read has finished.
+    /// The newer tab may already have been closed by then.
+    private var overlappingOpens: [Int: [URL]] = [:]
+    private var pathRevision = 0
+    private var lastIssued = 0
+    private var activationRequest: Int?
     private(set) var hasRequestedDocuments = false
     var hasPendingRequests: Bool { !pending.isEmpty }
 
@@ -42,15 +48,22 @@ final class DocumentOpenRequests {
     func open(_ urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void) {
         guard !urls.isEmpty else { return }
         hasRequestedDocuments = true
-        let id = UUID()
+        lastIssued += 1
+        let id = lastIssued
         activationRequest = id
-        for url in urls { newestRequestForFile[url.standardizedFileURL] = id }
         read(id, requested: urls, at: urls, complete: complete)
     }
 
+    private func remember(_ urls: [URL], for id: Int) {
+        guard !urls.isEmpty, pending.keys.contains(where: { $0 < id }) else { return }
+        overlappingOpens[id, default: []] += urls
+        pathRevision += 1
+    }
+
     private func read(
-        _ id: UUID, requested: [URL], at urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void
+        _ id: Int, requested: [URL], at urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void
     ) {
+        remember(urls, for: id)
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak operation, load] in
             var results: [DocumentOpenResult] = []
@@ -95,7 +108,7 @@ final class DocumentOpenRequests {
     func cancelPendingRequests() {
         for request in pending.values { request.operation.cancel() }
         pending.removeAll()
-        newestRequestForFile.removeAll()
+        overlappingOpens.removeAll()
         preserveCurrentTab()
         resumeIdleWaiters()
     }
@@ -116,19 +129,51 @@ final class DocumentOpenRequests {
         }
     }
 
-    private func finish(_ id: UUID, results: [DocumentOpenResult]) {
-        guard let request = pending.removeValue(forKey: id) else { return }
+    private func finish(_ id: Int, results: [DocumentOpenResult], checkedRevision: Int? = nil) {
+        guard let request = pending[id] else { return }
+        if checkedRevision == nil, overlappingOpens[id] != nil {
+            // A bookmark or coordinated read can lead to a different location.
+            remember(results.flatMap(\.otherLocations), for: id)
+        }
+        if id < lastIssued, checkedRevision != pathRevision, !results.isEmpty {
+            // Two spellings of the same file must share a ticket. Resolving
+            // links can touch a slow volume. Do it off the main thread, and
+            // only when two requests have actually overlapped.
+            let revision = pathRevision
+            let newer = overlappingOpens.compactMap { $0.key > id ? $0.value : nil }
+            Self.pathQueue.async { [weak self, weak operation = request.operation] in
+                var paths = DocumentPathIndex<Void>()
+                var seen: Set<URL> = []
+                for batch in newer {
+                    for url in batch where seen.insert(url).inserted {
+                        guard operation?.isCancelled == false else { return }
+                        paths.register((), at: url)
+                    }
+                }
+                func superseded(_ url: URL) -> Bool { seen.contains(url) || paths.contains(url) }
+                var current: [DocumentOpenResult] = []
+                for result in results {
+                    guard operation?.isCancelled == false else { return }
+                    if let requested = result.requestedURL, superseded(requested) { continue }
+                    if !result.otherLocations.contains(where: superseded) { current.append(result) }
+                }
+                let remaining = current
+                DispatchQueue.main.async { [weak self, weak operation] in
+                    guard operation?.isCancelled == false else { return }
+                    self?.finish(id, results: remaining, checkedRevision: revision)
+                }
+            }
+            return
+        }
+
+        pending.removeValue(forKey: id)
+        if !overlappingOpens.isEmpty {
+            let oldest = pending.keys.min() ?? lastIssued
+            overlappingOpens = overlappingOpens.filter { $0.key > oldest }
+        }
         let mayActivate = activationRequest == id
         if mayActivate { activationRequest = nil }
-        let current = zip(request.fileKeys, results).compactMap { key, result in
-            newestRequestForFile[key] == id ? result : nil
-        }
-        // Keep the latest ticket while any older batch can still return the
-        // same file, including after the newer tab has already closed.
-        for key in request.fileKeys where !pending.values.contains(where: { $0.fileKeys.contains(key) }) {
-            newestRequestForFile.removeValue(forKey: key)
-        }
-        request.complete(current, mayActivate)
+        request.complete(results, mayActivate)
         if pending.isEmpty { resumeIdleWaiters() }
     }
 
@@ -154,5 +199,14 @@ final class DocumentOpenRequests {
             result.recentLocation = recentLocation
         }
         return result
+    }
+}
+
+private extension DocumentOpenResult {
+    /// Preserve the target identified while the security scope was active, even
+    /// if a symlink changes or goes away before a slower batch completes.
+    var otherLocations: [URL] {
+        let resolved = recentLocation.map { URL(fileURLWithPath: $0.normalizedPath, isDirectory: false) }
+        return [document?.fileURL, recentLocation?.accessURL, resolved].compactMap { $0 }.filter { $0 != requestedURL }
     }
 }

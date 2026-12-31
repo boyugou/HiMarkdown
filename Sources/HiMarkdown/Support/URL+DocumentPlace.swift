@@ -59,7 +59,7 @@ extension URL {
         deletingLastPathComponent().canonicalDocumentPath.appendingPathComponent(lastPathComponent, isDirectory: false)
     }
 
-    private func names(sameFileAs other: URL) -> Bool {
+    fileprivate func names(sameFileAs other: URL) -> Bool {
         guard path != other.path else { return true }
         guard path.compare(other.path, options: .caseInsensitive) == .orderedSame else { return false }
         if let isSame = WorkspaceFileMutation.isSameFileIfPresent(self, other) { return isSame }
@@ -74,5 +74,29 @@ extension URL {
             guard folder.pathComponents.count > 1 else { return false }
             folder.deleteLastPathComponent()
         }
+    }
+}
+
+/// Short-lived while applying one batch of open files. Resolve each spelling
+/// once. Only names that differ by case can require a volume or file check.
+struct DocumentPathIndex<Value> {
+    private var buckets: [String: [(url: URL, value: Value)]] = [:]
+
+    /// Returns the earlier entry, or records this one if the path is free.
+    @discardableResult
+    mutating func register(_ value: Value, at url: URL) -> Value? {
+        let path = url.canonicalDocumentPath
+        let key = path.path.folding(options: .caseInsensitive, locale: nil)
+        if let prior = buckets[key]?.first(where: { $0.url.names(sameFileAs: path) }) {
+            return prior.value
+        }
+        buckets[key, default: []].append((path, value))
+        return nil
+    }
+
+    func contains(_ url: URL) -> Bool {
+        let path = url.canonicalDocumentPath
+        let key = path.path.folding(options: .caseInsensitive, locale: nil)
+        return buckets[key]?.contains { $0.url.names(sameFileAs: path) } == true
     }
 }

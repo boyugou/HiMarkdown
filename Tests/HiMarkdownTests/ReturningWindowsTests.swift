@@ -5,6 +5,24 @@ import XCTest
 /// Windows that come back at the next launch, when their files have changed
 /// their places or are asked for in another way at the same time.
 final class ReturningWindowsTests: HiddenWindowsTestCase {
+    func testActiveAliasRestoresTheFirstTabForThatFileInTheOriginalOrder() async throws {
+        let first = try app.file("first.md", "First")
+        let middle = try app.file("middle.md", "Middle")
+        let last = try app.file("last.md", "Last")
+        let alias = app.url("alias.md")
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: middle)
+        let id = UUID()
+        let paths = [first, middle, app.url("gone.md"), last, alias, last]
+        let session = WindowSession(tabs: paths.map { .init(path: $0.path) }, activeTab: 4)
+        WindowSessionStore(file: app.sessionFile).finish([id: session])
+        app.relaunch()
+
+        let returned = try app.returnWindow(id)
+        try await waitForStart(of: [returned])
+        XCTAssertEqual(returned.names, ["first.md", "middle.md", "last.md"])
+        XCTAssertEqual(returned.active?.text, "Middle")
+    }
+
     /// Outside the app, one open file was moved over another open one.
     func testTwoReturningTabsNeverShowOneFile() async throws {
         let draft = try app.file("draft.md", "Draft"), final = try app.file("final.md", "Final")
