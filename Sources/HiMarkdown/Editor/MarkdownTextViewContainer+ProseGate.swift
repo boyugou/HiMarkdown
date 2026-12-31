@@ -21,17 +21,10 @@ extension MarkdownTextViewContainer {
         let probe = min(location, max(0, source.length - 1))
         let lineRange = source.lineRange(for: NSRange(location: probe, length: 0))
         let lineStart = lineRange.location
-        // A line the user is building into a table is not prose, even while it
-        // still parses as a paragraph. A header row typed before its separator
-        // exists ("| A | B |") is a lone pipe line — a `.paragraph` to the parser
-        // — so the paragraph-break Return would insert a blank line after it,
-        // leaving the separator on a non-adjacent line and breaking the table
-        // before it can form. Tables need contiguous rows, so a line whose first
-        // non-space character is `|` keeps the default single-newline Return.
+        // Both "| A | B |" and "A | B" need a single Return until the
+        // separator confirms the table. Escaped pipes keep prose behavior.
         let lineText = source.substring(with: lineRange)
-        if lineText.drop(while: { $0 == " " || $0 == "\t" }).first == "|" {
-            return false
-        }
+        if looksLikeTableHeader(lineText) { return false }
 
         if let document = lastRenderedDocument, lastRenderedTextVersion == textVersion {
             var inProse = false
@@ -59,6 +52,26 @@ extension MarkdownTextViewContainer {
         if MarkdownBlockEditor.isInsideOpenFence(source: nsSource, before: probe) { return false }
         if MarkdownBlockEditor.isInsideOpenMathBlock(source: nsSource, before: probe) { return false }
         return lineLooksLikeProseWithoutParse(lineText: lineText, location: probe)
+    }
+
+    /// An interior pipe can start a borderless table, but a shell pipeline
+    /// inside code or a link alias should not change paragraph spacing.
+    private func looksLikeTableHeader(_ line: String) -> Bool {
+        guard MarkdownTableLineClassifier.isTableContinuationLine(line) else { return false }
+        if line.drop(while: { $0 == " " || $0 == "\t" }).first == "|" { return true }
+        guard line.contains("`") || line.contains("[") || line.contains("$") else { return true }
+
+        var inline = IndexSet()
+        for span in MarkdownParser(syntaxOptions: syntaxOptions).parseInlineSpans(line) {
+            switch span.kind {
+            case .code, .inlineMath, .link, .image, .wikilink, .escape:
+                inline.insert(integersIn: span.sourceRange.location..<NSMaxRange(span.sourceRange))
+            default: continue
+            }
+        }
+        return line.utf16.enumerated().contains { offset, unit in
+            unit == 0x7C && !inline.contains(offset)
+        }
     }
 
     /// Conservative no-parse prose test for the stale-version Return path:

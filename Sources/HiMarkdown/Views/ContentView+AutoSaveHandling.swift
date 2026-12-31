@@ -49,19 +49,13 @@ extension ContentView {
         let application = workspace.applyAutoSaved(savedDocument) { tabDocument in
             writer.shouldApply(savedDocument, to: tabDocument)
         }
-        // Re-persist the saved tab's crash-recovery draft. The active tab gets this
-        // for free via `onChange(of: activeDocument)`, but a BACKGROUND tab's
-        // autosave never changes `activeDocument`, so its now-clean draft would
-        // otherwise linger and resurface as a spurious "Recovered" document on the
-        // next launch (storeRecoveryDraft clears the draft of a non-dirty doc).
-        //
-        // Only the full-snapshot apply reaches a clean state worth re-persisting.
-        // A destination-only claim leaves the tab dirty with its newer live text,
-        // so its existing draft already reflects that text — persisting the stale
-        // snapshot here would regress it.
+        guard application != .rejected else { return }
         if application == .appliedSnapshot {
             externalChangeWarningState.clear(for: savedDocument)
-            persistRecoveryDraft(for: savedDocument)
         }
+        // A background tab gets no active-document change notification.
+        // Advancing its baseline can make an undo dirty again. Persistence
+        // resolves the live tab by session ID, even if this snapshot is old.
+        persistRecoveryDraft(for: savedDocument)
     }
 }

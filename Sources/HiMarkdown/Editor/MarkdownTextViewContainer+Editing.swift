@@ -2,6 +2,11 @@ import AppKit
 
 extension MarkdownTextViewContainer {
     func applyReturnEdit(in selectedRange: NSRange) -> Bool {
+        if let paragraph = writingParagraph(in: selectedRange), singleSelectedRange() == selectedRange {
+            applyWritingParagraph(paragraph)
+            applyMarkdownRendering(preservingSelection: true)
+            return true
+        }
         // Front matter is verbatim metadata: a YAML sequence line (`- swift`)
         // must not trigger Markdown list continuation.
         guard !locationIsInLeadingFrontMatter(selectedRange.location) else { return false }
@@ -13,7 +18,11 @@ extension MarkdownTextViewContainer {
             return false
         }
         let edit = replacingPendingEmphasisCloser(in: returnEdit, selection: selectedRange)
+        applyLineTransition(edit, at: selectedRange)
+        return true
+    }
 
+    private func applyLineTransition(_ edit: MarkdownBlockEdit, at selectedRange: NSRange) {
         let source = textView.string as NSString
         let lineRange = source.lineRange(for: NSRange(location: min(selectedRange.location, source.length), length: 0))
         let quoteRun = MarkdownBlockquote.markerRun(atLineStart: lineRange.location, in: source)
@@ -46,7 +55,6 @@ extension MarkdownTextViewContainer {
             applyMarkdownRendering(preservingSelection: true)
             textView.scrollRangeToVisible(textView.selectedRange())
         }
-        return true
     }
 
     /// Return in a plain paragraph (or heading) creates a paragraph break — a
@@ -196,6 +204,18 @@ extension MarkdownTextViewContainer {
         } else {
             apply(edit)
         }
+        return true
+    }
+
+    func applyCodeFenceCloser(_ marker: String, replacing replacementRange: NSRange) -> Bool {
+        guard !sourceCodeMode, !isApplyingStructuredEdit, let selection = singleSelectedRange(),
+              replacementRange.location == NSNotFound || replacementRange == selection else { return false }
+        let source = textView.string
+        guard let edit = MarkdownBlockEditor.codeFenceClosingEdit(
+            text: source, selectedRange: selection, marker: marker,
+            document: { self.currentParsedDocument(source: source) }
+        ) else { return false }
+        applyLineTransition(edit, at: selection)
         return true
     }
 

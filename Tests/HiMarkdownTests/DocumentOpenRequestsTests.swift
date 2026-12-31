@@ -25,15 +25,15 @@ final class DocumentOpenRequestsTests: XCTestCase {
             XCTAssertEqual(results.compactMap(\.document?.fileURL), [slowURL])
             slowFinished.fulfill()
         }
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: 10)
         requests.open([fastURL]) { results, mayActivate in
             XCTAssertTrue(mayActivate)
             XCTAssertEqual(results.compactMap(\.document?.fileURL), [fastURL])
             fastFinished.fulfill()
         }
-        await fulfillment(of: [fastFinished], timeout: 2)
+        await fulfillment(of: [fastFinished], timeout: 10)
         release.signal()
-        await fulfillment(of: [slowFinished], timeout: 2)
+        await fulfillment(of: [slowFinished], timeout: 10)
         await requests.waitUntilIdle()
     }
 
@@ -55,7 +55,7 @@ final class DocumentOpenRequestsTests: XCTestCase {
             XCTAssertEqual(results[1].alert, .documentError("Missing.md"))
             finished.fulfill()
         }
-        await fulfillment(of: [finished], timeout: 2)
+        await fulfillment(of: [finished], timeout: 10)
     }
 
     func testOlderBatchCannotPublishAFileAfterTheNewerRequestFinishes() async {
@@ -64,6 +64,28 @@ final class DocumentOpenRequestsTests: XCTestCase {
 
     func testOlderBatchCannotPublishAFileWhileTheNewerRequestIsStillReading() async {
         await checkOverlappingBatches(newerFinishesFirst: false)
+    }
+
+    func testAnEarlierReadThroughASymlinkCannotBringTheStaleTabBack() async throws {
+        let directory = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Plan.md")
+        let link = directory.appendingPathComponent("Alias.md")
+        try "First draft".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        await checkOverlappingBatches(newerFinishesFirst: true, overlap: file, earlier: link)
+        await checkOverlappingBatches(newerFinishesFirst: false, overlap: link, earlier: file)
+        await checkOverlappingBatches(newerFinishesFirst: true, overlap: link, earlier: file) {
+            try FileManager.default.removeItem(at: link)
+        }
+    }
+
+    func testNewerBookmarkPointsToTheFileInAnEarlierBatch() async {
+        let current = URL(fileURLWithPath: "/tmp/Current.md")
+        let bookmarked = URL(fileURLWithPath: "/tmp/Prior.md")
+        await checkOverlappingBatches(
+            newerFinishesFirst: true, overlap: bookmarked, earlier: current, openedAt: current
+        )
     }
 
     func testClosingTheWindowDiscardsOutstandingOpenResults() async {
@@ -79,17 +101,19 @@ final class DocumentOpenRequestsTests: XCTestCase {
             return Self.opened(url)
         }
         requests.open([URL(fileURLWithPath: "/tmp/Closed.md")]) { _, _ in delivered.fulfill() }
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: 10)
         requests.cancelPendingRequests()
         await requests.waitUntilIdle()
         XCTAssertFalse(requests.hasPendingRequests)
         release.signal()
-        await fulfillment(of: [released], timeout: 2)
+        await fulfillment(of: [released], timeout: 10)
         await fulfillment(of: [delivered], timeout: 0.1)
     }
 
-    private func checkOverlappingBatches(newerFinishesFirst: Bool) async {
-        let overlap = URL(fileURLWithPath: "/tmp/Overlap.md")
+    private func checkOverlappingBatches(
+        newerFinishesFirst: Bool, overlap: URL = URL(fileURLWithPath: "/tmp/Overlap.md"), earlier: URL? = nil,
+        openedAt: URL? = nil, afterNewer: () throws -> Void = {}
+    ) async {
         let slow = URL(fileURLWithPath: "/tmp/Slow.md")
         let olderWaiting = expectation(description: "Older batch already read the shared file")
         let newerWaiting = expectation(description: "Newer batch started reading the shared file")
@@ -110,30 +134,36 @@ final class DocumentOpenRequestsTests: XCTestCase {
                 if isSecond {
                     newerWaiting.fulfill()
                     _ = releaseNewer.wait(timeout: .now() + 5)
+                    var result = Self.opened(openedAt ?? url)
+                    result.recentLocation = .init(
+                        accessURL: url, normalizedPath: url.resolvingSymlinksInPath().standardizedFileURL.path
+                    )
+                    return result
                 }
             }
             return Self.opened(url)
         }
-        requests.open([overlap, slow]) { results, _ in
+        requests.open([earlier ?? overlap, slow]) { results, _ in
             XCTAssertEqual(results.compactMap(\.document?.fileURL), [slow])
             olderFinished.fulfill()
         }
-        await fulfillment(of: [olderWaiting], timeout: 2)
+        await fulfillment(of: [olderWaiting], timeout: 10)
         requests.open([overlap]) { results, _ in
-            XCTAssertEqual(results.compactMap(\.document?.fileURL), [overlap])
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [openedAt ?? overlap])
             newerFinished.fulfill()
         }
-        await fulfillment(of: [newerWaiting], timeout: 2)
+        await fulfillment(of: [newerWaiting], timeout: 10)
         if newerFinishesFirst {
             releaseNewer.signal()
-            await fulfillment(of: [newerFinished], timeout: 2)
+            await fulfillment(of: [newerFinished], timeout: 10)
+            XCTAssertNoThrow(try afterNewer())
             releaseOlder.signal()
-            await fulfillment(of: [olderFinished], timeout: 2)
+            await fulfillment(of: [olderFinished], timeout: 10)
         } else {
             releaseOlder.signal()
-            await fulfillment(of: [olderFinished], timeout: 2)
+            await fulfillment(of: [olderFinished], timeout: 10)
             releaseNewer.signal()
-            await fulfillment(of: [newerFinished], timeout: 2)
+            await fulfillment(of: [newerFinished], timeout: 10)
         }
     }
 

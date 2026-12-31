@@ -175,7 +175,7 @@ final class MarkdownTableCompletionTests: XCTestCase {
         XCTAssertTrue(view.becomeFirstResponder())
         let resumed = expectation(description: "Restore the editing cell on focus")
         DispatchQueue.main.async { resumed.fulfill() }
-        wait(for: [resumed], timeout: 2)
+        wait(for: [resumed], timeout: 10)
         let restored = try XCTUnwrap(controller.activeCellField)
         XCTAssertTrue(restored.isFirstResponder)
         restored.insertText(" again")

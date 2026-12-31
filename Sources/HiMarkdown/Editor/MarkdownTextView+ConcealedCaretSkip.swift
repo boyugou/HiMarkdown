@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 extension MarkdownTextView {
     /// True when the character at `location` is concealed markup — rendered at
@@ -24,8 +25,9 @@ extension MarkdownTextView {
     func jumpOverGeneratedBlockIfInside(forward: Bool) -> Bool {
         let caret = selectedRange()
         guard caret.length == 0, !hasMarkedText(),
-              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward),
-              settleCaret(at: target, forward: forward) else { return false }
+              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward) else { return false }
+        if target == caret.location { return isAdjustingCaretAcrossConcealedRuns }
+        guard settleCaret(at: target, forward: forward) else { return false }
         scrollRangeToVisible(selectedRange())
         return true
     }
@@ -97,14 +99,23 @@ extension MarkdownTextView {
             }
             return nil
         }
-        return boundary(forward: forward) ?? (allowsOppositeDirection ? boundary(forward: !forward) : nil)
+        if let next = boundary(forward: forward) { return next }
+        // A click inside a block prefers nearby prose. An arrow must not
+        // reverse direction and send typing back to the previous line.
+        if isAdjustingCaretAcrossConcealedRuns {
+            let edge = forward ? source.length : 0
+            if hasGeneratedBlockLine(at: forward ? edge - 1 : edge) || frozenTableBlock(containing: edge) != nil {
+                return edge
+            }
+        }
+        return allowsOppositeDirection ? boundary(forward: !forward) : nil
     }
 
     /// A neighboring line can be a delimiter in a larger block. Use the
     /// parsed content boundaries for editable blocks and skip rendered objects
     /// or metadata whose source would be changed by ordinary typing here.
     private func structuredCaretNeighbor(at location: Int) -> MarkdownBlock? {
-        guard hasCurrentTableGridSource,
+        guard hasCurrentRenderedSource,
               let blocks = markdownContainer?.lastRenderedReparseBlocks,
               let index = markdownContainer?.lastRenderedBlockIndex else { return nil }
         let probe = NSRange(location: location, length: 0)
@@ -162,20 +173,24 @@ extension MarkdownTextView {
     /// Source shown as one grid. The renderer marks both ordinary and quoted
     /// tables, so repeated arrow keys never reparse rows to find the carrier.
     func frozenTableBlock(containing location: Int) -> NSRange? {
+        tableBlock(containing: location, markedBy: .hiMarkdownRenderedTable)
+    }
+
+    func tableBlock(containing location: Int, markedBy attribute: NSAttributedString.Key) -> NSRange? {
         guard let storage = textStorage, (0...storage.length).contains(location) else { return nil }
         let probe: Int
         if location < storage.length,
-           storage.attribute(.hiMarkdownRenderedTable, at: location, effectiveRange: nil) != nil {
+           storage.attribute(attribute, at: location, effectiveRange: nil) != nil {
             probe = location
         } else if location > 0,
-                  storage.attribute(.hiMarkdownRenderedTable, at: location - 1, effectiveRange: nil) != nil {
+                  storage.attribute(attribute, at: location - 1, effectiveRange: nil) != nil {
             probe = location - 1
         } else {
             return nil
         }
         var range = NSRange(location: 0, length: 0)
         _ = storage.attribute(
-            .hiMarkdownRenderedTable,
+            attribute,
             at: probe,
             longestEffectiveRange: &range,
             in: NSRange(location: 0, length: storage.length)
@@ -216,89 +231,65 @@ extension MarkdownTextView {
         }
     }
 
-    /// When a click lands on a code block's concealed ``` fence line, the caret
-    /// location to redirect it to: the start of the first content line for the
-    /// opening fence, or the end of the last content line for the closing fence.
-    ///
-    /// A fenced block's opening/closing fences are concealed (near-zero font) but
-    /// still occupy real character positions at the panel's top and bottom edges,
-    /// and the panel draws padding above/below them. A click in that padding maps
-    /// to the concealed fence line and — without this redirect — seeds the caret
-    /// inside the fence's source, flipping the literal ``` back into view. The
-    /// fence carries no information the rendered panel doesn't (the language is
-    /// edited through its label), so a click is steered onto the editable code
-    /// instead. Returns nil when the click is not on a code fence line.
-    func codeFenceContentRedirect(forCharacterIndex characterIndex: Int) -> Int? {
-        guard let textStorage, textStorage.length > 0 else { return nil }
-        let clamped = min(max(0, characterIndex), textStorage.length - 1)
-        if let code = codeStart(belowListItemLineAt: clamped) { return code }
-        guard textStorage.attribute(.hiMarkdownCodeBlock, at: clamped, effectiveRange: nil) != nil,
-              isConcealedMarkup(at: clamped) else {
-            return nil
+    /// Includes the insertion position just after a marker. The line break
+    /// carries the edge too, but the empty paragraph *after* it is editable.
+    func codeFenceEdge(at location: Int) -> MarkdownCodeFenceEdge? {
+        guard let storage = textStorage, storage.length > 0, (0...storage.length).contains(location) else { return nil }
+        let index = min(location, storage.length - 1)
+        guard let edge = storage.attribute(
+            .hiMarkdownCodeFenceEdge, at: index, effectiveRange: nil
+        ) as? MarkdownCodeFenceEdge else { return nil }
+        if location == storage.length {
+            let last = (storage.string as NSString).character(at: index)
+            if last == 10 || last == 13 { return nil }
         }
-        var blockRange = NSRange(location: 0, length: 0)
-        _ = textStorage.attribute(
-            .hiMarkdownCodeBlock,
-            at: clamped,
-            longestEffectiveRange: &blockRange,
-            in: NSRange(location: 0, length: textStorage.length)
-        )
-        // A block rendered as an image (a Mermaid diagram is a fenced code block
-        // drawn as a diagram) is not editable code — a click there should reveal
-        // its source the normal way, not be steered onto a "content line". Skip
-        // the redirect when the block carries a block-image glyph.
-        var rendersAsImage = false
-        textStorage.enumerateAttribute(.hiMarkdownBlockImageGlyph, in: blockRange) { value, _, stop in
-            if value != nil { rendersAsImage = true; stop.pointee = true }
-        }
-        if rendersAsImage { return nil }
-        let source = textStorage.string as NSString
-        func isLineBreak(_ index: Int) -> Bool {
-            guard index >= 0, index < source.length else { return false }
-            let c = source.character(at: index)
-            return c == 0x0A || c == 0x0D
-        }
-        // First content character: past the concealed opening fence, then past the
-        // unconcealed newline that terminates the fence line, so the caret lands at
-        // the start of the first code line rather than at the fence line's own end.
-        var firstContent = blockRange.location
-        while firstContent < NSMaxRange(blockRange), isConcealedMarkup(at: firstContent) {
-            firstContent += 1
-        }
-        while firstContent < NSMaxRange(blockRange), isLineBreak(firstContent) {
-            firstContent += 1
-        }
-        guard firstContent < NSMaxRange(blockRange), !isConcealedMarkup(at: firstContent) else { return nil }
-        if clamped < firstContent {
-            return firstContent
-        }
-        // Click on the closing fence: land at the end of the last content line
-        // (before the newline that precedes the concealed closing fence).
-        var lastContent = NSMaxRange(blockRange)
-        while lastContent > firstContent, isConcealedMarkup(at: lastContent - 1) {
-            lastContent -= 1
-        }
-        while lastContent > firstContent, isLineBreak(lastContent - 1) {
-            lastContent -= 1
-        }
-        return lastContent
+        if hasCurrentRenderedSource { return edge }
+        // An arrow can arrive before a pending render. The marker may
+        // have survived the edit, or its old attributes may be on new text.
+        guard isAdjustingCaretAcrossConcealedRuns, !hasMarkedText(),
+              let container = markdownContainer, !container.isApplyingRendering,
+              !container.isApplyingStructuredEdit, !container.isApplyingExternalUpdate else { return nil }
+        container.applyMarkdownRendering(preservingSelection: true)
+        guard hasCurrentRenderedSource, index < storage.length else { return nil }
+        return storage.attribute(.hiMarkdownCodeFenceEdge, at: index, effectiveRange: nil) as? MarkdownCodeFenceEdge
     }
 
-    /// The line of `- ```swift` shows a bullet and nothing else. A click there is meant for the code
-    /// below, and text typed into the hidden fence would break it.
-    private func codeStart(belowListItemLineAt location: Int) -> Int? {
+    /// A click on the top or bottom padding goes to the nearest code row.
+    /// Its newline can be the only character in an empty row.
+    func codeFenceContentRedirect(forCharacterIndex characterIndex: Int) -> Int? {
+        guard let edge = codeFenceEdge(at: characterIndex) else { return nil }
         let source = string as NSString
-        let line = MarkdownBlockEditor.lineContentRange(
-            in: source, lineRange: source.lineRange(for: NSRange(location: location, length: 0))
-        )
-        guard let fence = MarkdownCodeFence(startingItemOn: line, in: source),
-              let block = structuredCaretNeighbor(at: fence.location),
-              case .fencedCodeBlock(let language) = block.kind, block.contentRange.length > 0,
-              !["mermaid", "math"].contains(language?.lowercased()) else { return nil }
-        let first = source.lineRange(for: NSRange(location: block.contentRange.location, length: 0))
-        return first.location + MarkdownListMarkerGeometry.leadingLength(
-            in: source, line: first, column: fence.itemColumn
-        )
+        let line = source.lineRange(for: NSRange(location: characterIndex, length: 0))
+        switch edge {
+        case .opening:
+            let next = NSMaxRange(line)
+            guard next < source.length, codeFenceEdge(at: next) == nil else { return nil }
+            return frozenBlockMarkupCaretRedirect(forCharacterIndex: next) ?? next
+        case .closing:
+            guard line.location > 0 else { return nil }
+            let previous = source.lineRange(for: NSRange(location: line.location - 1, length: 0))
+            guard codeFenceEdge(at: previous.location) == nil else { return nil }
+            return NSMaxRange(MarkdownBlockEditor.lineContentRange(in: source, lineRange: previous))
+        }
+    }
+
+    /// Arrow keys can cross a panel edge in either direction. If the file
+    /// ends there, stay on the nearest editable row of code.
+    func skipCodeFenceLine(forward: Bool) {
+        let caret = selectedRange().location
+        guard let edge = codeFenceEdge(at: caret) else { return }
+        let source = string as NSString
+        let line = source.lineRange(for: NSRange(location: caret, length: 0))
+        let intoCode = (edge == .opening) == forward
+        let outside = intoCode
+            ? nil
+            : editableCaret(
+                beside: line, in: source, forward: forward, allowsOppositeDirection: false
+            )
+        if let target = outside ?? codeFenceContentRedirect(forCharacterIndex: caret)
+            ?? editableCaret(beside: line, in: source, forward: forward) {
+            settleCaret(at: target, forward: forward)
+        }
     }
 
     func paragraphSeparatorCaretLocation(forCharacterIndex characterIndex: Int) -> Int? {

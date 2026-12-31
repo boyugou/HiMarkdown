@@ -209,6 +209,10 @@ private struct QuotedTextPass {
             )
             let isFence = fence != nil
                 && [opening.line.location, closing.line.location].contains(row.line.location)
+            if isFence {
+                let edge: MarkdownCodeFenceEdge = row.line.location == opening.line.location ? .opening : .closing
+                attributed.addAttribute(.hiMarkdownCodeFenceEdge, value: edge, range: row.line)
+            }
             attributed.addAttributes([
                 .foregroundColor: isFence ? PlatformColor.clear : renderer.codeBlockForegroundColor(),
                 .font: isFence ? MarkdownAttributeRenderer.concealedMarkupFont : renderer.codeBlockFont

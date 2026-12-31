@@ -16,19 +16,21 @@ final class AutoSaveScheduler {
     private let schedule: Schedule
     private let io: AutoSaveIO
     private var isScheduled = false
-    /// One pending slot PER document: in the multi-tab workspace, switching tabs
-    /// inside the debounce window must not drop or replace the previous tab's
-    /// pending autosave (the single-slot model silently lost tab A's edits when
-    /// tab B activated clean). A clean document clears only ITS OWN slot. The
-    /// session names the slot, because the file can get another place while its
-    /// save is waiting. Ordered so flushes save in request order.
+    /// Keep the latest request per tab, in request order. The session ID is
+    /// stable across file moves and the first save of an untitled document.
     private typealias PendingSave = (document: MarkdownDocument, write: Write, apply: ApplyResult)
     private var pendingSaves: [PendingSave] = []
     /// Follow-ups for debounced writes that are still running off the main actor.
     /// The apply closure stays here on the main actor (never captured into the
     /// `@Sendable` write closure), so it can hold non-`Sendable` main-actor state
     /// (the SwiftUI view) while the write runs on the serial queue.
-    private var inFlightApplies: [Int: (document: MarkdownDocument, apply: ApplyResult)] = [:]
+    private struct Flight {
+        let document: MarkdownDocument
+        let apply: ApplyResult
+        let receipt: AutoSaveReceipt
+    }
+
+    private var inFlightApplies: [Int: Flight] = [:]
     private var nextInFlightID = 0
     private var suspensions = 0
 
@@ -166,86 +168,82 @@ final class AutoSaveScheduler {
         applyResult: @escaping ApplyResult
     ) {
         cancelPendingAutoSave(for: document)
-        guard document.fileURL != nil || allowsUntitledDocuments, document.isDirty else { return }
+        // Undo can return to the old saved text just before a previous
+        // write lands. Keep that request until its real baseline is known.
+        guard document.fileURL != nil || allowsUntitledDocuments,
+              document.isDirty || isWriting(sessionID: document.sessionID) else { return }
         pendingSaves.append((document, write, applyResult))
         schedulePendingSaves()
     }
 
-    /// Flushes every pending autosave and BLOCKS until each write has landed on
-    /// disk before returning — the durability guarantee the window-close and
-    /// scene-background paths rely on. The writes run on the serial IO queue and
-    /// `io.barrier()` waits for them (and drains any still-in-flight debounced
-    /// write), then the saved documents are applied on the main actor.
-    /// While a document command or a change of files is waiting, unrelated writes
-    /// dispatch asynchronously so deactivating the window does not block on that wait.
+    /// Backgrounding waits for the bytes on disk. Apply earlier results
+    /// before dispatching another snapshot of the same tab, even if AppKit
+    /// has not delivered their main-thread callbacks yet.
     func flushPendingAutoSave() {
-        // A modal close decision can also trigger scene deactivation.
         guard suspensions == 0 else { return }
-        if !documentActions.isEmpty || pendingSaves.contains(where: { holds($0) }) {
-            // The user is waiting for a dispatched write. Keep unrelated tabs
-            // moving without blocking the main thread on the same write.
+        if !documentActions.isEmpty || pendingSaves.contains(where: { isHeld($0.document.sessionID) }) {
+            // A manual command is already waiting. Keep unrelated tabs
+            // moving without blocking the window on that command's write.
             performPendingSaves()
             return
         }
-        let pending = pendingSaves
-        pendingSaves = []
+        guard !pendingSaves.isEmpty || !inFlightApplies.isEmpty else { return }
         isScheduled = false
+        suspend()
+        defer { resume() }
+        drainDispatchedWrites()
+        dispatchReadySaves()
+        drainDispatchedWrites()
+    }
 
-        let collector = AutoSaveResultCollector()
-        for entry in pending {
-            let document = entry.document
-            let write = entry.write
-            io.enqueue {
-                collector.record(write(document))
-            }
-        }
-
-        // Barrier BEFORE applying: after this returns, every write above (and any
-        // debounced write already in flight) has completed, so the bytes are on
-        // disk. Losing this wait would silently drop the user's saved content if
-        // the app is suspended right after the flush.
+    private func drainDispatchedWrites() {
+        guard !inFlightApplies.isEmpty else { return }
+        let ids = inFlightApplies.keys.sorted()
         io.barrier()
-
-        for (entry, result) in zip(pending, collector.drain()) {
-            entry.apply(entry.document, result)
-        }
+        for id in ids { completeInFlightWrite(id: id) }
     }
 
     private func performPendingSaves() {
         isScheduled = false
         // Held while a prompt is open; `resume()` reschedules the kept writes.
         guard suspensions == 0 else { return }
+        dispatchReadySaves()
+    }
+
+    private func dispatchReadySaves() {
         let pending = pendingSaves.filter { !holds($0) }
         pendingSaves.removeAll { !holds($0) }
 
         for entry in pending {
-            enqueueDebouncedWrite(document: entry.document, write: entry.write, apply: entry.apply)
+            enqueueWrite(document: entry.document, write: entry.write, apply: entry.apply)
         }
     }
 
-    private func enqueueDebouncedWrite(
+    private func enqueueWrite(
         document: MarkdownDocument,
         write: @escaping Write,
         apply: @escaping ApplyResult
     ) {
         let id = nextInFlightID
         nextInFlightID += 1
-        inFlightApplies[id] = (document, apply)
+        let receipt = AutoSaveReceipt()
+        inFlightApplies[id] = Flight(document: document, apply: apply, receipt: receipt)
 
         let deliverOnMain = io.deliverOnMain
         io.enqueue { [weak self] in
-            let result = write(document)
+            receipt.record(write(document))
             deliverOnMain {
-                self?.completeInFlightWrite(id: id, result: result)
+                self?.completeInFlightWrite(id: id)
             }
         }
     }
 
-    private func completeInFlightWrite(id: Int, result: DocumentAutoSaveResult) {
-        guard let pending = inFlightApplies.removeValue(forKey: id) else {
-            return
-        }
-        pending.apply(pending.document, result)
+    private func completeInFlightWrite(id: Int) {
+        // The synchronous flush and the queued callback share this one claim.
+        guard let flight = inFlightApplies.removeValue(forKey: id) else { return }
+        let result = flight.receipt.result
+        updateWaitingSave(after: flight.document, result: result)
+        flight.apply(flight.document, result)
         // Signal only after the tab has received the saved baseline and
         // any newly created URL. A tab close waits for its own writes.
         if let current = close, let afterWrites = current.afterWrites,
@@ -254,6 +252,22 @@ final class AutoSaveScheduler {
             io.deliverOnMain(afterWrites)
         }
         scheduleWaitingWork()
+        schedulePendingSaves()
+    }
+
+    /// A newer snapshot can predate this write's delivery. Compare that
+    /// edit against the bytes we just wrote so a third-party write between
+    /// saves still triggers the normal conflict check.
+    private func updateWaitingSave(after original: MarkdownDocument, result: DocumentAutoSaveResult) {
+        guard let index = pendingSaves.firstIndex(where: { $0.document.sessionID == original.sessionID })
+        else { return }
+        let next = pendingSaves[index].document
+        if let saved = result.document,
+           next.fileURL == original.fileURL, next.loadedFileModificationDate == original.loadedFileModificationDate,
+           next.savedText.isLiterallyEqual(to: original.savedText) {
+            pendingSaves[index].document.advanceSavedBaseline(from: saved)
+        }
+        if !pendingSaves[index].document.isDirty { pendingSaves.remove(at: index) }
     }
 
     /// Drops the pending slot for `document`. A document the user discarded must
@@ -288,7 +302,8 @@ final class AutoSaveScheduler {
 
     private func holds(_ save: PendingSave) -> Bool {
         let session = save.document.sessionID
-        return isHeld(session) || documentActions.contains { $0.sessions.contains(session) }
+        return isWriting(sessionID: session) || isHeld(session) || documentActions
+            .contains { $0.sessions.contains(session) }
     }
 }
 

@@ -16,6 +16,24 @@ extension MarkdownTextView {
     override func moveUp(_ sender: Any?) { moveCaretVertically(forward: false) { super.moveUp(sender) } }
     override func moveDown(_ sender: Any?) { moveCaretVertically(forward: true) { super.moveDown(sender) } }
 
+    override func moveToBeginningOfDocument(_ sender: Any?) {
+        prepareForBlockNavigation()
+        guard hasGeneratedBlockLine(at: 0), !hasMarkedText() else {
+            super.moveToBeginningOfDocument(sender)
+            return
+        }
+        adjustingCaret { super.moveToBeginningOfDocument(sender) }
+    }
+
+    override func moveToEndOfDocument(_ sender: Any?) {
+        prepareForBlockNavigation()
+        guard let length = textStorage?.length, hasGeneratedBlockLine(at: length - 1), !hasMarkedText() else {
+            super.moveToEndOfDocument(sender)
+            return
+        }
+        adjustingCaret { super.moveToEndOfDocument(sender) }
+    }
+
     /// Runs a horizontal move, then continues in the same direction past hidden source.
     private func moveCaret(forward: Bool, by move: () -> Void) {
         adjustingCaret {
@@ -32,6 +50,7 @@ extension MarkdownTextView {
             } else {
                 finishBackwardMove(from: start)
             }
+            skipCodeFenceLine(forward: forward)
         }
     }
 
@@ -96,11 +115,11 @@ extension MarkdownTextView {
         adjustingCaret {
             move()
             guard selectedRange().length == 0, !hasMarkedText() else { return }
-            // The hidden empty line is a line of its own to the system. Move on from it
-            // with the same command, which keeps the column.
+            // AppKit includes compressed separators and code delimiters in its
+            // line count. Repeat the native move to keep the preferred column.
             for _ in 0..<8 {
                 let caret = selectedRange().location
-                guard paragraphSeparatorRange(at: caret) != nil else { break }
+                guard paragraphSeparatorRange(at: caret) != nil || codeFenceEdge(at: caret) != nil else { break }
                 move()
                 if selectedRange().location == caret { break }
             }
@@ -109,6 +128,7 @@ extension MarkdownTextView {
             if jumpOverFrozenTableIfInside(forward: forward) { return }
             skipConcealedMarkup(forward: true)
             snapCaretPastFrozenBlockMarkup()
+            skipCodeFenceLine(forward: forward)
         }
     }
 
@@ -119,6 +139,13 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = wasAdjusting }
         move()
+        let caret = selectedRange()
+        if !wasAdjusting, caret.length == 0, let length = textStorage?.length,
+           caret.location == 0 || caret.location == length,
+           hasGeneratedBlockLine(at: min(caret.location, length - 1)), !hasMarkedText() {
+            markdownContainer?.navigatedBlockEdge = caret.location
+            scrollRangeToVisible(caret)
+        }
     }
 
     private func snapCaretPastParagraphSeparator() {

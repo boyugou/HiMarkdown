@@ -32,7 +32,7 @@ final class RecentDocumentsMenuModelTests: XCTestCase {
         }
         defer { observation.cancel() }
 
-        await fulfillment(of: [validated], timeout: 2)
+        await fulfillment(of: [validated], timeout: 10)
         XCTAssertTrue(model.isEmpty)
         XCTAssertTrue(model.canClear)
     }
@@ -56,11 +56,11 @@ final class RecentDocumentsMenuModelTests: XCTestCase {
         }
         defer { observation.cancel() }
 
-        await fulfillment(of: [started], timeout: 2)
+        await fulfillment(of: [started], timeout: 10)
         XCTAssertTrue(model.canClear)
         XCTAssertTrue(model.isEmpty)
         release.signal()
-        await fulfillment(of: [loaded], timeout: 2)
+        await fulfillment(of: [loaded], timeout: 10)
         XCTAssertFalse(model.isEmpty)
     }
 

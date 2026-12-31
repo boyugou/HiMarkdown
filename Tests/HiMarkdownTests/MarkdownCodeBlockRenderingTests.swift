@@ -4,6 +4,27 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownCodeBlockRenderingTests: XCTestCase {
+    func testRenderingOnlyOneFenceStillIdentifiesItsWholeLine() {
+        let source = "Top\n~~~swift\nlet value = 1\n~~~\nEnd"
+        let renderer = MarkdownAttributeRenderer()
+        let document = renderer.parse(source)
+        let text = source as NSString
+        for edge in [MarkdownCodeFenceEdge.opening, .closing] {
+            let marker = text.range(of: "~~~", options: edge == .opening ? [] : .backwards)
+            let line = text.lineRange(for: marker)
+            for window in [nil, line] {
+                let rendered = renderer.render(document: document, width: 800, restrictedTo: window)
+                for index in [line.location, NSMaxRange(line) - 1] {
+                    XCTAssertEqual(
+                        rendered.attribute(.hiMarkdownCodeFenceEdge, at: index, effectiveRange: nil)
+                            as? MarkdownCodeFenceEdge, edge
+                    )
+                }
+                XCTAssertNil(rendered.attribute(.hiMarkdownCodeFenceEdge, at: NSMaxRange(line), effectiveRange: nil))
+            }
+        }
+    }
+
     func testCodeLanguageLabelLayoutSkipsCrowdedPanels() {
         let panel = NSRect(x: 20, y: 40, width: 92, height: 48)
 

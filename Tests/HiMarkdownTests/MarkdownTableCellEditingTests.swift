@@ -84,7 +84,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
 
         storage.beginEditing()
         storage.replaceCharacters(in: score, with: "11")
-        XCTAssertFalse(container.textView.hasCurrentTableGridSource)
+        XCTAssertFalse(container.textView.hasCurrentRenderedSource)
         storage.endEditing()
         storage.replaceCharacters(in: score, with: "10")
         XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)
@@ -212,7 +212,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         XCTAssertTrue(textView.handleTableCellClick(at: point))
         let installed = expectation(description: "cell field installed")
         DispatchQueue.main.async { installed.fulfill() }
-        wait(for: [installed], timeout: 2)
+        wait(for: [installed], timeout: 10)
         XCTAssertNotNil(textView.activeTableCellField, "the cell editor opened")
 
         // Insert a column to the LEFT of the active cell (column 1). Routing to

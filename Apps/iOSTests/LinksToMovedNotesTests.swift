@@ -104,6 +104,15 @@ final class LinksToMovedNotesTests: NotesTestCase {
         try await waitFor { self.text("archive/Index.md") == "[b](../home/Money.md)" }
     }
 
+    private func waitForRename(to name: String) async throws {
+        let destination = root.appendingPathComponent(name)
+        try await waitFor { FileManager.default.fileExists(atPath: destination.path) }
+        // The file appears on disk before the browser registers its move
+        // on the main actor. Join that turn before checking the link queue.
+        await FileMoves.shared.inTurn {}
+        try await waitFor { !FileMoves.shared.moves(in: MyFilesStore.documentsRoot).concernLinks }
+    }
+
     func testTheAnswerAndTheSetting() async throws {
         try write("", to: "Budget.md")
         try write("[[Budget]]", to: "Index.md")
@@ -111,9 +120,9 @@ final class LinksToMovedNotesTests: NotesTestCase {
         browser.rename(item("Budget.md"), to: "Money")
         try await waitFor { questions.count == 1 }
         browser.rename(item("Money.md"), to: "Budget")
-        try await waitFor { FileManager.default.fileExists(atPath: root.appendingPathComponent("Budget.md").path) }
-        // Moves that still wait for their links count as one with the next, and there and back is none.
-        try await waitFor { !FileMoves.shared.moves(in: MyFilesStore.documentsRoot).concernLinks }
+        // Start the next question after the return trip. Rapid changes
+        // coalesce, and moving there and back needs no link rewrite.
+        try await waitForRename(to: "Budget.md")
         XCTAssertEqual(text("Index.md"), "[[Budget]]")
 
         answer(.always)
@@ -127,9 +136,9 @@ final class LinksToMovedNotesTests: NotesTestCase {
 
         EditorPreferenceStore.movedLinks = .leave
         browser.rename(item("Costs.md"), to: "Sums")
-        try await waitFor { FileManager.default.fileExists(atPath: root.appendingPathComponent("Sums.md").path) }
-        try await Task.sleep(for: .milliseconds(500))
+        try await waitForRename(to: "Sums.md")
         XCTAssertEqual(text("Index.md"), "[[Costs]]")
+        XCTAssertEqual(questions.count, 2)
     }
 
     func testTheTitleInTheBarRenamesWithTheLinks() async throws {

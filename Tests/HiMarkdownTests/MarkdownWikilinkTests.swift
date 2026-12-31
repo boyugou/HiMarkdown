@@ -150,9 +150,10 @@ final class MarkdownWikilinkTests: XCTestCase {
     func testALargeFolderIsFastEnoughForAClick() throws {
         let files = (0..<20_000).map { ["folder \($0 % 200)", "Página número \($0).md"] }
         let link = try link("página número 19999")
-        let start = ContinuousClock.now
-        let page = MarkdownWikilinkPages(files).page(for: link, from: ["folder 3"])
+        var samples = TypingSweep.Samples()
+        var page: [String]?
+        samples.record("resolve link") { page = MarkdownWikilinkPages(files).page(for: link, from: ["folder 3"]) }
         XCTAssertEqual(page, files.last)
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(1))
+        XCTAssertLessThan(samples.cpu.first ?? .infinity, 1000, samples.summary(label: "wikilink click"))
     }
 }

@@ -218,6 +218,31 @@ final class MarkdownFormattedSelectionTests: XCTestCase {
         XCTAssertFalse(view.hasMarkedText())
     }
 
+    func testConvertingOneSyllableAcrossFormattingPreservesTheRemainingDraft() throws {
+        let original = "**ab** and [cd](note.md)"
+        var source = original
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        host.container.updateText(original)
+        let selection = (original as NSString).range(of: "b** and [c")
+        view.setSelectedRange(selection)
+        view.setMarkedText(
+            "nihao", selectedRange: NSRange(location: 5, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
+        let syllable = NSRange(location: view.markedRange().location, length: 2)
+        view.insertText("你", replacementRange: syllable)
+        XCTAssertEqual(view.string, "**a**你hao[d](note.md)")
+        XCTAssertEqual(source, view.string)
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.undo()
+        XCTAssertEqual(source, original)
+        XCTAssertEqual(view.selectedRange(), selection)
+    }
+
     func testMarkedTextReplacementAcrossFormattingKeepsBothSidesValid() throws {
         let original = "**ab** and [cd](note.md)"
         var source = original

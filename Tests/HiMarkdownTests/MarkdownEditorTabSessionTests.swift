@@ -5,6 +5,23 @@ import XCTest
 
 final class MarkdownEditorTabSessionTests: XCTestCase {
     @MainActor
+    func testTwoRulesAtTheSameOffsetRememberWhichIsStillBeingTyped() {
+        for second in ["***", "Different"] {
+            let tabs = EditorTabs(alpha: "***", beta: second)
+            tabs.activate(tabs.beta)
+            tabs.view.setSelectedRange(NSRange(location: second.utf16.count, length: 0))
+            tabs.activate(tabs.alpha)
+            tabs.view.moveToEndOfDocument(nil)
+            tabs.activate(tabs.beta)
+            tabs.append("b")
+            XCTAssertEqual(tabs.view.string, second + "b")
+            tabs.activate(tabs.alpha)
+            tabs.view.insertText("9", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(tabs.view.string, "***\n9")
+        }
+    }
+
+    @MainActor
     func testRevisitingATabRestoresItsCaretAndReadingPosition() throws {
         let alpha = (1...75).map { "Alpha paragraph \($0)." }.joined(separator: "\n\n")
         let beta = (1...75).map { "Beta paragraph \($0)." }.joined(separator: "\n\n")

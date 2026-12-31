@@ -60,6 +60,7 @@ public struct MarkdownWikilinkSearch: Sendable {
         for query: String, from directory: [String], excluding document: [String]? = nil,
         recent: [[String]] = [], limit: Int = 50
     ) -> [MarkdownWikilinkSuggestion] {
+        guard limit > 0 else { return [] }
         let query = Self.folded(query), namesFolder = query.contains(Self.slash)
         // For each fit: those opened last, those of the same folder, and the others.
         var found = Array(repeating: [[Int]](repeating: [], count: 3), count: Fit.allCases.count)
@@ -117,16 +118,24 @@ public struct MarkdownWikilinkSearch: Sendable {
     }
 
     private static func fit(of query: [UInt8], in name: Slice<UnsafeBufferPointer<UInt8>>) -> Fit? {
-        guard let first = query.first else { return .start }
-        guard name.count >= query.count else { return nil }
-        var best: Fit?
-        for start in name.startIndex...(name.endIndex - query.count) where name[start] == first {
-            guard name[start..<(start + query.count)].elementsEqual(query) else { continue }
-            if start == name.startIndex { return query.count == name.count ? .whole : .start }
-            if !isInWord(name[start - 1]) { return .word }
-            best = .inside
+        guard !query.isEmpty else { return .start }
+        guard name.count >= query.count, let base = name.base.baseAddress else { return nil }
+        // Search only the bytes of this name, never the next entry in the index.
+        let begin = base + name.startIndex, end = base + name.endIndex
+        return query.withUnsafeBufferPointer { bytes in
+            guard let needle = bytes.baseAddress else { return nil }
+            var next = begin
+            var best: Fit?
+            while let match = memmem(next, end - next, needle, bytes.count) {
+                let start = UnsafePointer(match.assumingMemoryBound(to: UInt8.self))
+                if start == begin { return query.count == name.count ? .whole : .start }
+                if !isInWord(start[-1]) { return .word }
+                best = .inside
+                // Overlapping occurrences can have different word boundaries.
+                next = start + 1
+            }
+            return best
         }
-        return best
     }
 
     /// Letters beyond ASCII count as parts of a word.
@@ -169,8 +178,12 @@ extension MarkdownWikilinkPages {
         func text(_ place: some Sequence<String>) -> String? {
             [name, file].lazy.map { (Array(place) + [$0]).joined(separator: "/") }.first {
                 guard MarkdownWikilinkDraft.isName($0), let link = MarkdownWikilink(target: $0) else { return false }
-                let first = link.readings.first { page(for: $0, from: directory) != nil }
-                return first.map { $0.heading == nil && page(for: $0, from: directory) == path } == true
+                for reading in link.readings {
+                    if let found = page(for: reading, from: directory) {
+                        return reading.heading == nil && found == path
+                    }
+                }
+                return false
             }
         }
         for count in 0...folders.count {

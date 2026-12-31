@@ -5,6 +5,22 @@ import XCTest
 
 @MainActor
 final class MarkdownIndexedRenderTests: XCTestCase {
+    func testFenceLineEndingsKeepTheirDirectionInIsolation() {
+        let renderer = MarkdownAttributeRenderer()
+        let text = "~~~swift\r\nx\r\n~~~\r\nAfter"
+        let document = renderer.parse(text)
+        for (offset, expected) in [(9, MarkdownCodeFenceEdge.opening), (17, .closing)] {
+            let window = NSRange(location: offset, length: 1)
+            let partial = renderer.render(document: document, width: 500, restrictedTo: window)
+            XCTAssertEqual(
+                partial.attribute(.hiMarkdownCodeFenceEdge, at: offset, effectiveRange: nil) as? MarkdownCodeFenceEdge,
+                expected
+            )
+        }
+        let draft = renderer.render("~~~", width: 500, activeRanges: [NSRange(location: 3, length: 0)])
+        XCTAssertNil(draft.attribute(.hiMarkdownCodeFenceEdge, at: 0, effectiveRange: nil))
+    }
+
     func testIndexedWindowsMatchFullRenderAtLineAndUnicodeBoundaries() {
         let lines = [
             "# Title",

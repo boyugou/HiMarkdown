@@ -2,6 +2,15 @@ import AppKit
 
 final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     weak var markdownContainer: MarkdownTextViewContainer?
+
+    /// A displayed table, attachment or hidden marker may still describe the
+    /// previous keystroke while the next render is pending.
+    var hasCurrentRenderedSource: Bool {
+        guard textStorage?.editedMask.contains(.editedCharacters) != true else { return false }
+        guard let container = markdownContainer else { return true }
+        return container.lastRenderedTextVersion == container.textVersion
+    }
+
     /// Floating contextual toolbar shown above the table the caret is in (see
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
     var tableToolbar: MarkdownTableToolbar?
@@ -76,10 +85,12 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
 
     override func didChangeText() {
         super.didChangeText()
+        if sourceBeforeComposition != nil, !hasMarkedText() { sourceBeforeComposition = nil }
         invalidateSourceLineNumbers()
     }
 
     override func unmarkText() {
+        defer { sourceBeforeComposition = nil }
         if formattedComposition != nil, hasMarkedText() {
             let marked = markedRange()
             let candidate = (string as NSString).substring(with: marked)

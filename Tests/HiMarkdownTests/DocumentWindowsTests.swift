@@ -137,6 +137,11 @@ final class DocumentWindowsTests: XCTestCase {
         try "Plan".write(to: file, atomically: true, encoding: .utf8)
         let ignoresCase = FileManager.default.fileExists(atPath: other.path)
         XCTAssertEqual(file.isSameDocument(as: other), ignoresCase)
+
+        var paths = DocumentPathIndex<UUID>()
+        let session = UUID()
+        XCTAssertNil(paths.register(session, at: file))
+        XCTAssertEqual(paths.register(UUID(), at: other), ignoresCase ? session : nil)
     }
 
     func testShowActivatesTheTabAndBringsItsWindowForward() {

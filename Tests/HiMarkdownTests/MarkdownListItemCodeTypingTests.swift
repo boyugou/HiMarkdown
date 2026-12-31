@@ -36,6 +36,41 @@ final class MarkdownListItemCodeTypingTests: XCTestCase {
         XCTAssertEqual(editor.container.textView.string, "1. ```\n   a\n   \n   ```\n2. b\n3. c")
     }
 
+    func testFinishingTheHiddenFenceContinuesAnOrderedList() {
+        let editor = editor("10. ~~~\n    body\n    ~~^\n    ~~~\n11. next")
+        type("~", in: editor)
+        XCTAssertEqual(marking(editor), "10. ~~~\n    body\n    ~~~\n11. ^\n12. next")
+        editor.container.textView.undoManager?.undo()
+        XCTAssertEqual(marking(editor), "10. ~~~\n    body\n    ~~^\n    ~~~\n11. next")
+    }
+
+    func testArrowsAndLineStartKeepTheListIndentationOutOfTheCode() throws {
+        let original = "1. ~~~\n   123\n   ~~~\n2. "
+        let item = editor(original + "^")
+        let view = item.container.textView
+        try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+        view.moveUp(nil)
+        XCTAssertEqual(marking(item), "1. ~~~\n   ^123\n   ~~~\n2. ")
+        type("9", in: item)
+        XCTAssertEqual(marking(item), "1. ~~~\n   9^123\n   ~~~\n2. ")
+        perform(Self.back, in: item)
+        XCTAssertEqual(view.string, original)
+        view.moveToBeginningOfLine(nil)
+        type("8", in: item)
+        XCTAssertEqual(marking(item), "1. ~~~\n   8^123\n   ~~~\n2. ")
+    }
+
+    func testOnlyTheListsOwnSpacesAreSkipped() {
+        let item = editor("10. ~~~\n      ^x\n    ~~~")
+        let view = item.container.textView
+        view.moveLeft(nil)
+        XCTAssertEqual(marking(item), "10. ~~~\n     ^ x\n    ~~~")
+        view.moveLeft(nil)
+        XCTAssertEqual(marking(item), "10. ~~~\n    ^  x\n    ~~~")
+        view.moveLeft(nil)
+        XCTAssertEqual(marking(item), "10. ~~~\n    ^  x\n    ~~~")
+    }
+
     func testTypingOnALineWithoutIndentationStaysInTheCode() {
         for (before, text, after) in [
             ("- ```\n  a\n^\n  ```", "x", "- ```\n  a\n  x^\n  ```"),

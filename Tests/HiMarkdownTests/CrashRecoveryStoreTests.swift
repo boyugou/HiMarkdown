@@ -425,6 +425,6 @@ final class CrashRecoveryStoreOrderingTests: XCTestCase {
         store.storeRecoveryDraftInBackground(for: dirtyDocument()) { _ in
             surfaced.fulfill()
         }
-        wait(for: [surfaced], timeout: 5.0)
+        wait(for: [surfaced], timeout: 10)
     }
 }

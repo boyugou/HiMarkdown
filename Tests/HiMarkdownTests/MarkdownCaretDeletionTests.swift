@@ -39,6 +39,27 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         ])
     }
 
+    func testFormattedWordDeletionFollowsAppKitAcrossComposedCharacters() {
+        assertDeletions(Self.wordBack, [
+            ("One **𝘧𝘰𝘰**^ two", "One ^ two"),
+            ("One **𝘧𝘰𝘰 bar**^ two", "One **𝘧𝘰𝘰** ^ two")
+        ])
+        for word in ["e\u{301}tude", "𠮷野家", "👩🏽‍🚀", "🌊🌊", "𝘧𝘰𝘰", "中文💬", "قلم"] {
+            let visible = NSAttributedString(string: "One \(word) two")
+            for forward in [false, true] {
+                let caret = 4 + (forward ? 0 : word.utf16.count)
+                let edge = visible.nextWord(from: caret, forward: forward)
+                let removed = NSRange(location: min(caret, edge), length: abs(edge - caret))
+                let expected = (visible.string as NSString).replacingCharacters(in: removed, with: "^")
+                let original = forward ? "One ^**\(word)** two" : "One **\(word)**^ two"
+                let host = editor(original)
+                perform(forward ? Self.wordForward : Self.wordBack, in: host)
+                let result = marking(host.container).replacingOccurrences(of: "**", with: "")
+                XCTAssertEqual(result, expected, original)
+            }
+        }
+    }
+
     func testDeletingALineKeepsTheRestFormatted() {
         assertDeletions(Self.lineStart, [
             ("Some **bo^ld** word.", "^**ld** word."),

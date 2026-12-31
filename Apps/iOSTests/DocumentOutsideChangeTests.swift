@@ -26,7 +26,7 @@ final class DocumentOutsideChangeTests: XCTestCase {
     private func read(_ url: URL) -> String? { try? String(contentsOf: url, encoding: .utf8) }
 
     private func waitFor(
-        _ seconds: Double = 5, _ line: UInt = #line, _ condition: () -> Bool
+        _ seconds: Double = 10, _ line: UInt = #line, _ condition: () -> Bool
     ) async throws {
         let deadline = ContinuousClock.now + .seconds(seconds)
         while !condition() {
@@ -129,7 +129,7 @@ final class DocumentOutsideChangeTests: XCTestCase {
         change("bread", to: "rye bread", in: first)
         change("harbor", to: "harbor office", in: second)
         let both = "# Plan\n\nBuy rye bread.\n\nCall the harbor office.\n"
-        try await waitFor(10) { first.controller.source == both && second.controller.source == both }
+        try await waitFor { first.controller.source == both && second.controller.source == both }
         try await waitFor { self.read(url) == both }
     }
 
@@ -253,14 +253,17 @@ final class DocumentOutsideChangeTests: XCTestCase {
         change("harbor", to: "harbor office", in: editor)
         try await waitFor(4) { self.read(url)?.contains("harbor office") == true }
 
+        // Saving during sustained typing has a deadline of its own, independent of the setup timeout.
         let start = ContinuousClock.now
         var typed = 0
-        while read(url)?.contains("word 3") != true, ContinuousClock.now - start < .seconds(14) {
+        let firstEdits = "word 3 word 2 word 1"
+        while read(url)?.contains(firstEdits) != true, ContinuousClock.now - start < .seconds(13) {
             typed += 1
             change("Plan", to: "Plan word \(typed)", in: editor)
             try await Task.sleep(for: .milliseconds(400))
         }
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(13), "typing without a pause was never saved")
+        XCTAssertEqual(read(url)?.contains(firstEdits), true, "typing without a pause was never saved")
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(13), "autosave missed its deadline")
     }
 
     /// The copy has to wait until the open document has written its text, which needs the

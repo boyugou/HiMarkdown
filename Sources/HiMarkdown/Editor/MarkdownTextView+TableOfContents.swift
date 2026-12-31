@@ -179,7 +179,8 @@ extension MarkdownTextView {
             .paragraphStyle, at: carrierRange.location, effectiveRange: nil
         ) as? NSParagraphStyle
         return MarkdownBlockMetrics.reservedBand(
-            in: layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil), style: style
+            in: layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil),
+            style: style, allowsTrailingCaret: true
         ).offsetBy(dx: textContainerOrigin.x, dy: textContainerOrigin.y)
     }
 

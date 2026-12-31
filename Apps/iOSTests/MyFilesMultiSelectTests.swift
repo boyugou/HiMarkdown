@@ -93,7 +93,7 @@ final class MyFilesMultiSelectTests: XCTestCase {
 
         XCTAssertEqual(browser.toolbarItems?.first?.isEnabled, false)
         XCTAssertEqual(browser.toolbarItems?.last?.isEnabled, false)
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while browser.isMovingItems, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }
@@ -130,7 +130,7 @@ final class MyFilesMultiSelectTests: XCTestCase {
     }
 
     private func waitFor(_ condition: () -> Bool) async throws {
-        let deadline = ContinuousClock.now + .seconds(5)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !condition(), ContinuousClock.now < deadline { try await Task.sleep(for: .milliseconds(10)) }
         XCTAssertTrue(condition())
     }

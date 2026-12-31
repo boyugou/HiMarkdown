@@ -144,9 +144,9 @@ final class MarkdownEditorGeometryTests: XCTestCase {
             repeating: "A line of prose 中文\n",
             count: 100_000
         )))
-        let start = ContinuousClock.now
-        for _ in 0..<1000 { _ = storage.string }
-        XCTAssertLessThan(ContinuousClock.now - start, .milliseconds(250))
+        var samples = TypingSweep.Samples()
+        samples.record("read text") { for _ in 0..<1000 { _ = storage.string } }
+        XCTAssertLessThan(samples.cpu.first ?? .infinity, 250, samples.summary(label: "repeated reads"))
     }
 
     func testLineIndexMatchesFoundationAcrossEditsAndUndoReplacements() {
@@ -249,11 +249,13 @@ final class MarkdownEditorGeometryTests: XCTestCase {
 
         view.insertText("x", replacementRange: view.selectedRange())
         container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
         if switchesScrollerStyle {
             XCTAssertEqual(container.scrollView.scrollerStyle, .overlay)
             container.scrollView.scrollerStyle = .legacy
             container.scrollView.tile()
             XCTAssertLessThan(clip.bounds.width, blankViewport.width)
+            XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
         }
         await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
         XCTAssertTrue(source.contains(directive + "\nx"), source.prefix(130).description)
@@ -497,7 +499,7 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         let margin = NSPoint(x: grid.maxX + 8, y: grid.midY + 6)
 
         view.insertText("New ", replacementRange: view.selectedRange())
-        XCTAssertFalse(view.hasCurrentTableGridSource)
+        XCTAssertFalse(view.hasCurrentRenderedSource)
         var hit: Int?
         view.withRenderedBlockSelection(.pointer) {
             hit = view.renderedTableCarrierBeside(margin)

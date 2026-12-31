@@ -74,7 +74,7 @@ extension MarkdownTextView {
         // Reconstruct the grid geometry the same way click hit-testing does. Cells
         // are addressed by display row/column; the header band is display row 0 and
         // the separator source row is dropped, matching the drawn grid.
-        guard hasCurrentTableGridSource, let container = markdownContainer,
+        guard hasCurrentRenderedSource, let container = markdownContainer,
               let entry = blockImageGlyphDrawRect(forCarrierAt: carrierLocation),
               let grid = tableGrid(forCarrierAt: carrierLocation, gridRect: entry.rect) else { return }
         let field = activeTableCellField

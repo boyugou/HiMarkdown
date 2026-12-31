@@ -469,6 +469,53 @@ final class MarkdownFileServiceTests: XCTestCase {
         }
     }
 
+    func testAChangeToOneLineEndingProtectsTheDiskCopyDuringSaveAndAutosave() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Notes.md")
+        let service = MarkdownFileService()
+        let autosave = DocumentAutoSaveController(saveDocument: service.save)
+        for (before, after) in [
+            ("甲\n乙\n", "甲\r\n乙\n"),
+            ("甲\r\n乙\n", "甲\n乙\r\n"),
+            ("甲\n乙\r", "甲\r乙\r")
+        ] {
+            try Data(before.utf8).write(to: url)
+            var document = try service.load(url)
+            document.text += "Local"
+            try Data(after.utf8).write(to: url)
+            XCTAssertTrue(try service.hasExternalChanges(for: document))
+            guard case .changed(_, let reload) = try service.observeExternalDisk(for: document) else {
+                return XCTFail("A change of line endings needs a reload candidate.")
+            }
+            XCTAssertEqual(try XCTUnwrap(reload).text, after)
+            let result = autosave.autoSave(document)
+            XCTAssertNil(result.document)
+            XCTAssertNotNil(result.externalChange)
+            XCTAssertThrowsError(try service.save(&document, to: url)) { error in
+                XCTAssertEqual(error as? MarkdownFileService.FileError, .externalModificationDetected)
+            }
+            XCTAssertEqual(try Data(contentsOf: url), Data(after.utf8))
+            XCTAssertEqual(document.savedText, before)
+            XCTAssertEqual(document.text, before + "Local")
+        }
+    }
+
+    func testDetectsExternalLineEndingsThatMatchTheUnnormalizedEditorBuffer() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Notes.md")
+        let service = MarkdownFileService()
+        try Data("One\r\n".utf8).write(to: url)
+        var document = try service.load(url)
+        document.text += "Two\n"
+        try service.save(&document, to: url)
+        XCTAssertEqual(try Data(contentsOf: url), Data("One\r\nTwo\r\n".utf8))
+        XCTAssertFalse(try service.hasExternalChanges(for: document))
+        try Data(document.text.utf8).write(to: url)
+        XCTAssertTrue(try service.hasExternalChanges(for: document))
+    }
+
     func testSaveFailsWhenCRLFFileChangedToLFExternallyWithoutTextChange() throws {
         let directory = try makeTemporaryDirectory()
         let url = directory.appendingPathComponent("LineEndingConflict.md")
