@@ -32,6 +32,27 @@ final class UnconfirmedCompositionTests: HiddenWindowsTestCase {
         try await app.wait("the confirmed text is saved") { self.app.text(of: b) == self.expected }
     }
 
+    func testAFileThatFinishesOpeningDuringPinyinDoesNotCommitTheSpelling() async throws {
+        let (window, _, b, id) = try await twoTabs("First", "Second ")
+        let other = try app.file("other.md", "Third")
+        app.disk.holdNextLoad(of: other)
+        defer { app.disk.letGo(other) }
+        app.command(.openHiMarkdownFileURL, in: window, object: other)
+        try app.compose("nihao", in: window)
+        app.disk.letGo(other)
+
+        try await app.wait("the requested file opens in a background tab") { window.names.contains("other.md") }
+        XCTAssertEqual(window.active?.sessionID, id)
+        XCTAssertEqual(window.active?.text, "Second ")
+        let editor = try app.editor(in: window)
+        guard editor.hasMarkedText() else { return XCTFail("The candidate window was dismissed") }
+        XCTAssertEqual(editor.string, "Second nihao")
+        XCTAssertEqual(app.text(of: b), "Second ")
+        editor.insertText(composed, replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await app.waitUntilSaved(expected, at: b, by: window)
+        XCTAssertEqual(app.text(of: other), "Third")
+    }
+
     func testLeavingTheEditorKeepsIt() async throws {
         let (window, _, b, _) = try await composingTabs()
         let editor = try app.editor(in: window)

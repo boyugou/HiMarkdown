@@ -101,6 +101,51 @@ final class ReturningWindowsTests: HiddenWindowsTestCase {
         XCTAssertEqual(window.active?.displayName, "d.md")
     }
 
+    func testAnEditInAReturningTabStillTakesPrecedenceAfterAutosave() async throws {
+        let (id, _, a, _) = try await twoSessions()
+        var recovered = MarkdownDocument.empty
+        recovered.text = "Last night's unsaved work"
+        try app.recovery.storeRecoveryDraft(for: recovered)
+
+        let other = try app.file("other.md", "Third")
+        app.disk.holdNextLoad(of: other)
+        defer { app.disk.letGo(other) }
+        PendingExternalOpenURLs.shared.enqueue([other])
+        let window = try app.returnWindow(id)
+        try await app.wait("the restored file is editable") { try self.app.editor(in: window).string == "First" }
+        try app.type(" continued", in: window)
+        try await app.waitUntilSaved("First continued", at: a, by: window)
+        app.disk.letGo(other)
+
+        try await waitForStart(of: [window])
+        XCTAssertEqual(window.active?.displayName, "a.md", "the user is still writing here")
+        XCTAssertEqual(try app.editor(in: window).string, "First continued")
+        XCTAssertEqual(Set(window.texts), ["First continued", "Third", recovered.text])
+        XCTAssertEqual(app.text(of: other), "Third")
+    }
+
+    func testNoDraftToRecoverDoesNotFinishPinyinInTheReturnedTab() async throws {
+        let (id, _, a, _) = try await twoSessions()
+        let other = try app.file("other.md", "Third")
+        app.disk.holdNextLoad(of: other)
+        defer { app.disk.letGo(other) }
+        PendingExternalOpenURLs.shared.enqueue([other])
+        let window = try app.returnWindow(id)
+        try await app.wait("the restored file is editable") { try self.app.editor(in: window).string == "First" }
+        try app.compose("ni", in: window)
+        app.disk.letGo(other)
+
+        try await waitForStart(of: [window])
+        XCTAssertEqual(window.names, ["a.md", "other.md"])
+        XCTAssertEqual(window.active?.displayName, "a.md")
+        let editor = try app.editor(in: window)
+        guard editor.hasMarkedText() else { return XCTFail("Opening the window committed unfinished input") }
+        XCTAssertEqual(editor.string, "Firstni")
+        XCTAssertEqual(app.text(of: a), "First")
+        editor.insertText("你", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await app.waitUntilSaved("First你", at: a, by: window)
+    }
+
     func testTabsOnADiskThatIsNotConnectedWaitForTheNextLaunch() async throws {
         let b = try app.file("b.md", "Second")
         let id = try await app.open(.files([b]), showing: ["b.md"]).id
