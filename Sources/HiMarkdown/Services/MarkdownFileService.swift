@@ -70,10 +70,10 @@ struct MarkdownFileService {
             let identity = DocumentDiskIdentity(attributes: attributes)
             if let expectedIdentity, identity != expectedIdentity { return .changed(.missing, nil) }
             guard document.loadedFileModificationDate != nil else { return .unchanged(identity) }
-            if document.comparesExternalChangesByDate {
-                // An explicitly reopened legacy encoding cannot be inferred
-                // again safely. Keep the current text and offer a reload.
-                return fingerprint.modificationDate == document.loadedFileModificationDate
+            if let baseline = document.manualEncodingBaseline {
+                // The chosen decoder cannot be inferred from a replacement.
+                // Warn without replacing the current buffer.
+                return try baseline.matches(contentsOf: coordinatedURL)
                     ? .unchanged(identity)
                     : .changed(fingerprint, nil)
             }
@@ -144,7 +144,7 @@ struct MarkdownFileService {
             let attributes = try? FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
             document.loadedFileModificationDate = attributes?[.modificationDate] as? Date ?? .distantPast
             document.diskIdentity = attributes.flatMap(DocumentDiskIdentity.init(attributes:))
-            document.comparesExternalChangesByDate = false
+            document.manualEncodingBaseline = nil
             document.lineEnding = LineEnding.detect(in: textToWrite)
             document.isAutosavedUntitled = false
         }
@@ -246,13 +246,8 @@ struct MarkdownFileService {
         let fingerprint = try externalFileFingerprint(for: url)
         guard fingerprint.exists else { return .deleted }
 
-        // Post-"Reopen with Encoding": the bytes on disk are legacy-encoded,
-        // so re-decoding them for the content comparison below would always
-        // read as modified. Compare by modification date until the next save.
-        if document.comparesExternalChangesByDate {
-            return (fingerprint.modificationDate ?? .distantPast) == document.loadedFileModificationDate
-                ? nil
-                : .modified
+        if let baseline = document.manualEncodingBaseline {
+            return try baseline.matches(contentsOf: url) ? nil : .modified
         }
 
         let currentData = try Data(contentsOf: url)

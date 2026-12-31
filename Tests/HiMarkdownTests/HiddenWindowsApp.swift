@@ -20,6 +20,9 @@ final class HiddenWindowsApp {
     // What a person answers, and what they were asked or told.
     var unsavedChanges: [UnsavedChangesDecision] = []
     private(set) var askedAboutUnsavedChanges: [String] = []
+    var chooseEncoding: () -> ManualTextEncoding? = { nil }
+    var acceptsReopen = false
+    private(set) var askedToDiscard: [String] = []
     var saveLocation: URL?
     var newName: String?
     var newFolder: URL?
@@ -194,6 +197,11 @@ final class HiddenWindowsApp {
 
     private var prompts: DocumentPrompts {
         var prompts = DocumentPrompts()
+        prompts.chooseEncoding = { [weak self] in self?.chooseEncoding() }
+        prompts.confirmReopen = DocumentRevertPrompt(presentPrompt: { [weak self] document, _ in
+            self?.askedToDiscard.append(document.text)
+            return self?.acceptsReopen == true
+        })
         prompts.unsavedChanges = UnsavedChangesPrompt { [weak self] document in
             guard let self else { return .cancel }
             askedAboutUnsavedChanges.append(document.text)

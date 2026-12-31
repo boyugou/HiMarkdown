@@ -570,14 +570,56 @@ final class MarkdownFileServiceTests: XCTestCase {
             textEncoding: .utf8
         )
 
-        document.applyManualEncodingReopen(decodedText, fileModificationDate: loadedDate)
+        document = try XCTUnwrap(document.reopened(
+            from: legacyData, as: .windowsLatin1, fileModificationDate: loadedDate, identity: nil
+        ))
+        XCTAssertEqual(document.text, decodedText)
         document.text += "Converted\n"
         try MarkdownFileService().save(&document, to: url)
 
         XCTAssertEqual(try String(contentsOf: url, encoding: .utf8), "It\u{2019}s\nConverted\n")
         XCTAssertEqual(document.textEncoding, .utf8)
         XCTAssertFalse(document.isDirty)
-        XCTAssertFalse(document.comparesExternalChangesByDate, "a successful save re-arms content comparison")
+        XCTAssertNil(document.manualEncodingBaseline)
+        XCTAssertFalse(try MarkdownFileService().hasExternalChanges(for: document))
+    }
+
+    func testManualReopenChecksOriginalBytesEvenIfTheFileKeepsItsDate() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("Draft.md")
+        let service = MarkdownFileService()
+        let bytes = Data("Café".utf8)
+        let date = Date(timeIntervalSince1970: 1_734_000_000)
+        try bytes.write(to: url)
+        try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+        let original = try service.load(url)
+        let decoded = try XCTUnwrap(ManualTextEncoding.windowsLatin1.decode(bytes))
+
+        for metadata in [date, nil] {
+            try bytes.write(to: url)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+            var draft = try XCTUnwrap(original.reopened(
+                from: bytes, as: .windowsLatin1, fileModificationDate: metadata, identity: nil
+            ))
+            draft.text += " Local edit"
+            let remote = Data("Notes".utf8)
+            XCTAssertEqual(remote.count, bytes.count)
+            try remote.write(to: url)
+            try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: url.path)
+
+            guard case .changed(_, nil) = try service.observeExternalDisk(for: draft) else {
+                XCTFail("Reopening with an encoding must not allow a silent reload or miss the edit")
+                continue
+            }
+            XCTAssertTrue(try service.hasExternalChanges(for: draft))
+            XCTAssertThrowsError(try service.save(&draft, to: url)) { error in
+                XCTAssertEqual(error as? MarkdownFileService.FileError, .externalModificationDetected)
+            }
+            XCTAssertEqual(try Data(contentsOf: url), remote)
+            XCTAssertEqual(draft.text, decoded + " Local edit")
+            XCTAssertTrue(draft.isDirty)
+        }
     }
 
     func testManualEncodingReopenStillDetectsAGenuineExternalChange() throws {
@@ -599,7 +641,9 @@ final class MarkdownFileServiceTests: XCTestCase {
             lineEnding: .lf,
             textEncoding: .utf8
         )
-        document.applyManualEncodingReopen(decodedText, fileModificationDate: loadedDate)
+        document = try XCTUnwrap(document.reopened(
+            from: legacyData, as: .windowsLatin1, fileModificationDate: loadedDate, identity: nil
+        ))
 
         // Another tool rewrites the file (newer modification date).
         try Data([0x4E, 0x65, 0x77, 0x0A]).write(to: url)

@@ -1,4 +1,19 @@
+import CryptoKit
 import Foundation
+
+/// Only manual decodes need a separate record. The file may keep its timestamp
+/// across a replacement, and converting the decoded text back can change bytes.
+struct ManualEncodingBaseline: Sendable, Equatable {
+    private let digest: SHA256.Digest
+
+    init(_ bytes: Data) {
+        digest = SHA256.hash(data: bytes)
+    }
+
+    func matches(contentsOf url: URL) throws -> Bool {
+        try self == ManualEncodingBaseline(Data(contentsOf: url))
+    }
+}
 
 /// Encodings the user can explicitly choose via "Reopen with Encoding" to
 /// re-decode a file whose bytes are not UTF-8. Auto-detection of these is

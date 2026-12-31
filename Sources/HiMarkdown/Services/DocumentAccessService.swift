@@ -90,14 +90,19 @@ struct DocumentAccessService {
         try fileLoader.load(url, requiresRequestedPath: true, didOpen: recordRecentDocument(_:))
     }
 
-    /// Reads the raw bytes of `url` under security-scoped access, for
-    /// re-decoding a file with an explicitly chosen encoding ("Reopen with
-    /// Encoding"). Unlike `load`, it does not interpret the bytes as text.
-    func readData(at url: URL) throws -> Data {
-        let resolvedBookmark = resolvedBookmarkIfAvailable(for: url)
-        let accessURL = resolvedBookmark?.url ?? url
-        return try fileAccess.withAccess(to: accessURL) {
-            try Data(contentsOf: accessURL)
+    /// Read the bytes and metadata together under the scope for this path.
+    func reopen(_ document: MarkdownDocument, as encoding: ManualTextEncoding) throws -> MarkdownDocument? {
+        guard let url = document.fileURL else { throw CocoaError(.fileNoSuchFile) }
+        let accessURL = resolvedBookmarkIfAvailable(for: url)?.url ?? url
+        let requested = url.canonicalDocumentPath
+        return try fileAccess.withReadAccess(to: accessURL) { file in
+            guard file.canonicalDocumentPath == requested else { throw CocoaError(.fileNoSuchFile) }
+            let data = try Data(contentsOf: file)
+            let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
+            return document.reopened(
+                from: data, as: encoding, fileModificationDate: attributes?[.modificationDate] as? Date,
+                identity: attributes.flatMap(DocumentDiskIdentity.init(attributes:))
+            )
         }
     }
 

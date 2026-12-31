@@ -23,7 +23,7 @@ extension MarkdownDocumentWorkspace {
               live.savedText.isLiterallyEqual(to: original.savedText),
               live.loadedFileModificationDate == original.loadedFileModificationDate,
               live.diskIdentity == original.diskIdentity,
-              live.comparesExternalChangesByDate == original.comparesExternalChangesByDate,
+              live.manualEncodingBaseline == original.manualEncodingBaseline,
               live.textEncoding == original.textEncoding, live.lineEnding == original.lineEnding else {
             return .discarded
         }

@@ -10,12 +10,9 @@ struct MarkdownDocument: Equatable, Sendable {
     var loadedFileModificationDate: Date?
     /// Recorded from the same file that supplied the loaded or saved baseline.
     var diskIdentity: DocumentDiskIdentity?
-    /// After a manual "Reopen with Encoding", external changes compare by
-    /// modification DATE: the on-disk bytes are still in the legacy encoding,
-    /// so the normal re-decode-and-compare check would always misread them as
-    /// a modification. Reset by the next successful save (which writes UTF-8
-    /// and re-arms content comparison).
-    var comparesExternalChangesByDate: Bool = false
+    /// A manual decode can interpret the same bytes differently. Until the
+    /// next save, compare the file against the bytes we actually opened.
+    var manualEncodingBaseline: ManualEncodingBaseline?
     var lineEnding: LineEnding
     var textEncoding: TextEncoding
     var isAutosavedUntitled: Bool
@@ -43,7 +40,7 @@ struct MarkdownDocument: Equatable, Sendable {
         savedText = saved.savedText
         loadedFileModificationDate = saved.loadedFileModificationDate
         diskIdentity = saved.diskIdentity
-        comparesExternalChangesByDate = saved.comparesExternalChangesByDate
+        manualEncodingBaseline = saved.manualEncodingBaseline
         lineEnding = saved.lineEnding
         textEncoding = saved.textEncoding
         return true
@@ -80,22 +77,21 @@ struct MarkdownDocument: Equatable, Sendable {
         return refreshed
     }
 
-    /// Replaces the in-memory text after the user explicitly re-decodes the
-    /// file with "Reopen with Encoding".
-    ///
-    /// Legacy encodings chosen from that menu are read-only recovery inputs in
-    /// the current product: subsequent saves write Hi Markdown's normal UTF-8
-    /// representation. External-change detection switches to date comparison
-    /// (`comparesExternalChangesByDate`) so the save path neither misreads the
-    /// still-legacy bytes as a conflict nor goes blind to genuine ones.
-    mutating func applyManualEncodingReopen(_ decodedText: String, fileModificationDate: Date?) {
-        text = decodedText
-        savedText = decodedText
-        loadedFileModificationDate = fileModificationDate
-        comparesExternalChangesByDate = true
-        lineEnding = LineEnding.detect(in: decodedText)
-        textEncoding = .utf8
-        isAutosavedUntitled = false
+    /// Keep the tab and its position. The next save converts the chosen encoding to UTF-8.
+    func reopened(
+        from data: Data, as encoding: ManualTextEncoding, fileModificationDate: Date?, identity: DocumentDiskIdentity?
+    ) -> Self? {
+        guard let decoded = encoding.decode(data) else { return nil }
+        var copy = self
+        copy.text = decoded
+        copy.savedText = decoded
+        copy.loadedFileModificationDate = fileModificationDate ?? .distantPast
+        copy.diskIdentity = identity
+        copy.manualEncodingBaseline = ManualEncodingBaseline(data)
+        copy.lineEnding = LineEnding.detect(in: decoded)
+        copy.textEncoding = .utf8
+        copy.isAutosavedUntitled = false
+        return copy
     }
 
     var wordCount: Int {
@@ -159,7 +155,7 @@ struct MarkdownDocument: Equatable, Sendable {
             lhs.lineEnding == rhs.lineEnding &&
             lhs.textEncoding == rhs.textEncoding &&
             lhs.isAutosavedUntitled == rhs.isAutosavedUntitled &&
-            lhs.comparesExternalChangesByDate == rhs.comparesExternalChangesByDate
+            lhs.manualEncodingBaseline == rhs.manualEncodingBaseline
     }
 
     /// Each new tab needs its own session for selection, autosave and recovery.
