@@ -6,7 +6,12 @@ extension ContentView {
         let snapshot = workspace.activeDocument
         return Binding(
             get: { workspace.documents.first { $0.sessionID == snapshot.sessionID } ?? snapshot },
-            set: { workspace.replaceDocument(sessionID: snapshot.sessionID, with: $0) }
+            set: { updated in
+                // The user now owns this tab, even if autosave finishes before
+                // the other files in the launch request arrive.
+                if documentWindow.reopenedDocument == snapshot.sessionID { documentWindow.reopenedDocument = nil }
+                workspace.replaceDocument(sessionID: snapshot.sessionID, with: updated)
+            }
         )
     }
 

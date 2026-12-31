@@ -83,7 +83,7 @@ extension ContentView {
     }
 
     private func receiveDocument(_ document: MarkdownDocument, position: EditorDocumentPosition?) {
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         documentWindow.positions.restore(position, for: document.sessionID)
         workspace.addOrActivate(document)
         documentSessionState.markEnteredEditor()
@@ -95,7 +95,7 @@ extension ContentView {
     /// The draft on disk stays: its document lives on under the same session.
     private func giveUpDocument(id: UUID) {
         guard let index = workspace.documents.firstIndex(where: { $0.sessionID == id }) else { return }
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         autoSaveScheduler.cancelPendingAutoSave(for: workspace.documents[index])
         externalChangeWarningState.clear(for: workspace.documents[index])
         workspace.close(at: index)
@@ -249,6 +249,7 @@ extension ContentView {
             if !reopened.isEmpty {
                 // A file from the Finder that is still being read comes in front of them later.
                 let isUntouched = workspace.isLoneEmptyDefault && !documentSessionState.hasEnteredEditor
+                    && !hasPendingEditorInput
                 workspace.addReopened(reopened, active: active, replacingPlaceholder: isUntouched)
                 if isUntouched { documentWindow.reopenedDocument = workspace.activeDocumentID }
                 documentSessionState.markEnteredEditor()

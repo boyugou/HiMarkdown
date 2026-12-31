@@ -29,7 +29,7 @@ extension ContentView {
     }
 
     func activateDocument(id: UUID) {
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
         linkedHeading?.cancel()
         newDocumentFocusRequest?.invalidate()
@@ -39,7 +39,7 @@ extension ContentView {
     }
 
     func addDocument(_ newDocument: MarkdownDocument = .empty) {
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         finishEditingActiveTab()
         if workspace.isLoneEmptyDefault, documentSessionState.shouldShowWelcome(for: document) {
             // Nobody has seen the document behind Welcome.
