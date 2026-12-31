@@ -27,7 +27,8 @@ public enum MarkdownFencedCodePaste {
         let quoteDepth: Int
 
         func containsBodyEdit(_ range: NSRange, source: NSString) -> Bool {
-            guard range.location >= body.location, NSMaxRange(range) <= NSMaxRange(body) else { return false }
+            guard MarkdownBlockEditor.isValidSelectionRange(range, in: source),
+                  range.location >= body.location, NSMaxRange(range) <= NSMaxRange(body) else { return false }
             guard quoteDepth > 0 else { return true }
             let line = source.lineRange(for: NSRange(location: range.location, length: 0))
             let markers = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source)

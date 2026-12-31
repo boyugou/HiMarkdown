@@ -206,7 +206,15 @@ public enum MarkdownBlockEditor {
     }
 
     public static func isValidSelectionRange(_ range: NSRange, in source: NSString) -> Bool {
-        MarkdownSelectionRangeValidator.isValid(range, in: source)
+        guard MarkdownSelectionRangeValidator.isValid(range, in: source) else { return false }
+        // A native UTF-16 offset can be in bounds but inside a line ending
+        // or a displayed character. No block command should split either.
+        func isBoundary(_ offset: Int) -> Bool {
+            if offset == 0 || offset == source.length { return true }
+            if source.character(at: offset) == 0x0A, source.character(at: offset - 1) == 0x0D { return false }
+            return source.rangeOfComposedCharacterSequence(at: offset).location == offset
+        }
+        return isBoundary(range.location) && (range.length == 0 || isBoundary(NSMaxRange(range)))
     }
 
     public static func inferredNewline(
