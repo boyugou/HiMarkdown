@@ -6,9 +6,11 @@ import CoreGraphics
 /// The numbers are points at a body size of 17.
 public struct MarkdownPageMetrics: Equatable, Sendable {
     public let bodySize: CGFloat
+    let columnWidth: CGFloat
 
-    public init(bodySize: CGFloat) {
+    public init(bodySize: CGFloat, columnWidth: CGFloat = 0) {
         self.bodySize = bodySize
+        self.columnWidth = columnWidth
     }
 
     /// Scales heights.

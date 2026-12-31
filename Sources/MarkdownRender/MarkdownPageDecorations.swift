@@ -49,7 +49,7 @@ public struct MarkdownPageDecorations {
         self.container = container
         self.origin = origin
         self.text = text
-        self.metrics = metrics
+        self.metrics = MarkdownPageMetrics(bodySize: metrics.bodySize, columnWidth: container.size.width)
         source = text.string as NSString
         columnWidth = container.size.width
     }
@@ -263,7 +263,7 @@ public struct MarkdownPageDecorations {
             // The text and its bar change in the same frame: both follow the rendered markers.
             let isRendered = markers.depth > 0
                 && text.attribute(.hiMarkdownFrozenBlockMarkup, at: line, effectiveRange: nil) != nil
-            let depth = isRendered ? markers.depth : outermost - 1
+            let depth = isRendered ? metrics.visibleQuoteDepth(markers.depth) : outermost - 1
             func close(deeperThan depth: Int) {
                 while let last = open.last, last.depth > depth { shapes.append(open.removeLast()) }
             }

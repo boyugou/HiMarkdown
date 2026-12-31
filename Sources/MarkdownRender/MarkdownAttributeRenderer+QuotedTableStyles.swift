@@ -169,6 +169,9 @@ public extension MarkdownAttributeRenderer {
         let quoteIndent = metrics.quoteTextIndent(
             ofLineAt: firstBlock.sourceRange.location, depth: max(1, depth), source: ns, lists: &lists
         )
+        // A grid that no longer fits at its original nesting level falls
+        // back to editable rows with the same bounded indent as quote text.
+        guard CGFloat(depth) * metrics.quoteIndent < width else { return }
         let target = width - quoteIndent
         guard target > 0,
               let content = forCells(ofTableAt: tableRange.location).tableGridContent(

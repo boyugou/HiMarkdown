@@ -244,6 +244,11 @@ final class MarkdownQuotedTableEditingTests: XCTestCase {
         XCTAssertNil(view.blockImageGlyphDrawRect(forCarrierAt: carrier))
         XCTAssertNil(view.activeTableCellField)
         XCTAssertEqual(Array(view.string.utf8), Array(source.replacingOccurrences(of: "Ready", with: "Reviewed").utf8))
+        host.container.ensureFullDocumentLayout()
+        let after = try XCTUnwrap(view.glyphRect(forCharacterRange: (view.string as NSString).range(of: "After")))
+        XCTAssertGreaterThan(after.width, 0)
+        // Even if every character wraps, three short rows cannot fill a long document.
+        XCTAssertLessThan(after.maxY, CGFloat(view.string.utf16.count) * view.pageMetrics.bodySize * 2)
     }
 
     func testQuotedRowInsertionAndDeletionKeepTheOtherRowsEnvelopes() throws {

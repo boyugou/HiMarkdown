@@ -120,9 +120,13 @@ extension MarkdownAttributeRenderer {
 
 extension NSMutableAttributedString {
     /// Moves the lines in `range` in from both edges.
-    func insetParagraphs(leading: CGFloat, trailing: CGFloat = 0, in range: NSRange) {
+    func insetParagraphs(
+        leading: CGFloat, trailing: CGFloat = 0, in range: NSRange,
+        maximumIndent: CGFloat = .greatestFiniteMagnitude
+    ) {
         guard leading != 0 || trailing != 0 else { return }
         changeParagraphs(in: range) {
+            let leading = min(leading, max(0, maximumIndent - $0.headIndent))
             $0.firstLineHeadIndent += leading
             $0.headIndent += leading
             $0.tailIndent -= trailing

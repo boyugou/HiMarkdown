@@ -4,6 +4,58 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownNestedQuoteTests: XCTestCase {
+    func testDeepQuotesListsAndCodeKeepAWritingColumn() {
+        let prefix = String(repeating: ">", count: 24) + " "
+        let quote = ["Line", "- A list", "  - [ ] A task", "```", "    let x = 2", "```"]
+            .map { prefix + $0 }.joined(separator: "\n")
+        let nested = (0..<12).map { String(repeating: "  ", count: $0) + "- item" }.joined(separator: "\n")
+        let source = [quote, nested, "> [!NOTE]\n" + prefix + "1. [ ] Detail", "After."].joined(separator: "\n\n")
+        for size in [17.0, 27, 42] {
+            let renderer = MarkdownAttributeRenderer(settings: .default.withBodyFontSize(size))
+            for width in [CGFloat(120), 158, 351] {
+                let rendered = renderer.render(source, width: width)
+                let text = NSRange(location: 0, length: rendered.length)
+                rendered.enumerateAttribute(.paragraphStyle, in: text) { value, range, _ in
+                    guard let style = value as? NSParagraphStyle else { return }
+                    let line = (source as NSString).substring(with: range)
+                    let leading = max(style.headIndent, style.firstLineHeadIndent)
+                    let room = width + min(0, style.tailIndent) - leading
+                    XCTAssertGreaterThanOrEqual(
+                        room,
+                        min(CGFloat(size), width / 4),
+                        "\(line) at \(width), size \(size)"
+                    )
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testNarrowingAndWideningRestoresTheQuoteDepthAndFollowingLine() throws {
+        let prefix = String(repeating: ">", count: 18) + " "
+        let source = prefix + "Field notes\r\n\r\nAfter"
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.updateText(source)
+        let last = (source as NSString).range(of: "After")
+        for width in [820.0, 246, 820] {
+            host.window.setContentSize(NSSize(width: width, height: 480))
+            container.layoutSubtreeIfNeeded()
+            container.finalizeDeferredWidthTracking()
+            container.ensureFullDocumentLayout()
+            let bars = view.quoteDecorations(in: view.bounds).bars
+            let first = try XCTUnwrap(view.glyphRect(forCharacterRange: (source as NSString).range(of: "Field")))
+            let following = try XCTUnwrap(view.glyphRect(forCharacterRange: last))
+            XCTAssertGreaterThan(following.minY, first.minY)
+            XCTAssertLessThan(following.maxY, container.bounds.height)
+            XCTAssertTrue(bars.allSatisfy { $0.rect.maxX <= first.minX })
+            XCTAssertGreaterThan(bars.count, 0)
+            if width == 820 { XCTAssertEqual(bars.count, 18) }
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
     func testMarkerRunDepthAndRange() {
         func run(_ s: String) -> (Int, String) {
             let ns = s as NSString

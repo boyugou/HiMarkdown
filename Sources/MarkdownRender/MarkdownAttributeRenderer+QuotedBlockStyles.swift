@@ -60,15 +60,10 @@ public extension MarkdownAttributeRenderer {
                 in: attributed, content: content, source: source, visibilityPolicy: visibilityPolicy
             )
         }
-        attributed.insetParagraphs(
-            leading: metrics.quoteTextIndent(
-                ofLineAt: line.location,
-                depth: markers.depth,
-                source: source,
-                lists: &lists
-            ),
-            in: line
+        let leading = metrics.quoteTextIndent(
+            ofLineAt: line.location, depth: markers.depth, source: source, lists: &lists
         )
+        attributed.insetParagraphs(leading: leading, in: line, maximumIndent: metrics.maximumTextIndent)
     }
 
     /// A heading in a quote or behind a list marker. The title takes the font and color of a

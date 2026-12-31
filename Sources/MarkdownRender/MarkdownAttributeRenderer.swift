@@ -12,6 +12,7 @@ public struct MarkdownAttributeRenderer {
     /// between threads is safe.
     nonisolated(unsafe) static let concealedMarkupFont = PlatformFont.systemFont(ofSize: concealedMarkupFontSize)
 
+    private(set) var columnWidth: CGFloat = 0
     public let parser: MarkdownParser
     public let settings: EditorRenderSettings
     public let syntaxOptions: MarkdownSyntaxOptions
@@ -102,8 +103,9 @@ public struct MarkdownAttributeRenderer {
         literalTableCaret: Int? = nil,
         forTextStorage: Bool = false
     ) -> NSAttributedString {
-        let formulaRenderer = resolvingMathDefinitions(in: document)
-        if restrictedTo == nil { formulaRenderer.prepareFormulas(in: document) }
+        var pageRenderer = resolvingMathDefinitions(in: document)
+        pageRenderer.columnWidth = width
+        if restrictedTo == nil { pageRenderer.prepareFormulas(in: document) }
         // A partial render adds few runs, so only a full one needs the segments.
         let segmented = restrictedTo == nil && document.source.utf16.count > SegmentedAttributes.segmentLength
             ? SegmentedAttributes(document.source)
@@ -133,7 +135,7 @@ public struct MarkdownAttributeRenderer {
         // On a full render we populate the whole document.
         attributed.addAttributes(bodyTypingAttributes, range: restrictedTo ?? fullRange)
 
-        let tablePlan = formulaRenderer.applyBlockStyles(
+        let tablePlan = pageRenderer.applyBlockStyles(
             to: attributed,
             document: document,
             visibilityPolicy: visibilityPolicy,
@@ -145,7 +147,7 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlockIndex: blockIndex,
             diagramProvider: diagramProvider
         )
-        formulaRenderer.applyInlineStyles(
+        pageRenderer.applyInlineStyles(
             to: attributed,
             document: document,
             width: width,
@@ -196,7 +198,7 @@ public struct MarkdownAttributeRenderer {
         // accent foreground color — re-exposing the raw row text on top of
         // the grid attachment image. Re-applying row concealment last keeps
         // the rows invisible regardless of what inline markup they contain.
-        formulaRenderer.reapplyConcealedTableRowOverrides(
+        pageRenderer.reapplyConcealedTableRowOverrides(
             to: attributed,
             document: document,
             visibilityPolicy: visibilityPolicy,
@@ -205,7 +207,7 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlocks: sourceOrderedBlocks,
             precomputedTablePlan: tablePlan
         )
-        formulaRenderer.reapplyQuotedTableConcealment(
+        pageRenderer.reapplyQuotedTableConcealment(
             to: attributed,
             document: document,
             width: width,
@@ -214,14 +216,18 @@ public struct MarkdownAttributeRenderer {
             sourceOrderedBlocks: sourceOrderedBlocks
         )
         if literalTableCaret != nil || activeRanges.contains(where: { $0.length > 0 }) {
-            applyTableSourceSelectionPresentation(to: attributed, source: document.source, restrictedTo: restrictedTo)
+            pageRenderer.applyTableSourceSelectionPresentation(
+                to: attributed,
+                source: document.source,
+                restrictedTo: restrictedTo
+            )
         }
-        layOutPage(
+        pageRenderer.layOutPage(
             attributed, document: document, blocks: orderedBlocks, blockIndex: blockIndex, width: width,
             activeRanges: activeRanges, restrictedTo: restrictedTo
         )
 
-        applyWritingDirections(
+        pageRenderer.applyWritingDirections(
             to: attributed,
             orderedBlocks: orderedBlocks,
             blockIndex: blockIndex,

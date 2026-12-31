@@ -4,7 +4,9 @@ import PlatformKit
 /// The geometry of lists. The text of all items of a level starts in one column, and the marker
 /// stands to its left, right-aligned to it: a bullet, a checkbox or a number of any length.
 public extension MarkdownAttributeRenderer {
-    var metrics: MarkdownPageMetrics { MarkdownPageMetrics(bodySize: CGFloat(settings.bodyFontSize)) }
+    var metrics: MarkdownPageMetrics {
+        MarkdownPageMetrics(bodySize: CGFloat(settings.bodyFontSize), columnWidth: columnWidth)
+    }
 
     /// Number of enclosing list items that contain this marker's column.
     func listDepth(for block: MarkdownBlock, source: String) -> Int {
@@ -33,8 +35,8 @@ public extension MarkdownAttributeRenderer {
         textIndent: CGFloat, markerWidth: CGFloat = 0, prefix: LeadingSpace? = nil
     ) -> NSParagraphStyle {
         let paragraph = bodyParagraphStyle()
-        paragraph.headIndent = textIndent
-        paragraph.firstLineHeadIndent = max(0, textIndent - markerWidth - (prefix?.width ?? 0))
+        paragraph.headIndent = min(metrics.maximumTextIndent, textIndent)
+        paragraph.firstLineHeadIndent = max(0, paragraph.headIndent - markerWidth - (prefix?.width ?? 0))
         if let prefix, !prefix.tabEnds.isEmpty {
             // A tab goes to the next stop, and the usual stops do not know where this line starts.
             let stops = prefix.tabEnds.map {

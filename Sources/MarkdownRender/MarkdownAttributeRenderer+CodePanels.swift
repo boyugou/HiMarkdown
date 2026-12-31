@@ -217,20 +217,27 @@ struct MarkdownCodeLineStyles {
         let metrics = renderer.metrics
         let settings = renderer.settings
         self.layout = layout
-        let textStart = layout.leading + metrics.codeInset + layout.gutter
-        self.textStart = textStart
         characterWidth = (" " as NSString).size(withAttributes: [.font: renderer.codeBlockFont]).width
         tabWidth = max(1, settings.codeBlockTabWidth)
-        // In a narrow column the deepest lines still keep half of it.
-        let room = layout.columnWidth - textStart - layout.trailing - metrics.codeInset
-        deepestIndent = layout.columnWidth > 0 ? max(2, Int(room / characterWidth) / 2) : .max
+        // Nested panels, line numbers and callout padding all share one
+        // column. Even a wrapped continuation must have room for text.
+        let proposed = layout.leading + metrics.codeInset + layout.gutter
+        let trailing = layout.trailing + metrics.codeInset
+        if layout.columnWidth > 0 {
+            let available = layout.columnWidth - trailing
+            textStart = min(proposed, max(0, available - 4 * characterWidth))
+            deepestIndent = max(0, Int((available - textStart) / characterWidth) / 2)
+        } else {
+            textStart = proposed
+            deepestIndent = .max
+        }
 
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.25
         paragraph.lineBreakMode = settings.wrapsCodeBlockLines ? .byWordWrapping : .byClipping
         paragraph.headIndent = textStart
         paragraph.firstLineHeadIndent = textStart
-        paragraph.tailIndent = -(layout.trailing + metrics.codeInset)
+        paragraph.tailIndent = -trailing
         // Tabs count from the start of the code, not from the edge of the column.
         let interval = characterWidth * CGFloat(tabWidth)
         paragraph.tabStops = (0..<16).map { stop in
