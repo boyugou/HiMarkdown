@@ -1,13 +1,13 @@
 import Foundation
 
-/// One content-search hit: a file, the 1-based line it occurs on, that line's
-/// text, and the matched character range within the line (for highlighting).
+/// Navigation uses the full file offset. The results list keeps only a
+/// short excerpt around each hit, including repeated hits in one paragraph.
 struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
     let id = UUID()
     let fileURL: URL
     let lineNumber: Int
     let lineText: String
-    /// Match range within `lineText` (for highlighting).
+    /// Visible highlight in the excerpt, in UTF-16 units.
     let range: NSRange
     /// Match range within the whole file (UTF-16 offsets), for scrolling the
     /// editor to the hit after opening the file.
@@ -76,13 +76,8 @@ enum WorkspaceSearchPresentation: Equatable {
     }
 }
 
-/// Content search across workspace files, with optional case-sensitivity,
-/// whole-word, and regular-expression matching.
-///
-/// Pure logic over already-read `(URL, contents)` pairs so the line-splitting,
-/// match-finding, and grouping are unit-testable without disk access; the
-/// caller reads file contents under the folder's security scope. The total
-/// match count is capped so a broad query over a large folder stays bounded.
+/// Search either buffered text or a stream of files in folder order.
+/// The match limit applies to the entire query.
 enum WorkspaceSearch {
     static let matchLimit = 500
 
@@ -102,34 +97,14 @@ enum WorkspaceSearch {
         return true
     }
 
-    /// Reads `input`'s files off the main actor (holding the folder's security
-    /// scope), substitutes the in-memory text of any open document, and matches
-    /// `query`. `nonisolated` so the whole disk-read-plus-match runs off-main;
-    /// results are identical to reading on-main and calling ``search(query:in:options:)``.
     nonisolated static func search(
         query: String,
         input: WorkspaceSearchInput,
         options: WorkspaceSearchOptions = .default
     ) -> [WorkspaceSearchFileResult] {
-        let diskContents = WorkspaceFolderService.readContents(accessURL: input.accessURL, files: input.files)
-        guard !Task.isCancelled else { return [] }
-        var diskByPath: [String: String] = [:]
-        for entry in diskContents {
-            diskByPath[entry.url.standardizedFileURL.path] = entry.text
+        search(query: query, options: options) { visit in
+            WorkspaceFolderService.visitSearchFiles(in: input, visit: visit)
         }
-        // Search each file's in-memory text when it is open, falling back to the
-        // disk read otherwise. Iterating `input.files` (not just the disk
-        // survivors) means an open document with unsaved edits is still searched
-        // even when its on-disk copy was skipped by the read filters (too large,
-        // non-UTF-8, or missing) — otherwise the user would see zero hits in a
-        // file they have open and edited.
-        let contents: [(url: URL, text: String)] = input.files.compactMap { url in
-            let path = url.standardizedFileURL.path
-            if let openText = input.openTexts[path] { return (url, openText) }
-            if let diskText = diskByPath[path] { return (url, diskText) }
-            return nil
-        }
-        return search(query: query, in: contents, options: options)
     }
 
     static func search(
@@ -137,21 +112,29 @@ enum WorkspaceSearch {
         in contents: [(url: URL, text: String)],
         options: WorkspaceSearchOptions = .default
     ) -> [WorkspaceSearchFileResult] {
-        let prepared = prepared(query, options: options)
-        guard !prepared.isEmpty else { return [] }
-        let compiled = compile(prepared, options: options)
-        if case .invalid = compiled { return [] }
+        search(query: query, options: options) { visit in
+            for entry in contents {
+                if !visit(entry.url, entry.text) { break }
+            }
+        }
+    }
 
+    private static func search(
+        query: String, options: WorkspaceSearchOptions, read: (_ visit: (URL, String) -> Bool) -> Void
+    ) -> [WorkspaceSearchFileResult] {
+        guard !Task.isCancelled else { return [] }
+        let compiled = compile(prepared(query, options: options), options: options)
+        if case .invalid = compiled { return [] }
         var results: [WorkspaceSearchFileResult] = []
         var remaining = matchLimit
-
-        for entry in contents {
-            guard !Task.isCancelled else { return [] }
-            guard remaining > 0 else { break }
-            let matches = matches(of: compiled, in: entry.text, fileURL: entry.url, limit: remaining)
-            guard !matches.isEmpty else { continue }
-            remaining -= matches.count
-            results.append(WorkspaceSearchFileResult(fileURL: entry.url, matches: matches))
+        read { url, text in
+            guard !Task.isCancelled else { return false }
+            let found = matches(of: compiled, in: text, fileURL: url, limit: remaining)
+            if !found.isEmpty {
+                results.append(WorkspaceSearchFileResult(fileURL: url, matches: found))
+                remaining -= found.count
+            }
+            return remaining > 0 && !Task.isCancelled
         }
         return Task.isCancelled ? [] : results
     }
@@ -210,6 +193,27 @@ enum WorkspaceSearch {
         return matches
     }
 
+    /// Keep enough context to recognize the passage without pushing the
+    /// match off the right edge of a one-line search result. Bound work for
+    /// very long lines before building attributed strings on the main actor.
+    private static func excerpt(in line: NSString, for hit: NSRange) -> (text: String, highlight: NSRange) {
+        let left = max(0, hit.location - 22)
+        let right = min(line.length, hit.location + 104)
+        let window = line.rangeOfComposedCharacterSequences(for: NSRange(location: left, length: right - left))
+        let snippet = line.substring(with: window) as NSString
+        let visible = snippet.rangeOfComposedCharacterSequences(for: NSRange(
+            location: hit.location - window.location,
+            length: min(hit.length, NSMaxRange(window) - hit.location)
+        ))
+        let prefix = snippet.substring(to: visible.location).drop(while: \.isWhitespace)
+        let leading = window.location > 0 ? "…" : ""
+        let trailing = NSMaxRange(window) < line.length ? "…" : ""
+        let text = "\(leading)\(prefix)\(snippet.substring(from: visible.location))\(trailing)"
+        let highlight = NSRange(location: leading.utf16.count + prefix.utf16.count, length: visible.length)
+        let display = text.contains("\t") ? text.replacingOccurrences(of: "\t", with: " ") : text
+        return (display, highlight)
+    }
+
     /// All matches within a single `line`, capped at `limit`. `lineStart` is the
     /// line's UTF-16 offset within the file, used to build each hit's absolute
     /// `documentRange`.
@@ -221,11 +225,12 @@ enum WorkspaceSearch {
         let nsLine = line as NSString
         var found: [WorkspaceSearchMatch] = []
         func append(_ range: NSRange) {
+            let preview = excerpt(in: nsLine, for: range)
             found.append(WorkspaceSearchMatch(
                 fileURL: fileURL,
                 lineNumber: lineNumber,
-                lineText: line,
-                range: range,
+                lineText: preview.text,
+                range: preview.highlight,
                 documentRange: NSRange(location: lineStart + range.location, length: range.length)
             ))
         }
@@ -235,7 +240,7 @@ enum WorkspaceSearch {
         case let .literal(query, caseInsensitive):
             let searchOptions: NSString.CompareOptions = caseInsensitive ? [.caseInsensitive] : []
             var searchStart = 0
-            while searchStart <= nsLine.length, found.count < limit {
+            while searchStart <= nsLine.length, found.count < limit, !Task.isCancelled {
                 let searchRange = NSRange(location: searchStart, length: nsLine.length - searchStart)
                 let hit = nsLine.range(of: query, options: searchOptions, range: searchRange)
                 guard hit.location != NSNotFound else { break }
@@ -244,12 +249,12 @@ enum WorkspaceSearch {
             }
         case let .regex(expression):
             let full = NSRange(location: 0, length: nsLine.length)
-            for result in expression.matches(in: line, options: [], range: full) {
-                guard found.count < limit else { break }
-                // A zero-width match (e.g. `a*` on a line with no `a`) is not a
-                // useful "found here" hit, so it is dropped.
-                guard result.range.length > 0 else { continue }
+            expression.enumerateMatches(in: line, options: [.reportProgress], range: full) { result, _, stop in
+                if Task.isCancelled { stop.pointee = true; return }
+                // Ignore progress notifications and zero-width matches.
+                guard let result, result.range.length > 0 else { return }
                 append(result.range)
+                if found.count >= limit { stop.pointee = true }
             }
         }
         return found
