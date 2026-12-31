@@ -155,6 +155,88 @@ extension MarkdownWritingBesideBlocksTests {
         }
     }
 
+    func testBackspaceAtTheLastBlankLineKeepsFurtherTypingOutsideTheBlock() throws {
+        for newline in ["\n", "\r\n"] {
+            for rows in [["~~~", "abc", "~~~"], ["> ~~~", "> abc", "> ~~~"], ["# Heading", "", "[toc]"]] {
+                let block = rows.joined(separator: newline)
+                let source = block + newline
+                for replay in [false, true] {
+                    try withEditor(source) { container, _ in
+                        let view = container.textView
+                        view.moveToEndOfDocument(nil)
+                        view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
+                        XCTAssertEqual(view.string, block)
+                        if replay {
+                            let undo = try XCTUnwrap(view.undoManager)
+                            undo.undo()
+                            XCTAssertEqual(view.string, source)
+                            undo.redo()
+                            XCTAssertEqual(view.string, block)
+                        }
+                        view.insertText("Q", replacementRange: here)
+                        XCTAssertEqual(view.string, source + "Q")
+                    }
+                }
+            }
+        }
+    }
+
+    func testDeletingTheLeadingBlankLineMovesIntoCodeInsteadOfItsOpeningFence() {
+        for newline in ["\n", "\r\n"] {
+            let block = ["~~~", "example", "~~~"].joined(separator: newline)
+            withEditor(newline + block) { container, _ in
+                let view = container.textView
+                view.setSelectedRange(NSRange(location: 0, length: 0))
+                view.doCommand(by: #selector(NSResponder.deleteForward(_:)))
+                XCTAssertEqual(view.string, block)
+                view.insertText("Q", replacementRange: here)
+                XCTAssertEqual(view.string, ["~~~", "Qexample", "~~~"].joined(separator: newline))
+            }
+        }
+    }
+
+    func testDeletingTheFirstEmptyLineKeepsDisplayMathPaired() {
+        withEditor("\n$$\nx\n$$") { container, _ in
+            let view = container.textView
+            view.setSelectedRange(NSRange(location: 0, length: 0))
+            view.doCommand(by: #selector(NSResponder.deleteForward(_:)))
+            view.insertText("2", replacementRange: here)
+            XCTAssertEqual(view.string, "$$\n2x\n$$")
+        }
+    }
+
+    func testDroppingAnImageAwayFromTheCaretDoesNotSplitInvisibleSource() throws {
+        let image = "![Empty](/tmp/Empty.png)"
+        let url = URL(fileURLWithPath: "/tmp/Empty.png")
+        for (block, marker, newline) in [
+            ("~~~\nabc\n~~~", "~~~", "\n"),
+            ("> ~~~\n> abc\n> ~~~", "~~~", "\n"),
+            ("~~~\r\nabc\r\n~~~", "~~~", "\r\n"),
+            ("# Heading\n\n[toc]", "[toc]", "\n"),
+            ("---", "---", "\n"),
+            ("| A | B |\n| --- | --- |\n| 1 | 2 |", " 1 ", "\n\n")
+        ] {
+            for tail in ["", newline + "# Notes"] {
+                let source = block + tail
+                try withEditor(source) { container, _ in
+                    let view = container.textView
+                    view.moveToBeginningOfDocument(nil)
+                    let raw = (block as NSString).range(of: marker, options: .backwards).location + 1
+                    let hit = view.frozenBlockMarkupCaretRedirect(forCharacterIndex: raw) ?? raw
+                    let target = view.dropIndexRedirectedPastConcealedBlock(hit)
+                    XCTAssertTrue(container.insertImageReference(for: url, at: target))
+                    let expected = block + newline + image + tail
+                    XCTAssertEqual(view.string, expected)
+                    let undo = try XCTUnwrap(view.undoManager)
+                    undo.undo()
+                    XCTAssertEqual(view.string, source)
+                    undo.redo()
+                    XCTAssertEqual(view.string, expected)
+                }
+            }
+        }
+    }
+
     func testInsertingAnImageAtTheWritingLineUndoesInOneStep() throws {
         let url = URL(fileURLWithPath: "/tmp/Empty.png")
         for source in ["~~~swift\nabc\n~~~", "---", "# Plan\n\n[toc]"] {

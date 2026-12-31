@@ -4,9 +4,15 @@ extension MarkdownTextViewContainer {
     /// Pasting pixels, importing files and inserting references must all
     /// respect the writing line outside a rendered block.
     func insertImageMarkup(_ markup: String, replacing range: NSRange, actionName: String = "Insert Image") {
-        if range.length == 0, replaceFormattedSelection(
-            in: range, with: markup, actionName: actionName, revealSelection: true
-        ) { return }
+        if let paragraph = writingParagraph(in: range, forImage: true),
+           case .edit(let edit) = MarkdownWritingTarget.paragraph(paragraph).replacing(with: markup) {
+            applyStructuredReplacements(
+                [(range: edit.replacementRange, replacement: edit.replacementString)],
+                selectedRangeAfterEdit: edit.selectedRangeAfterEdit, actionName: actionName,
+                revealsSelectionAfterEdit: true
+            )
+            return
+        }
         apply(
             replacementString: markup,
             replacementRange: range,

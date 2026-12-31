@@ -180,6 +180,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if replacementString?.isEmpty == true,
            container.selectBlockAtWritingEdge(deleting: affectedCharRange)
+           || container.removeBreakBesideBlock(in: affectedCharRange)
            || container.deleteListItemCode(in: affectedCharRange)
            || container.deleteFormattedText(in: affectedCharRange) { return false }
         if let replacementString,

@@ -35,14 +35,8 @@ extension MarkdownTextViewContainer {
         let directive = MarkdownBlockEditor.lineContentRange(in: source, lineRange: previous)
         guard isTableOfContentsLine(directive, in: source) else { return false }
 
-        // Keep the following separator and return to the end of the directive.
         let end = NSMaxRange(directive)
-        apply(
-            replacementString: "",
-            replacementRange: NSRange(location: end, length: selection.location - end),
-            selectedRangeAfterEdit: NSRange(location: end, length: 0)
-        )
-        applyMarkdownRendering(preservingSelection: true)
+        removeBreakReturningToBlock(NSRange(location: end, length: selection.location - end))
         return true
     }
 
