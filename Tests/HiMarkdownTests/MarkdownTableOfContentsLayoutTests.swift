@@ -39,6 +39,8 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
         let container = host.container
         let view = container.textView
         let source = "Intro paragraph.\n\n[toc]\n\n## Survey plan\n\nTake notes.\n\n## Next visit"
+        let session = UUID()
+        container.installDocumentSession(session)
         container.updateText(source)
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
@@ -61,7 +63,11 @@ final class MarkdownTableOfContentsLayoutTests: XCTestCase {
             view.mouseDown(with: event)
         }
 
+        let older = WorkspaceRevealRequest(sessionID: session, destination: .heading("#survey-plan"))
+        container.scheduleWorkspaceReveal(older)
         try click(at: point)
+        XCTAssertFalse(older.isPending(for: session))
+        XCTAssertFalse(container.resolveWorkspaceReveal())
         XCTAssertEqual(view.selectedRange(), insertion)
         XCTAssertEqual(clip.bounds.origin, scrollOrigin)
 

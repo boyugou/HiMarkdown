@@ -13,6 +13,7 @@ extension MarkdownTextViewContainer {
         let matchingRequest = request?.isPending(for: installedDocumentSessionID) == true ? request : nil
         guard matchingRequest !== pendingWorkspaceReveal else { return }
         cancelWorkspaceReveal()
+        if matchingRequest != nil { textView.cancelPendingTableCellOpen() }
         pendingWorkspaceReveal = matchingRequest
         scheduleWorkspaceRevealAfterRender()
     }

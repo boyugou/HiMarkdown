@@ -36,7 +36,9 @@ final class WorkspaceRevealRequestTests: XCTestCase {
         editor.finalizeDeferredWidthTracking()
         let first = try WorkspaceRevealRequest(sessionID: session, destination: .search(match("Friday")))
         let last = try WorkspaceRevealRequest(sessionID: session, destination: .search(match("headland")))
+        editor.textView.scheduleTableCellOpen { _ in XCTFail("A previous click took focus back") }
         editor.scheduleWorkspaceReveal(first)
+        XCTAssertNil(editor.textView.pendingTableCellOpen)
         editor.scheduleWorkspaceReveal(last)
         XCTAssertFalse(first.isPending(for: session))
         XCTAssertTrue(editor.resolveWorkspaceReveal())
