@@ -35,6 +35,7 @@ final class MarkdownCanvasScrollView: NSScrollView {
         // Hold the native origin during tiling, then preserve the source
         // location if the gutter changes wrapping in the later render.
         let previousWidth = container.currentTextColumnWidth()
+        let previousY = clip.bounds.minY
         let reflow = container.captureModeViewportAnchor().map {
             ScrollerReflow(
                 session: container.installedDocumentSessionID,
@@ -51,6 +52,13 @@ final class MarkdownCanvasScrollView: NSScrollView {
         }
         if abs(container.currentTextColumnWidth() - previousWidth) > 0.5 {
             pendingScrollerReflow = reflow
+            // TextKit can estimate a shorter prefix as soon as the gutter
+            // changes, before the next render. Keep the writing line in
+            // place for this frame as well as the final styled layout.
+            if let reflow, !container.isApplyingRendering, !container.sourceTextStorage.isProcessingEdit,
+               !container.isDeferringWidthTracking, editor.activeTableCellField == nil {
+                container.restoreModeViewportAnchor(reflow.anchor, previousOriginY: previousY)
+            }
             container.scheduleMarkdownRendering(preservingSelection: true)
         }
     }

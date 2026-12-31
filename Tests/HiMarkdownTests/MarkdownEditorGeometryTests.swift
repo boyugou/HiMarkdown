@@ -249,11 +249,13 @@ final class MarkdownEditorGeometryTests: XCTestCase {
 
         view.insertText("x", replacementRange: view.selectedRange())
         container.applyMarkdownRendering(preservingSelection: true)
+        XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
         if switchesScrollerStyle {
             XCTAssertEqual(container.scrollView.scrollerStyle, .overlay)
             container.scrollView.scrollerStyle = .legacy
             container.scrollView.tile()
             XCTAssertLessThan(clip.bounds.width, blankViewport.width)
+            XCTAssertEqual(caretRect().midY - clip.bounds.minY, blank.midY - blankViewport.minY, accuracy: 2)
         }
         await withCheckedContinuation { next in DispatchQueue.main.async { next.resume() } }
         XCTAssertTrue(source.contains(directive + "\nx"), source.prefix(130).description)

@@ -112,6 +112,12 @@ extension MarkdownTextView {
 
         preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
             prepareForNativeTyping(replacing: replacementRange)
+            // A storage edit alone (for example a programmatic replacement)
+            // shouldn't reveal a table the writer never started typing.
+            let container = markdownContainer
+            let wasTyping = container?.tableSourceInput.isTyping ?? false
+            container?.tableSourceInput.isTyping = true
+            defer { container?.tableSourceInput.isTyping = wasTyping }
             super.insertText(insertString, replacementRange: replacementRange)
         }
         // Only auto-show completion on single-character typing — not on a
