@@ -47,6 +47,11 @@ final class MarkdownTextViewContainer: NSView {
     }
 
     var sourceCodeMode: Bool = false {
+        willSet {
+            // The source selection must come from the cell just clicked,
+            // while its grid and editing coordinates still exist.
+            if newValue, !sourceCodeMode { textView.openPendingTableCell() }
+        }
         didSet {
             guard sourceCodeMode != oldValue else { return }
             tableSourceInput = .init()
@@ -251,7 +256,8 @@ final class MarkdownTextViewContainer: NSView {
     var isApplyingRendering = false
     /// A render was asked for while the text storage was processing an edit.
     var renderAwaitsProcessedEdit = false
-    var structuredEditStart: (version: Int, selection: [NSValue])?
+    var structuredEditStart: (version: Int, selection: [NSValue], source: String)?
+    var pendingTabChange: (() -> Void)?
     var isApplyingStructuredEdit: Bool { structuredEditStart != nil }
     weak var structuredHistoryManager: UndoManager?
     var pendingStructuredUndoSelection: MarkdownStructuredUndoSelection?

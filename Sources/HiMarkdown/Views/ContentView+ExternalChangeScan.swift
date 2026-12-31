@@ -29,8 +29,7 @@ extension ContentView {
     private func applyExternalChangeScan(
         documents: [MarkdownDocument], outcomes: [ExternalChangeProbeOutcome?], generation: UInt64
     ) {
-        let hasMarkedText = (hostingWindow.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
-        let protectsEditor = pendingTableCellChanges || hasMarkedText
+        let protectsEditor = hasPendingEditorInput
         for (original, outcome) in zip(documents, outcomes) {
             let sessionID = original.sessionID
             guard let outcome, externalChangeScanGeneration.isCurrent(generation, for: sessionID) else { continue }

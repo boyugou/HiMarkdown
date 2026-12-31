@@ -13,7 +13,7 @@ extension ContentView {
     /// not be read or another window has it.
     @discardableResult
     func openDocument(at url: URL) -> UUID? {
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         if let owner = ownerInOtherWindow(of: url) {
             documentWindows.show(owner.session, in: owner.window)
             return nil
@@ -39,7 +39,7 @@ extension ContentView {
 
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         if let url = workspace.recentlyClosedDocuments.last?.fileURL, let owner = ownerInOtherWindow(of: url) {
             workspace.forgetLastClosed()
             documentWindows.show(owner.session, in: owner.window)

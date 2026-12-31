@@ -4,6 +4,24 @@ import XCTest
 
 @MainActor
 final class MarkdownBlockquoteTypingExperienceTests: XCTestCase {
+    func testContinuationBelowAQuotedHeadingKeepsTheFirstCharacterOnTheWritingLine() throws {
+        for heading in ["> ## Plan", "> > # 计划"] {
+            let (host, coordinator) = editor(heading, caret: heading.utf16.count)
+            defer { withExtendedLifetime(coordinator) {} }
+            let view = host.container.textView
+            view.insertNewline(nil)
+            let writing = try caret(in: host)
+            view.insertText("中", replacementRange: view.selectedRange())
+            let inserted = try caret(in: host)
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            let rendered = try caret(in: host)
+            XCTAssertEqual(inserted.minY, writing.minY, accuracy: 1, heading)
+            XCTAssertEqual(rendered.minY, writing.minY, accuracy: 1, heading)
+            XCTAssertEqual(rendered.height, writing.height, accuracy: 1, heading)
+            XCTAssertTrue(view.string.hasSuffix("> 中"))
+        }
+    }
+
     func testReturnImmediatelyUsesTheQuoteColumnAndBodyHeight() throws {
         for newline in ["\n", "\r\n"] {
             for (label, markers) in [("Outer opening sentence.", "> "), ("Inner closing sentence.", "> > ")] {

@@ -161,6 +161,10 @@ public extension MarkdownAttributeRenderer {
                 ]
             }
 
+            let visibility = visibilityPolicy.visibility(for: span, in: document.source)
+            #if canImport(AppKit)
+            rememberEnclosingStyle(of: span, in: attributed, policy: visibilityPolicy)
+            #endif
             let styledRange = inlineAttributeRange(for: span)
             attributed.addAttributes(attributes, range: styledRange)
             if let emphasisFamilyTraits {
@@ -181,7 +185,6 @@ public extension MarkdownAttributeRenderer {
                     range: span.sourceRange
                 )
             }
-            let visibility = visibilityPolicy.visibility(for: span, in: document.source)
             // A sole-line block image with a preview is frozen (see
             // `shouldFreezeBlockImage`): rendered and concealed regardless of the
             // caret, so a click can't collapse it to source and jolt the page.

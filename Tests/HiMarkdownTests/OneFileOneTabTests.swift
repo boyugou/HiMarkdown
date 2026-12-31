@@ -10,6 +10,32 @@ final class OneFileOneTabTests: HiddenWindowsTestCase {
         return link
     }
 
+    func testALateAliasCannotInterruptPinyinInAnotherWindow() async throws {
+        let plan = try app.file("Plan.md", "The plan")
+        let alias = try link(to: plan)
+        let first = try app.file("First.md", "First")
+        let notes = try app.file("Notes.md", "Notes ")
+        app.disk.holdNextLoad(of: alias)
+        defer { app.disk.letGo(alias) }
+        app.windows.open(.files([first, alias]))
+        let waiting = try XCTUnwrap(app.windows.windows.first)
+        try await app.wait("the first window is reading the alias") { self.app.disk.isWaiting(for: alias) }
+
+        let writer = try await app.open(.files([plan, notes]), showing: ["Plan.md", "Notes.md"])
+        try app.compose("ni", in: writer)
+        app.disk.letGo(alias)
+        try await app.wait("the first read finishes") { waiting.names == ["First.md"] }
+
+        XCTAssertEqual(writer.active?.fileURL?.lastPathComponent, "Notes.md")
+        let editor = try app.editor(in: writer)
+        guard editor.hasMarkedText() else { return XCTFail("Another window confirmed the spelling") }
+        XCTAssertEqual(editor.string, "Notes ni")
+        XCTAssertEqual(app.text(of: notes), "Notes ")
+        editor.insertText("你", replacementRange: NSRange(location: NSNotFound, length: 0))
+        try await app.waitUntilSaved("Notes 你", at: notes, by: writer)
+        XCTAssertEqual(app.text(of: plan), "The plan")
+    }
+
     func testTwoWindowsThatReadOneFileAtTheSameTimeOpenItOnce() async throws {
         let file = try app.file("Plan.md", "The plan"), link = try link(to: file)
         app.disk.holdNextLoad(of: file)

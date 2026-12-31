@@ -8,6 +8,17 @@ extension MarkdownEditorView {
             // has the old tabs: writing the text of one would bring all back.
             coordinator.installTextBinding(.constant(nsView.textView.string))
         }
+        // A responder change can synchronously update the workspace between
+        // two replacements in the same command. Keep its binding, buffer and
+        // Undo together until publication. Only the last requested tab wins.
+        nsView.pendingTabChange = nil
+        if nsView.isApplyingStructuredEdit, nsView.installedDocumentSessionID != documentSessionID {
+            nsView.pendingTabChange = { [weak nsView, weak coordinator] in
+                guard let nsView, let coordinator else { return }
+                updateEditor(nsView, coordinator: coordinator)
+            }
+            return
+        }
         nsView.installDocumentSession(documentSessionID)
         // The outgoing editor finishes using its original binding.
         coordinator.installTextBinding($text)
