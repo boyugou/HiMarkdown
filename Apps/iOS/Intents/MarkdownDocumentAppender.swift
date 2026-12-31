@@ -21,7 +21,7 @@ enum MarkdownDocumentAppender {
         var result: Result<Void, Error>?
         NSFileCoordinator().coordinate(writingItemAt: url, options: .forMerging, error: &coordinationError) { file in
             result = Result {
-                var bytes = try Data(contentsOf: file)
+                var bytes = try Data(regularFileAt: file)
                 guard let decoded = MarkdownFileEncoding.decode(bytes) else {
                     throw CocoaError(.fileReadInapplicableStringEncoding)
                 }

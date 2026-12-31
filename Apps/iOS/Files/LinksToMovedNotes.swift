@@ -25,7 +25,7 @@ struct LinksToMovedNotes: Sendable {
             let file = Self.place(of: path, in: folder)
             let isLink = try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink
             let isReadable = isLink == false && !MyFilesStore.isDataless(file)
-            let text = (isReadable ? try? Data(contentsOf: file) : nil).flatMap(MarkdownFileEncoding.decode)?.text
+            let text = (isReadable ? try? Data(regularFileAt: file) : nil).flatMap(MarkdownFileEncoding.decode)?.text
             return (text.map { [$0] } ?? []) + unsaved[path, default: []]
         }
     }
@@ -46,7 +46,7 @@ struct LinksToMovedNotes: Sendable {
     }
 
     private func change(_ file: URL, at path: [String]) throws {
-        guard let decoded = MarkdownFileEncoding.decode(try Data(contentsOf: file)) else {
+        guard let decoded = MarkdownFileEncoding.decode(try Data(regularFileAt: file)) else {
             throw CocoaError(.fileReadInapplicableStringEncoding)
         }
         guard let text = links.text(decoded.text, ofDocumentAt: path) else { return }

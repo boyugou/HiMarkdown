@@ -212,81 +212,46 @@ struct WorkspaceFolderService {
         try fileAccess.withAccess(to: folder.url, body)
     }
 
-    /// Reads UTF-8 text for `files` while holding the folder's security scope,
-    /// skipping files that are unreadable, not valid UTF-8, or larger than
-    /// `maxBytes`. Reads at most `maxFiles` and stops once `maxTotalBytes` of
-    /// text has been gathered, so searching a pathologically large folder
-    /// stays bounded; the search just covers the first files (the folder tree
-    /// is sorted, so this is deterministic).
-    func fileContents(
-        in folderURL: URL,
-        files: [URL],
-        maxBytes: Int = 2_000_000,
-        maxFiles: Int = 5_000,
-        maxTotalBytes: Int = 64_000_000
-    ) -> [(url: URL, text: String)] {
-        let accessURL = (try? resolveBookmark(folderURL))?.url ?? folderURL
-        return Self.readContents(
-            accessURL: accessURL,
-            files: files,
-            maxBytes: maxBytes,
-            maxFiles: maxFiles,
-            maxTotalBytes: maxTotalBytes
-        )
-    }
-
-    /// Resolves the security-scoped access URL for `folderURL` so a disk read
-    /// can later be performed off the main actor via ``readContents`` while
-    /// holding that scope. Returns the bare folder URL when no bookmark
-    /// resolves (non-sandbox/test contexts), matching ``fileContents``.
+    /// Obtain the security-scoped root before leaving the main actor.
     func resolvedAccessURL(for folderURL: URL) -> URL {
         (try? resolveBookmark(folderURL))?.url ?? folderURL
     }
 
-    /// Reads UTF-8 text for `files` while holding `accessURL`'s security scope,
-    /// applying the same skip/cap rules as ``fileContents``.
-    ///
-    /// `nonisolated` so the heavy disk read can run off the main actor. The
-    /// security scope (`startAccessingSecurityScopedResource`) is process-wide,
-    /// not thread-bound, so starting and stopping it here off-main is correct;
-    /// the scope must wrap the read, hence it is acquired inside this function
-    /// rather than left to a main-actor caller. `accessURL` must be the
-    /// bookmark-resolved folder URL (see ``resolvedAccessURL(for:)``).
-    nonisolated static func readContents(
-        accessURL: URL,
-        files: [URL],
+    /// Visit in sidebar order. Stop as soon as the search has enough matches.
+    /// Open buffers always take precedence, even beyond the disk read budget.
+    nonisolated static func visitSearchFiles(
+        in input: WorkspaceSearchInput,
         maxBytes: Int = 2_000_000,
         maxFiles: Int = 5_000,
-        maxTotalBytes: Int = 64_000_000
-    ) -> [(url: URL, text: String)] {
-        let didStart = accessURL.startAccessingSecurityScopedResource()
-        defer { if didStart { accessURL.stopAccessingSecurityScopedResource() } }
-
-        var results: [(url: URL, text: String)] = []
-        var totalBytes = 0
-        for url in files.prefix(maxFiles) {
-            guard !Task.isCancelled else { return [] }
-            guard totalBytes < maxTotalBytes else { break }
-            guard let data = try? Data(contentsOf: url),
-                  data.count <= maxBytes,
-                  let text = String(data: data, encoding: .utf8) else { continue }
-            totalBytes += data.count
-            results.append((url, text))
+        maxTotalBytes: Int = 64_000_000,
+        visit: (URL, String) -> Bool
+    ) {
+        let didStart = input.accessURL.startAccessingSecurityScopedResource()
+        defer { if didStart { input.accessURL.stopAccessingSecurityScopedResource() } }
+        var remaining = maxTotalBytes
+        for (index, file) in input.files.enumerated() {
+            guard !Task.isCancelled else { break }
+            if !input.openTexts.isEmpty, let text = input.openTexts[file.standardizedFileURL.path] {
+                if !visit(file, text) { break }
+                continue
+            }
+            guard index < maxFiles, remaining > 0 else {
+                if input.openTexts.isEmpty { break }
+                continue
+            }
+            guard let bytes = try? Data(regularFileAt: file, maxBytes: min(maxBytes, remaining)) else { continue }
+            remaining -= bytes.count
+            guard !Task.isCancelled, let text = try? TextEncoding.decode(bytes).text else { continue }
+            if !visit(file, text) { break }
         }
-        return results
     }
 
     private func tree(at accessURL: URL) -> [WorkspaceFileNode] {
         return fileAccess.withAccess(to: accessURL) { buildTree(accessURL, .current) }
     }
 
-    /// Builds the folder tree while holding `accessURL`'s security scope,
-    /// `nonisolated` so the recursive directory walk can run off the main actor.
-    /// The security scope is process-wide (not thread-bound), so acquiring and
-    /// releasing it here off-main is correct — the same pattern ``readContents``
-    /// uses. `accessURL` must be the bookmark-resolved folder URL (see
-    /// ``resolvedAccessURL(for:)``); `sort` is read on the main actor and passed
-    /// in so this never touches `UserDefaults` off-main.
+    /// Keep the bookmark-resolved root accessible throughout the directory walk.
+    /// Sorting preferences are captured by the caller on the main actor.
     nonisolated static func buildTree(accessURL: URL, sort: WorkspaceFolderSort) -> [WorkspaceFileNode] {
         let didStart = accessURL.startAccessingSecurityScopedResource()
         defer { if didStart { accessURL.stopAccessingSecurityScopedResource() } }

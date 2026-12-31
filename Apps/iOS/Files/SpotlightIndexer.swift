@@ -50,7 +50,7 @@ enum SpotlightIndexer {
         var items: [CSSearchableItem] = []
         for case let url as URL in enumerator {
             guard MarkdownFileTypes.isDocument(url) else { continue }
-            let contents = (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+            let contents = (try? Data(regularFileAt: url)).flatMap(MarkdownFileEncoding.decode)?.text ?? ""
             items.append(makeItem(for: url, contents: contents))
             if items.count >= 2000 { break }
         }

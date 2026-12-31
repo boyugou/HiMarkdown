@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 import UniformTypeIdentifiers
 
@@ -140,7 +141,7 @@ extension EditorViewController: UIDropInteractionDelegate {
             // The temporary URL is valid only inside this callback; read the bytes
             // and choose an extension here, then hop to the main actor to write
             // beside the document and insert the reference.
-            guard let url, let data = try? Data(contentsOf: url) else { return }
+            guard let url, let data = try? Data(regularFileAt: url) else { return }
             let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension.lowercased()
             DispatchQueue.main.async {
                 guard let self, self.canKeepOpen else { return }

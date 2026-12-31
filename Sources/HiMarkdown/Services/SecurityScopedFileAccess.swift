@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 
 struct SecurityScopedFileAccess {
     typealias CoordinateAccess = (URL, (URL) throws -> Void) throws -> Void
@@ -38,20 +39,24 @@ struct SecurityScopedFileAccess {
     }
 
     func withReadAccess<T>(to url: URL, _ operation: (URL) throws -> T) throws -> T {
-        try withCoordinatedAccess(to: url, coordinate: coordinateReading, operation)
+        try withCoordinatedAccess(to: url, coordinate: coordinateReading, failure: .fileReadUnknown, operation)
     }
 
     func withWriteAccess<T>(to url: URL, _ operation: (URL) throws -> T) throws -> T {
-        try withCoordinatedAccess(to: url, coordinate: coordinateWriting, operation)
+        try withCoordinatedAccess(to: url, coordinate: coordinateWriting, failure: .fileWriteUnknown, operation)
     }
 
     private func withCoordinatedAccess<T>(
         to url: URL,
         coordinate: CoordinateAccess,
+        failure: CocoaError.Code,
         _ operation: (URL) throws -> T
     ) throws -> T {
         try withoutActuallyEscaping(operation) { escapingOperation in
             try withAccess(to: url) {
+                guard !url.isKnownNonregularFile else {
+                    throw CocoaError(failure, userInfo: [NSURLErrorKey: url])
+                }
                 var result: Result<T, Error>?
 
                 try coordinate(url) { coordinatedURL in
