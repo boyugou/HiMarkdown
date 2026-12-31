@@ -226,6 +226,21 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testWordSelectionAcrossTrailingSpaceDoesNotStopInsideARevealedAddress() {
+        for gap in [" ", "\t", "\u{3000}"] {
+            let host = editor("See [night](plans/nig^ht.md)" + gap)
+            let view = host.container.textView
+            view.doCommand(by: #selector(NSResponder.moveToEndOfParagraph(_:)))
+            view.doCommand(by: #selector(NSResponder.moveWordLeftAndModifySelection(_:)))
+            XCTAssertEqual(
+                (view.string as NSString).substring(with: view.selectedRange()),
+                "[night](plans/night.md)" + gap
+            )
+            view.insertText("tomorrow", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, "See tomorrow")
+        }
+    }
+
     func testRapidWordDeletionAfterAParagraphJumpTakesTheWholeLink() {
         let host = editor("See [sky](plans/nig^ht.md)")
         let view = host.container.textView

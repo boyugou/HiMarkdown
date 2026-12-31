@@ -13,7 +13,7 @@ extension MarkdownTextView {
         // including word, paragraph, and document movement.
         let command = NSStringFromSelector(selector)
         if command.hasPrefix("move") || command.hasPrefix("delete") {
-            settleInlineMarkupBeforeCommand()
+            settleInlineMarkupBeforeCommand(byWord: command.contains("Word"))
         }
         guard command.hasSuffix("AndModifySelection:") else {
             super.doCommand(by: selector)

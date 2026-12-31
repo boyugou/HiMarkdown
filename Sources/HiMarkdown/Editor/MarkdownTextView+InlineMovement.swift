@@ -23,7 +23,7 @@ extension MarkdownTextView {
 
     /// A paragraph jump can leave the address under the next keystroke
     /// until the scheduled render runs. Only settle a change in visibility.
-    func settleInlineMarkupBeforeCommand() {
+    func settleInlineMarkupBeforeCommand(byWord: Bool) {
         guard let editor = markdownContainer, !editor.sourceCodeMode, !hasMarkedText(),
               !editor.isApplyingRendering, !editor.isApplyingExternalUpdate, !editor.isApplyingStructuredEdit,
               editor.lastRenderedTextVersion == editor.textVersion,
@@ -32,12 +32,15 @@ extension MarkdownTextView {
               let spans = editor.lastRenderedSourceOrderedSpans, !spans.isEmpty,
               let index = editor.lastRenderedSpanIndex else { return }
 
-        let nearby = index.candidateIndices(touching: caret)
+        // A word command can cross the gap beside a link in one step.
+        let start = byWord ? inlineWordEdge(from: caret.location, forward: false) : caret.location
+        let end = byWord ? inlineWordEdge(from: caret.location, forward: true) : caret.location
+        let nearby = index.candidateIndices(touching: NSRange(location: start, length: end - start))
         guard !nearby.isEmpty else { return }
         let before = MarkupVisibilityPolicy(activeRanges: previous).resolvingInlineCaret(in: spans, using: index)
         let after = MarkupVisibilityPolicy(activeRanges: [caret]).resolvingInlineCaret(in: spans, using: index)
         for span in spans[nearby] where MarkupVisibilityPolicy.hasEditableBody(span) {
-            guard NSMaxRange(span.sourceRange) >= caret.location,
+            guard NSMaxRange(span.sourceRange) >= start,
                   before.visibility(for: span, in: string) != after.visibility(for: span, in: string) else { continue }
             editor.applyMarkdownRendering(preservingSelection: true)
             return
@@ -88,18 +91,23 @@ extension MarkdownTextView {
         return original.length == 0 ? character : NSUnionRange(original, character)
     }
 
+    private func inlineWordEdge(from caret: Int, forward: Bool) -> Int {
+        let source = string as NSString
+        var edge = caret
+        while forward ? edge < source.length : edge > 0 {
+            let unit = source.character(at: forward ? edge : edge - 1)
+            guard let scalar = UnicodeScalar(unit), CharacterSet.whitespaces.contains(scalar) else { break }
+            edge += forward ? 1 : -1
+        }
+        return edge
+    }
+
     /// Use the same visible word for Option-arrows, selection and deletion.
     /// A complete step can stay in prose outside the markers. A selection
     /// beginning against the text must leave the address intact for typing.
     func foldedWord(from caret: Int, forward: Bool) -> (caret: Int, selection: NSRange, returnEdge: Int?)? {
         guard let editor = markdownContainer, !editor.sourceCodeMode, !hasMarkedText() else { return nil }
-        let source = string as NSString
-        var edge = caret
-        while forward ? edge < source.length : edge > 0 {
-            let unit = source.character(at: forward ? edge : edge - 1)
-            guard unit == 0x20 || unit == 0x09 else { break }
-            edge += forward ? 1 : -1
-        }
+        let edge = inlineWordEdge(from: caret, forward: forward)
         guard let span = foldedSpan(beside: edge, forward: forward),
               let word = editor.displayedWord(beside: caret, forward: forward) else { return nil }
         let body = span.contentRange
