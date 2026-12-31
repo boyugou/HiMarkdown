@@ -42,15 +42,21 @@ final class MarkdownEditorGeometryTests: XCTestCase {
                         + manager.location(forGlyphAt: glyph).x
                 }
                 let emptyX = insertionColumn()
-                var gutterNumbers: [Int] = []
-                view
-                    .enumerateCodeBlockLineNumbers(in: view.bounds) { style, _, _ in
-                        gutterNumbers.append(style.lineNumber)
+                func gutter() -> [(number: Int, baseline: CGFloat)] {
+                    var rows: [(Int, CGFloat)] = []
+                    view.enumerateCodeBlockLineNumbers(in: view.bounds) { style, _, baseline in
+                        rows.append((style.lineNumber, baseline))
                     }
-                XCTAssertEqual(gutterNumbers, Array(1...number))
+                    return rows
+                }
+                let rows = gutter()
+                XCTAssertEqual(rows.map(\.number), Array(1...number))
+                let emptyBaseline = try XCTUnwrap(rows.last?.baseline)
                 view.insertText("x", replacementRange: NSRange(location: offset, length: 0))
                 container.applyMarkdownRendering(preservingSelection: true)
                 XCTAssertEqual(emptyX, insertionColumn(), accuracy: 1, "empty and filled line \(number)")
+                let filledBaseline = try XCTUnwrap(gutter().last?.baseline)
+                XCTAssertEqual(emptyBaseline, filledBaseline, accuracy: 0.5, "first character moved the line number")
                 XCTAssertEqual(view.string, prefix + "x" + newline + "```")
             }
         }

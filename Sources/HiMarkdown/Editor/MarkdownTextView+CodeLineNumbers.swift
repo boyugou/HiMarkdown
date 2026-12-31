@@ -49,7 +49,11 @@ extension MarkdownTextView {
                 .offsetBy(dx: origin.x, dy: origin.y)
             row.origin.x += inset
             row.size.width -= inset
-            if row.intersects(band) {
+            guard row.intersects(band) else { return }
+            if let storage = textStorage as? MarkdownTextStorage, storage.isSourceLineBreak(at: start),
+               let font = storage.attribute(.font, at: start, effectiveRange: nil) as? NSFont {
+                draw(style, row, layoutManager.emptyCodeBaseline(in: row, font: font))
+            } else {
                 draw(style, row, row.minY + layoutManager.location(forGlyphAt: glyph).y)
             }
         }
@@ -83,7 +87,6 @@ extension MarkdownTextView {
         let origin = textContainerOrigin
         let band = NSRect(x: origin.x, y: dirtyRect.minY, width: textContainer.size.width, height: dirtyRect.height)
         let font = container.renderer.codeFont(ofSize: CGFloat(container.renderSettings.bodyFontSize))
-        let descent = layoutManager.defaultLineHeight(for: font) - layoutManager.defaultBaselineOffset(for: font)
         if let visible = visibleCharacterRange(for: band) {
             var index = MarkdownTextStorage.sourceLineIndex(at: visible.location, in: starts)
             while index < starts.count, starts[index] < NSMaxRange(visible) {
@@ -96,10 +99,8 @@ extension MarkdownTextView {
                         dy: origin.y
                     )
                     if rect.intersects(band) {
-                        // A newline glyph sits at the bottom of its fragment.
-                        // Use the code font's baseline for both kinds of empty row.
                         let baseline = storage.isSourceLineBreak(at: location)
-                            ? rect.maxY - descent
+                            ? layoutManager.emptyCodeBaseline(in: rect, font: font)
                             : rect.minY + layoutManager.location(forGlyphAt: glyph).y
                         draw(index + 1, rect, baseline)
                     }
@@ -112,7 +113,7 @@ extension MarkdownTextView {
               layoutManager.extraLineFragmentTextContainer === textContainer else { return }
         let rect = layoutManager.extraLineFragmentRect.offsetBy(dx: origin.x, dy: origin.y)
         guard rect.intersects(band) else { return }
-        draw(starts.count, rect, rect.maxY - descent)
+        draw(starts.count, rect, layoutManager.emptyCodeBaseline(in: rect, font: font))
     }
 
     private func drawCodeLineNumber(
@@ -148,5 +149,14 @@ extension MarkdownTextView {
         // this flipped view, so subtract the ascender to seat the baseline.
         let y = baseline - font.ascender
         string.draw(at: NSPoint(x: x, y: y), withAttributes: attributes)
+    }
+}
+
+private extension NSLayoutManager {
+    /// TextKit puts the newline glyph at the bottom of its fragment. Align
+    /// empty rows with the first character the user will type there.
+    func emptyCodeBaseline(in row: NSRect, font: NSFont) -> CGFloat {
+        let descent = defaultLineHeight(for: font) - defaultBaselineOffset(for: font)
+        return row.maxY - descent
     }
 }
