@@ -49,6 +49,15 @@ final class MarkdownTextStorageEditTracker: NSObject, NSTextStorageDelegate {
     private func sourceDidChange(_ editedRange: NSRange, delta: Int) {
         guard let container else { return }
         container.textVersion &+= 1
+        let view = container.textView
+        if container.isApplyingExternalUpdate || container.sourceCodeMode || view.isPerformingPaste
+            || view.isPerformingDrop || container.structuredHistoryManager != nil {
+            container.tableSourceInput = .init()
+        } else {
+            container.tableSourceInput.editEnd = container.isApplyingStructuredEdit
+                ? container.tableSourceInput.navigationTarget
+                : NSMaxRange(editedRange)
+        }
         container.footnoteHistory.sourceDidChange(editedRange: editedRange, delta: delta)
         container.remapPendingReparseRange(forEditedRange: editedRange, delta: delta)
         container.cancelTableCellEditorAfterForeignEdit()

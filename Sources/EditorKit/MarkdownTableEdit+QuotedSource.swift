@@ -36,6 +36,25 @@ public extension MarkdownTableEditor {
         let row = table.rowIndex == 0 ? 0 : table.rowIndex - (table.isHeaderless ? 2 : 1)
         return (row, table.columnIndex)
     }
+
+    /// Source navigation should count cells without including the ">" of
+    /// each row. Move and insertion both use the same original coordinates.
+    static func quotedTabNavigation(
+        text: String, tableRange: NSRange, caret: Int, isBackward: Bool
+    ) -> TabNavigationResult? {
+        guard let projection = QuotedTableSource(text: text, range: tableRange),
+              let offset = projection.projectedOffset(at: caret),
+              let result = tabNavigation(
+                  text: projection.markdown, selectedRange: NSRange(location: offset, length: 0),
+                  isBackward: isBackward
+              ) else { return nil }
+        switch result {
+        case .moveCursor(let range):
+            return .moveCursor(to: projection.originalCellRange(range))
+        case .insertEdit(let edit):
+            return projection.translate(edit).map(TabNavigationResult.insertEdit)
+        }
+    }
 }
 
 private struct QuotedTableSource {
