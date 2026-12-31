@@ -52,6 +52,10 @@ public final class RecentDocumentsStore: @unchecked Sendable {
             .map { URL(fileURLWithPath: $0) }
     }
 
+    /// Quick Open already has the folder's files. No need to stat all
+    /// recent files, including files on unrelated volumes, to sort that list.
+    var pathsForRanking: [String] { storedPathsSnapshot() }
+
     /// Whether any recent-document history is persisted, including hidden
     /// entries for temporarily unavailable files or unmounted volumes.
     public var hasStoredEntries: Bool {

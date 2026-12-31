@@ -1,6 +1,6 @@
 import Foundation
 
-/// Fuzzy file matching for the workspace Quick Open palette (⌘P).
+/// Fuzzy file matching for the workspace Quick Open palette (⇧⌘P).
 ///
 /// Flattens the folder tree to its files and ranks them against a query by a
 /// subsequence fuzzy match on the file name, with bonuses for matches at word
@@ -8,7 +8,7 @@ import Foundation
 /// ahead of incidental matches. Pure logic over `WorkspaceFileNode`, so the
 /// matching and ranking are unit-testable.
 enum WorkspaceQuickOpen {
-    enum SectionKind: Equatable {
+    enum SectionKind: Equatable, Sendable {
         case recent
         case folder
 
@@ -22,7 +22,7 @@ enum WorkspaceQuickOpen {
         }
     }
 
-    struct Section: Equatable, Identifiable {
+    struct Section: Equatable, Identifiable, Sendable {
         let kind: SectionKind
         let files: [WorkspaceFileNode]
 
@@ -52,9 +52,11 @@ enum WorkspaceQuickOpen {
         guard !trimmed.isEmpty else {
             return files.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         }
-        let scored = files.compactMap { file -> (node: WorkspaceFileNode, score: Int)? in
-            guard let score = bestFuzzyScore(query: trimmed, file: file) else { return nil }
-            return (file, score)
+        let characters = Array(trimmed.lowercased())
+        var scored: [(node: WorkspaceFileNode, score: Int)] = []
+        for file in files {
+            if Task.isCancelled { return [] }
+            if let score = bestFuzzyScore(query: characters, file: file) { scored.append((file, score)) }
         }
         return scored.sorted { lhs, rhs in
             if lhs.score != rhs.score { return lhs.score > rhs.score }
@@ -63,44 +65,62 @@ enum WorkspaceQuickOpen {
         }.map(\.node)
     }
 
-    /// Ranked Quick Open sections. Recent workspace files are promoted into
-    /// their own group, preserving recent-document order, while the remaining
-    /// matches stay in the ordinary folder group.
-    static func sections(files: [WorkspaceFileNode], query: String, recentURLs: [URL]) -> [Section] {
-        let ranked = rank(files: files, query: query)
-        guard !ranked.isEmpty else { return [] }
+    static let displayLimit = 50
 
-        // Merge on duplicate resolved paths instead of trapping: the folder tree
-        // follows symlinks, so two distinct nodes (e.g. sibling symlinks to one
-        // target, or a directory symlink re-entering the tree) can resolve to the
-        // same real path. Keep the first (best-ranked) node for that path.
-        let rankedByPath = Dictionary(
-            ranked.map { (normalizedPath($0.url), $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        var recentFiles: [WorkspaceFileNode] = []
-        var recentPaths: Set<String> = []
-        for url in recentURLs {
-            let path = normalizedPath(url)
-            guard let file = rankedByPath[path], !recentPaths.contains(path) else { continue }
-            recentFiles.append(file)
-            recentPaths.insert(path)
-        }
-
-        let folderFiles = ranked.filter { !recentPaths.contains(normalizedPath($0.url)) }
-        var sections: [Section] = []
-        if !recentFiles.isEmpty {
-            sections.append(Section(kind: .recent, files: recentFiles))
-        }
-        if !folderFiles.isEmpty {
-            sections.append(Section(kind: .folder, files: folderFiles))
-        }
-        return sections
+    struct Folder: Equatable, Sendable {
+        let files: [WorkspaceFileNode]
+        let recentPaths: [String]
     }
 
-    private static func bestFuzzyScore(query: String, file: WorkspaceFileNode) -> Int? {
-        let nameScore = fuzzyScore(query: query, candidate: file.name)
-        let pathScore = fuzzyScore(query: query, candidate: file.url.path)
+    /// Resolve aliases once for a folder snapshot. Moving the selection and
+    /// typing another letter never need to touch the file system.
+    struct Index: Sendable {
+        let folder: Folder
+        private let recentOrder: [URL: Int]
+
+        init(_ folder: Folder) {
+            self.folder = folder
+            var order: [URL: Int] = [:]
+            if !folder.recentPaths.isEmpty {
+                var positions: [String: Int] = [:]
+                for (i, path) in folder.recentPaths.enumerated() {
+                    if positions[path] == nil { positions[path] = i }
+                }
+                for file in folder.files {
+                    if Task.isCancelled { break }
+                    if let position = positions[normalizedPath(file.url)] { order[file.url] = position }
+                }
+            }
+            recentOrder = order
+        }
+
+        /// Keep the best-ranked spelling of each recent file, in recent
+        /// order. The two groups share the palette's display limit.
+        func sections(query: String, limit: Int = displayLimit) -> [Section] {
+            guard limit > 0, !Task.isCancelled else { return [] }
+            var recent: [Int: WorkspaceFileNode] = [:]
+            var rest: [WorkspaceFileNode] = []
+            for file in rank(files: folder.files, query: query) {
+                if let position = recentOrder[file.url] {
+                    if recent[position] == nil { recent[position] = file }
+                } else if rest.count < limit {
+                    rest.append(file)
+                }
+                if recent.count == recentOrder.count, rest.count + recent.count >= limit { break }
+            }
+            let first = recent.keys.sorted().prefix(limit).compactMap { recent[$0] }
+            var sections: [Section] = []
+            if !first.isEmpty { sections.append(Section(kind: .recent, files: first)) }
+            if first.count < limit, !rest.isEmpty {
+                sections.append(Section(kind: .folder, files: Array(rest.prefix(limit - first.count))))
+            }
+            return sections
+        }
+    }
+
+    private static func bestFuzzyScore(query: [Character], file: WorkspaceFileNode) -> Int? {
+        let nameScore = fuzzyScore(queryChars: query, candidate: file.name)
+        let pathScore = fuzzyScore(queryChars: query, candidate: file.url.path)
         switch (nameScore, pathScore) {
         case let (name?, path?):
             return max(name + 20, path)
@@ -130,14 +150,18 @@ enum WorkspaceQuickOpen {
     /// (e.g. `tests` for `test`) scores above an incidental scatter match.
     /// Candidates are short file names/paths, so O(query × candidate) is cheap.
     static func fuzzyScore(query: String, candidate: String) -> Int? {
-        let queryChars = Array(query.lowercased())
+        fuzzyScore(queryChars: Array(query.lowercased()), candidate: candidate)
+    }
+
+    private static let separators: Set<Character> = [" ", "-", "_", ".", "/"]
+
+    private static func fuzzyScore(queryChars: [Character], candidate: String) -> Int? {
         let candidateChars = Array(candidate.lowercased())
         let n = queryChars.count
         guard n > 0 else { return 0 }
         let m = candidateChars.count
         guard m >= n else { return nil }
 
-        let separators: Set<Character> = [" ", "-", "_", ".", "/"]
         let negInf = Int.min / 2
 
         // Rolling DP over candidate positions. For the candidate prefix length i:
@@ -149,24 +173,23 @@ enum WorkspaceQuickOpen {
         best[0] = 0
         var match = Array(repeating: negInf, count: n + 1)
 
+        // Walk the query backwards so both predecessors still refer to
+        // the previous candidate character. Reuse the two rows in place.
         for i in 1...m {
-            var bestCur = Array(repeating: negInf, count: n + 1)
-            var matchCur = Array(repeating: negInf, count: n + 1)
-            bestCur[0] = 0
-            let atBoundary = i - 1 == 0 || separators.contains(candidateChars[i - 2])
-            let boundaryBonus = atBoundary ? 5 : 0
-            for j in 1...min(i, n) where candidateChars[i - 1] == queryChars[j - 1] {
+            let atBoundary = i == 1 || separators.contains(candidateChars[i - 2])
+            let bonus = atBoundary ? 6 : 1
+            var j = min(i, n)
+            while j > 0 {
                 let consecutive = match[j - 1] == negInf ? negInf : match[j - 1] + 3
-                let prior = Swift.max(consecutive, best[j - 1])
-                if prior != negInf {
-                    matchCur[j] = prior + 1 + boundaryBonus
+                let prior = max(consecutive, best[j - 1])
+                if prior != negInf, candidateChars[i - 1] == queryChars[j - 1] {
+                    match[j] = prior + bonus
+                    best[j] = max(best[j], match[j])
+                } else {
+                    match[j] = negInf
                 }
+                j -= 1
             }
-            for j in 1...n {
-                bestCur[j] = Swift.max(best[j], matchCur[j])
-            }
-            best = bestCur
-            match = matchCur
         }
         return best[n] == negInf ? nil : best[n]
     }

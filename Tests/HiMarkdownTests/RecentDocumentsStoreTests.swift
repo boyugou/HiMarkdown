@@ -31,6 +31,16 @@ final class RecentDocumentsStoreTests: XCTestCase {
         )
     }
 
+    func testFolderRankingUsesHistoryWithoutAccessingFilesOnOtherVolumes() {
+        let store = RecentDocumentsStore(userDefaults: defaults, fileExists: { _ in
+            XCTFail("Showing a folder should not probe files in another location")
+            return false
+        })
+        let paths = ["/Volumes/Drive/Budget.md", "/Volumes/Other/Archive.md"]
+        paths.reversed().forEach { store.recordResolvedPath($0) }
+        XCTAssertEqual(store.pathsForRanking, paths)
+    }
+
     func testRecordedURLAppearsFirst() {
         let store = makeStore()
         let url = URL(fileURLWithPath: "/tmp/a.md")

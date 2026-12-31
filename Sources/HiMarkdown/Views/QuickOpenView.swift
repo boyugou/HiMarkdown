@@ -7,36 +7,23 @@ import SwiftUI
 struct QuickOpenView: View {
     let files: [WorkspaceFileNode]
     let workspaceRoot: URL?
-    let recentURLs: [URL]
+    let recentPaths: [String]
     let onOpen: (URL) -> Void
     let onCancel: () -> Void
 
     @State private var query = ""
-    @State private var selectedIndex = 0
+    @State private var selection = WorkspaceQuickOpen.Selection()
+    @State private var index: WorkspaceQuickOpen.Index?
     @FocusState private var fieldFocused: Bool
 
-    /// Ranked results, capped so a huge folder stays responsive.
-    private var results: [WorkspaceFileNode] {
-        Array(sections.flatMap(\.files).prefix(50))
-    }
-
-    private var sections: [WorkspaceQuickOpen.Section] {
-        var remaining = 50
-        return WorkspaceQuickOpen.sections(files: files, query: query, recentURLs: recentURLs).compactMap { section in
-            guard remaining > 0 else { return nil }
-            let visible = Array(section.files.prefix(remaining))
-            remaining -= visible.count
-            return visible.isEmpty ? nil : WorkspaceQuickOpen.Section(kind: section.kind, files: visible)
-        }
-    }
-
-    /// `selectedIndex` clamped to the current results (which shrink as the query
-    /// narrows), so highlighting and Return always target a valid row.
-    private var selection: Int {
-        results.isEmpty ? 0 : min(max(0, selectedIndex), results.count - 1)
+    private var request: WorkspaceQuickOpen.Request {
+        .init(folder: .init(files: files, recentPaths: recentPaths), query: query)
     }
 
     var body: some View {
+        let input = request
+        let ready = selection.isShowing(input)
+        let selected = ready ? selection.selectedURL : nil
         VStack(spacing: 0) {
             TextField(L("Open Quickly"), text: $query)
                 .textFieldStyle(.plain)
@@ -44,27 +31,34 @@ struct QuickOpenView: View {
                 .padding(.horizontal, Spacing.xLarge)
                 .padding(.vertical, Spacing.large)
                 .focused($fieldFocused)
-                .onSubmit(openSelected)
+                .onSubmit {
+                    if let url = selection.submit(request) { onOpen(url) }
+                }
 
             Divider()
 
-            if results.isEmpty {
-                Text(query.isEmpty ? L("No files in this folder.") : L("No matches."))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if selection.sections.isEmpty {
+                ZStack {
+                    if ready {
+                        Text(query.isEmpty ? L("No files in this folder.") : L("No matches."))
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ProgressView().controlSize(.small)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     List {
-                        ForEach(sections) { section in
+                        ForEach(selection.sections) { section in
                             Section {
                                 ForEach(section.files) { node in
-                                    Button { onOpen(node.url) } label: {
-                                        row(
-                                            for: node,
-                                            isSelected: results.indices.contains(selection) && results[selection]
-                                                .id == node.id
-                                        )
+                                    Button {
+                                        guard selection.isShowing(request) else { return }
+                                        onOpen(node.url)
+                                    } label: {
+                                        row(for: node, isSelected: node.url == selected)
                                     }
                                     .buttonStyle(.plain)
                                     .listRowSeparator(.hidden)
@@ -80,28 +74,39 @@ struct QuickOpenView: View {
                         }
                     }
                     .listStyle(.plain)
-                    .onChange(of: selection) { _, sel in
-                        if results.indices.contains(sel) { proxy.scrollTo(results[sel].id) }
+                    .allowsHitTesting(ready)
+                    .accessibilityHidden(!ready)
+                    .onChange(of: selected, initial: true) { _, url in
+                        if let url { proxy.scrollTo(url) }
                     }
                 }
             }
         }
         .frame(width: 540, height: 420)
         .onAppear { fieldFocused = true }
-        .onChange(of: query) { _, _ in selectedIndex = 0 }
-        .onKeyPress(.downArrow) { moveSelection(1); return .handled }
-        .onKeyPress(.upArrow) { moveSelection(-1); return .handled }
-        .onExitCommand(perform: onCancel)
+        .task(id: input) { await update(input) }
+        .onKeyPress(.downArrow) { selection.move(1, for: request); return .handled }
+        .onKeyPress(.upArrow) { selection.move(-1, for: request); return .handled }
+        .onExitCommand {
+            selection.cancel()
+            onCancel()
+        }
     }
 
-    private func moveSelection(_ delta: Int) {
-        guard !results.isEmpty else { return }
-        selectedIndex = min(max(0, selection + delta), results.count - 1)
-    }
-
-    private func openSelected() {
-        guard results.indices.contains(selection) else { return }
-        onOpen(results[selection].url)
+    private func update(_ input: WorkspaceQuickOpen.Request) async {
+        selection.begin(input)
+        let worker = Task.detached(priority: .userInitiated) { [index] in
+            let current = index.flatMap { $0.folder == input.folder ? $0 : nil } ?? .init(input.folder)
+            return (current, current.sections(query: input.query))
+        }
+        let (current, sections) = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
+        }
+        guard !Task.isCancelled, request == input else { return }
+        index = current
+        if let url = selection.show(sections, for: input) { onOpen(url) }
     }
 
     private func row(for node: WorkspaceFileNode, isSelected: Bool) -> some View {
