@@ -7,7 +7,7 @@ import UniformTypeIdentifiers
 struct DocumentPrompts {
     var unsavedChanges = UnsavedChangesPrompt()
     var chooseEncoding: @MainActor () -> ManualTextEncoding? = Self.promptForEncoding
-    var confirmReopen = DocumentRevertPrompt()
+    var confirmReopen: @MainActor (MarkdownDocument, ManualTextEncoding) -> Bool = Self.confirmReopening
     var saveLocation = SaveDocumentPanelPresenter()
     var newName: @MainActor (_ current: String) -> String? = Self.askForName
     var newFolder: @MainActor (_ current: URL) -> URL? = Self.askForFolder

@@ -34,6 +34,20 @@ final class ReopeningWithEncodingTests: HiddenWindowsTestCase {
         XCTAssertEqual(window.texts, ["One more"])
     }
 
+    func testAMissingFileNeverAsksToDiscardTheOnlyCopy() async throws {
+        let file = try app.file("Draft.md", "One")
+        let window = try await app.open(.files([file]), showing: ["Draft.md"])
+        app.chooseEncoding = { .utf8 }
+        try app.type(" more", in: window)
+        try FileManager.default.removeItem(at: file)
+        app.command(.reopenHiMarkdownWithEncoding, in: window)
+        try await app.wait("the read error was reported") { !self.app.reports.isEmpty }
+        XCTAssertEqual(app.askedToDiscard, [])
+        XCTAssertEqual(window.texts, ["One more"])
+        XCTAssertTrue(try XCTUnwrap(window.active).isDirty)
+        XCTAssertFalse(app.exists(file))
+    }
+
     func testReopeningWaitsForAWriteThatAlreadyStarted() async throws {
         let file = try app.file("Notes.md", "Before")
         let window = try await app.open(.files([file]), showing: ["Notes.md"])

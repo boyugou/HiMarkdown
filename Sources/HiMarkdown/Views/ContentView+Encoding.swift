@@ -13,9 +13,7 @@ extension ContentView {
                 )
                 return nil
             }
-            guard let encoding = prompts.chooseEncoding(), document == current,
-                  !current.isDirty || prompts.confirmReopen.shouldRevert(current), document == current
-            else { return nil }
+            guard let encoding = prompts.chooseEncoding(), document == current else { return nil }
             do {
                 guard let reopened = try documentAccessService.reopen(current, as: encoding) else {
                     AlertPresenter.presentMessage(
@@ -27,6 +25,8 @@ extension ContentView {
                     )
                     return nil
                 }
+                guard document == current,
+                      !current.isDirty || prompts.confirmReopen(current, encoding) else { return nil }
                 return reopened
             } catch {
                 prompts.report(error, L("Could not read the file"))
@@ -37,6 +37,17 @@ extension ContentView {
 }
 
 extension DocumentPrompts {
+    static func confirmReopening(_ document: MarkdownDocument, as encoding: ManualTextEncoding) -> Bool {
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = L("Reopen with Encoding")
+        alert.informativeText = "\(document.displayName) · \(encoding.displayName)\n\n"
+            + L("Your current unsaved changes will be discarded.")
+        alert.addButton(withTitle: L("Discard Changes")).hasDestructiveAction = true
+        alert.addButton(withTitle: L("Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
     /// Modal encoding picker (a popup in an alert). Returns the chosen encoding
     /// or `nil` if cancelled.
     static func promptForEncoding() -> ManualTextEncoding? {
