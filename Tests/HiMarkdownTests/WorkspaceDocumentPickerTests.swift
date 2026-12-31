@@ -3,8 +3,10 @@ import XCTest
 @testable import HiMarkdown
 
 @MainActor
-final class WorkspaceDocumentPickerTests: HiddenWindowsTestCase {
+final class WorkspaceDocumentPickerTests: XCTestCase {
     func testQuickOpenKeepsThePreviousSelectionBehindTheSheetUntilTheNewEditorIsReady() async throws {
+        let app = try HiddenWindowsApp(hostsWorkspacePicker: true)
+        defer { app.end() }
         let old = try app.file("Old.md", "Keep this note")
         let next = try app.file("Visit.md", "Describe the river")
         let window = try await app.open(.files([old], folder: app.folder(app.directory)), showing: ["Old.md"])
@@ -24,14 +26,14 @@ final class WorkspaceDocumentPickerTests: HiddenWindowsTestCase {
         let field = try XCTUnwrap(sheet.firstResponder as? NSTextView)
         field.insertText("Visit", replacementRange: field.selectedRange())
         field.insertNewline(nil)
-        try await app.wait("a read of Visit.md") { self.app.disk.isWaiting(for: next) }
+        try await app.wait("a read of Visit.md") { app.disk.isWaiting(for: next) }
         XCTAssertTrue(host.attachedSheet === sheet)
         XCTAssertEqual(editor.selectedRange(), NSRange(location: 5, length: 4))
 
         app.disk.letGo(next)
         try await app.wait("the chosen note with the keyboard") {
             guard host.attachedSheet == nil, window.active?.displayName == "Visit.md" else { return false }
-            let view = try self.app.editor(in: window)
+            let view = try app.editor(in: window)
             return view.string == "Describe the river" && host.firstResponder === view
         }
         let target = try app.editor(in: window)

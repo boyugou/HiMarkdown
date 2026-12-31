@@ -38,9 +38,10 @@ final class HiddenWindowsApp {
 
     private var hosted: [UUID: NSWindow] = [:]
     private var startup = StartupDocumentRestoreCoordinator()
-    private let panels = PanelGuard()
+    private let panels: PanelGuard
 
-    init() throws {
+    init(hostsWorkspacePicker: Bool = false) throws {
+        panels = PanelGuard(hostsWorkspacePicker: hostsWorkspacePicker)
         directory = try makeMarkdownTextViewTemporaryDirectory().resolvingSymlinksInPath()
         recovery = CrashRecoveryStore(directory: directory.appendingPathComponent("Recovery"))
         sessionFile = directory.appendingPathComponent("Windows.json")
@@ -505,7 +506,7 @@ private final class PanelGuard {
     weak var keyWindow: NSWindow?
     private var restore: [() -> Void] = []
 
-    init() {
+    init(hostsWorkspacePicker: Bool) {
         _ = NSApplication.shared
         let runAlert: @convention(block) (NSAlert) -> Int = { [weak self] alert in
             MainActor.assumeIsolated { self?.opened.append("alert \(alert.messageText)") }
@@ -520,7 +521,7 @@ private final class PanelGuard {
         let sheet: @convention(block) (NSWindow, NSWindow, AnyObject?) -> Void = { [weak self] _, _, _ in
             MainActor.assumeIsolated { self?.opened.append("sheet") }
         }
-        replace(NSWindow.self, #selector(NSWindow.beginSheet(_:completionHandler:)), sheet)
+        if !hostsWorkspacePicker { replace(NSWindow.self, #selector(NSWindow.beginSheet(_:completionHandler:)), sheet) }
         let key: @convention(block) (AnyObject) -> NSWindow? = { [weak self] _ in
             MainActor.assumeIsolated { self?.keyWindow }
         }
