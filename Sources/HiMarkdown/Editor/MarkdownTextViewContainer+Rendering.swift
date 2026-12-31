@@ -437,7 +437,7 @@ extension MarkdownTextViewContainer {
         // or inset column the view can be far wider, so fitting to `bounds.width`
         // left tables narrower than the text and could oversize images.
         let contentColumnWidth = snapshot.width
-        let literalTableCaret = self.literalTableCaret(in: activeRanges)
+        let literalTableCaret = self.literalTableCaret(in: activeRanges, resolution: resolution)
         func render(window: NSRange?) -> NSAttributedString {
             renderer.render(
                 document: resolution.document,

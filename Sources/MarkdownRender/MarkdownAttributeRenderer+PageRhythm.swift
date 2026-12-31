@@ -72,10 +72,36 @@ extension MarkdownAttributeRenderer {
     /// `blocks`. That line has no character that could hold a style.
     public func lastLineTypingAttributes(after blocks: [MarkdownBlock], in source: NSString)
         -> [NSAttributedString.Key: Any] {
-        let paragraph = bodyParagraphStyle()
-        paragraph.paragraphSpacingBefore = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
+        let gap = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
             .gapAboveLastLine(rhythm: MarkdownPageRhythm(metrics: metrics))
-        return bodyTypingAttributes.merging([.paragraphStyle: paragraph]) { $1 }
+        return paragraphTypingAttributes(gap: gap)
+    }
+
+    public var gapAfterPanel: CGFloat {
+        MarkdownPageRhythm(metrics: metrics).gap(from: .panel, to: .text(inItem: false), acrossEmptyLine: true)
+    }
+
+    public func gapAfterGeneratedBlock(in text: NSAttributedString, endingAt end: Int) -> CGFloat {
+        guard end > 0, end <= text.length,
+              text.attribute(.hiMarkdownThematicBreakLine, at: end - 1, effectiveRange: nil) != nil else { return 0 }
+        return MarkdownPageRhythm(metrics: metrics).gap(from: .rule, to: .text(inItem: false), acrossEmptyLine: false)
+    }
+
+    /// Match the eventual paragraph while an input method owns the draft.
+    /// There is no parse of the provisional text to style the blank line.
+    public func provisionalParagraphBreaks(_ breaks: String, beforePanel: Bool) -> NSAttributedString {
+        let result = NSMutableAttributedString(string: breaks, attributes: bodyTypingAttributes)
+        let source = breaks as NSString
+        let firstLine = source.lineRange(for: NSRange(location: 0, length: 0))
+        if firstLine.length < source.length {
+            let gap = beforePanel
+                ? MarkdownPageRhythm(metrics: metrics)
+                    .gap(from: .text(inItem: false), to: .panel, acrossEmptyLine: true)
+                : gapAfterPanel
+            let blank = NSRange(location: firstLine.length, length: source.length - firstLine.length)
+            result.addAttributes(emptyLineAttributes(height: gap), range: blank)
+        }
+        return result
     }
 
     /// An empty line that is the gap between two blocks. It has no caret of its own.

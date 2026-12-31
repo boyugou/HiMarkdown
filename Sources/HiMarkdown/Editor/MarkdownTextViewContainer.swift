@@ -49,6 +49,8 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
+            tableSourceInput = .init()
+            navigatedBlockEdge = nil
             writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
             textView.needsDisplay = true
@@ -180,16 +182,34 @@ final class MarkdownTextViewContainer: NSView {
     /// by `textVersion` (see `coversDisplayMathConstructsMemoized`).
     var coversDisplayMathMemoVersion: Int = -1
     var coversDisplayMathMemoResult = true
+    /// An arrow can put the caret outside a rule or contents list. Typing
+    /// the final marker can put it at the same offset, still inside the line
+    /// (e.g. the first three stars of ***bold italic***).
+    var navigatedBlockEdge: Int? {
+        didSet {
+            let length = sourceTextStorage.length
+            guard length > 0, oldValue != navigatedBlockEdge, oldValue == length || navigatedBlockEdge == length,
+                  !sourceCodeMode, !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit,
+                  textView.hasCurrentRenderedSource, textView.hasGeneratedBlockLine(at: length - 1) else { return }
+            // Only the last fragment changes. No source edit is necessary
+            // to place a native caret on the line below the drawn object.
+            let last = NSRange(location: length - 1, length: 1)
+            textView.layoutManager?.invalidateLayout(forCharacterRange: last, actualCharacterRange: nil)
+        }
+    }
+
     /// Monotonic counter bumped by `textStorageEditTracker` on every
     /// character edit (typing/undo/redo/cut/paste/programmatic). Compared
     /// against `lastRenderedTextVersion` for O(1) cache validity checks.
     var textVersion: Int = 0 {
         didSet {
+            navigatedBlockEdge = nil
             pendingEmphasisPair = nil
             if isApplyingExternalUpdate { pendingInlineFormat = nil }
         }
     }
 
+    var tableSourceInput = MarkdownTableSourceInput()
     var lastRenderedTextVersion: Int = -1
     var taskContextParse: (version: Int, syntax: MarkdownSyntaxOptions, document: ParsedMarkdown)?
     var textStorageEditTracker: MarkdownTextStorageEditTracker?

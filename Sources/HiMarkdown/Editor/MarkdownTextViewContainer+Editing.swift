@@ -2,6 +2,11 @@ import AppKit
 
 extension MarkdownTextViewContainer {
     func applyReturnEdit(in selectedRange: NSRange) -> Bool {
+        if let paragraph = writingParagraph(in: selectedRange), singleSelectedRange() == selectedRange {
+            applyWritingParagraph(paragraph)
+            applyMarkdownRendering(preservingSelection: true)
+            return true
+        }
         // Front matter is verbatim metadata: a YAML sequence line (`- swift`)
         // must not trigger Markdown list continuation.
         guard !locationIsInLeadingFrontMatter(selectedRange.location) else { return false }

@@ -52,10 +52,13 @@ extension MarkdownTextViewContainer {
         var proposedSelections: [NSRange] = []
         var changesFormatting = false
         var mustSelect = false
+        var startsParagraph = false
         for (range, replacement) in replacements {
-            let change = formattedSelection(in: range)?.replacing(with: replacement)
+            let target = writingTarget(in: range)
+            let change = target?.replacing(with: replacement)
             switch change {
             case .edit(let edit):
+                if case .paragraph = target { startsParagraph = true }
                 changesFormatting = true
                 adjusted.append(edit)
                 proposedSelections.append(range)
@@ -111,6 +114,7 @@ extension MarkdownTextViewContainer {
                 edits, selectedRangeAfterEdit: caret, actionName: actionName, revealsSelectionAfterEdit: revealSelection
             )
         }
+        if startsParagraph { applyMarkdownRendering(preservingSelection: true) }
         return true
     }
 }

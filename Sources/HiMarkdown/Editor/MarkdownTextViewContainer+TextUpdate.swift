@@ -219,6 +219,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
         if changesTab {
             isChangingDocumentTab = false
             footnoteHistory = saved?.footnoteHistory ?? .init()
+            navigatedBlockEdge = sourceCodeMode ? nil : saved?.navigatedBlockEdge
             activeEditorTab?.presentation = nil
             scrollToTabViewportOrigin(saved?.viewport.origin ?? .zero)
             let moved = last.map { EditorTabViewport(origin: .zero, anchor: $0.viewport.anchor, layout: nil) }

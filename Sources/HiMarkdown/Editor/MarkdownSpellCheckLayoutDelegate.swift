@@ -26,6 +26,25 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
     /// thread, so the unchecked annotation is safe.
     nonisolated(unsafe) var exclusionIndex: MarkdownCodeRangeIndex?
 
+    private func insertionMetrics(in container: NSTextContainer, afterGeneratedBlock: Bool, length: Int)
+        -> (height: CGFloat, baseline: CGFloat, gap: CGFloat)? {
+        guard Thread.isMainThread, let view = container.textView as? MarkdownTextView else { return nil }
+        return MainActor.assumeIsolated {
+            guard let layout = view.layoutManager, let editor = view.markdownContainer,
+                  !afterGeneratedBlock || editor.navigatedBlockEdge == length else { return nil }
+            let renderer = editor.renderer
+            guard let font = renderer.bodyTypingAttributes[.font] as? NSFont else { return nil }
+            let gap = afterGeneratedBlock
+                ? renderer.gapAfterGeneratedBlock(in: editor.sourceTextStorage, endingAt: length)
+                : renderer.gapAfterPanel
+            return (
+                layout.defaultLineHeight(for: font) * CGFloat(renderer.settings.lineHeightMultiple),
+                layout.defaultBaselineOffset(for: font),
+                gap
+            )
+        }
+    }
+
     func layoutManager(
         _ layoutManager: NSLayoutManager,
         shouldUseTemporaryAttributes attrs: [NSAttributedString.Key: Any] = [:],
@@ -56,6 +75,24 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         // AppKit uses the *used* rect for its native insertion indicator and
         // input-method geometry, including at the end of a concealed directive.
         let naturalUsed = lineFragmentUsedRect.pointee
+        if NSMaxRange(charRange) == textStorage.length {
+            let last = textStorage.length - 1
+            let generated = textStorage.attribute(.hiMarkdownGeneratedBlockLine, at: last, effectiveRange: nil) != nil
+            let collapsedGrid = naturalUsed.height < 1
+                && textStorage.attribute(.hiMarkdownRenderedTable, at: last, effectiveRange: nil) != nil
+            if generated || collapsedGrid, let (height, baseline, gap) = insertionMetrics(
+                in: textContainer, afterGeneratedBlock: generated, length: textStorage.length
+            ) {
+                // A table ends in a collapsed row. A rule or contents list
+                // uses the same fragment for the drawing and the caret.
+                let line = lineFragmentRect.pointee
+                let offset = (generated ? line.height : 0) + gap
+                lineFragmentUsedRect.pointee = NSRect(x: line.minX, y: line.minY + offset, width: 0, height: height)
+                lineFragmentRect.pointee.size.height = offset + height
+                baselineOffset.pointee = offset + baseline
+                return true
+            }
+        }
         if naturalUsed.height > 30 || textStorage.attribute(
             .hiMarkdownFrozenBlockMarkup,
             at: charRange.location,

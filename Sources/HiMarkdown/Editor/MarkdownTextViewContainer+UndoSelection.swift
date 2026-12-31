@@ -5,6 +5,7 @@ struct MarkdownStructuredUndoSelection {
     let tableCell: (carrier: Int, row: Int, column: Int)?
     var revealsSelection = false
     var sourceCaret: Int? = nil
+    var navigatedBlockEdge: Int?
 
     init(ranges: [NSValue], tableCell: (carrier: Int, row: Int, column: Int)?, revealsSelection: Bool = false) {
         self.ranges = ranges
@@ -52,10 +53,16 @@ extension MarkdownTextViewContainer {
 
     func registerStructuredSelectionUndo(
         from before: [NSValue], to after: [NSValue],
-        revealsSelection: Bool = false
+        revealsSelection: Bool = false, navigatedBlockEdge: Int? = nil
     ) {
+        var previous = MarkdownStructuredUndoSelection(
+            ranges: before,
+            tableCell: nil,
+            revealsSelection: revealsSelection
+        )
+        previous.navigatedBlockEdge = navigatedBlockEdge
         registerStructuredSelectionUndo(
-            from: MarkdownStructuredUndoSelection(ranges: before, tableCell: nil, revealsSelection: revealsSelection),
+            from: previous,
             to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil, revealsSelection: revealsSelection)
         )
     }
@@ -88,6 +95,7 @@ extension MarkdownTextViewContainer {
             textView.setSelectedRange(NSRange(location: sourceCaret, length: 0))
         } else {
             textView.selectedRanges = selection.ranges
+            if !sourceCodeMode { navigatedBlockEdge = selection.navigatedBlockEdge }
         }
         if selection.revealsSelection || sourceCaret != nil, let range = singleSelectedRange() {
             pendingSelectionReveal = (textVersion, range)

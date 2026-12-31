@@ -56,6 +56,11 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText(), markdownContainer?.pendingInlineFormat == nil {
+            if let typed = insertString as? String, !isPerformingPaste,
+               MarkdownPairedDelimiterTyping.handles(typed) || typed == "-",
+               markdownContainer?.startParagraphWithPunctuation(
+                   typed, at: replacementRange.location == NSNotFound ? selectedRange() : replacementRange
+               ) == true { return }
             if let typed = insertString as? String, typed == "`" || typed == "~", !isPerformingPaste,
                markdownContainer?.applyCodeFenceCloser(typed, replacing: replacementRange) == true {
                 return
@@ -103,6 +108,12 @@ extension MarkdownTextView {
         }
 
         preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
+            // A storage edit alone (for example a programmatic replacement)
+            // shouldn't reveal a table the writer never started typing.
+            let container = markdownContainer
+            let wasTyping = container?.tableSourceInput.isTyping ?? false
+            container?.tableSourceInput.isTyping = true
+            defer { container?.tableSourceInput.isTyping = wasTyping }
             super.insertText(insertString, replacementRange: replacementRange)
         }
         // Only auto-show completion on single-character typing — not on a

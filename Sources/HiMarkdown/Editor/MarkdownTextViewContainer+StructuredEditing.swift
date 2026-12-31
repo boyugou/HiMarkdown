@@ -95,6 +95,7 @@ extension MarkdownTextViewContainer {
             }) else { return }
 
             let selectionBeforeEdit = textView.selectedRanges
+            let previousEdge = navigatedBlockEdge
             recordPendingSourceEdits(orderedReplacements.map(\.range))
             textView.undoManager?.beginUndoGrouping()
             defer {
@@ -128,7 +129,7 @@ extension MarkdownTextViewContainer {
                 registerStructuredSelectionUndo(
                     from: selectionBeforeEdit,
                     to: textView.selectedRanges,
-                    revealsSelection: revealsSelectionAfterEdit
+                    revealsSelection: revealsSelectionAfterEdit, navigatedBlockEdge: previousEdge
                 )
             }
         }

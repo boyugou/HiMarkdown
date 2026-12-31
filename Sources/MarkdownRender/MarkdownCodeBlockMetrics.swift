@@ -10,9 +10,16 @@ public enum MarkdownBlockMetrics {
     /// The band a drawn block reserves in its line. The line fragment also holds
     /// the space above and below the block. The used rect cannot tell them apart:
     /// on the Mac it is only as tall as the caret.
-    public static func reservedBand(in line: CGRect, style: NSParagraphStyle?) -> CGRect {
+    public static func reservedBand(
+        in line: CGRect, style: NSParagraphStyle?, allowsTrailingCaret: Bool = false
+    ) -> CGRect {
         guard let style, style.minimumLineHeight > 0 else { return line }
-        let bottom = line.maxY - style.paragraphSpacing
+        // A terminal rule or table of contents may share a fragment with a
+        // writing line. Its drawing and hit targets stay at the original top.
+        var bottom = line.maxY - style.paragraphSpacing
+        if allowsTrailingCaret {
+            bottom = min(bottom, line.minY + style.paragraphSpacingBefore + style.minimumLineHeight)
+        }
         let height = min(style.minimumLineHeight, max(0, bottom - line.minY))
         return CGRect(x: line.minX, y: bottom - height, width: line.width, height: height)
     }

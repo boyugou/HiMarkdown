@@ -20,13 +20,17 @@ extension MarkdownTextView {
         }
     }
 
+    /// Native selection and document jumps need the bounds of the current
+    /// projection even if the preceding key only queued a render.
+    func prepareForBlockNavigation() {
+        guard let container = markdownContainer, !container.sourceCodeMode, !hasMarkedText(),
+              !container.isApplyingRendering, !container.isApplyingExternalUpdate, !container.isApplyingStructuredEdit,
+              container.lastRenderedTextVersion != container.textVersion else { return }
+        container.applyMarkdownRendering(preservingSelection: true)
+    }
+
     func withRenderedBlockSelection(_ gesture: RenderedBlockSelectionGesture, perform action: () -> Void) {
-        if let container = markdownContainer, !container.sourceCodeMode,
-           container.lastRenderedTextVersion != container.textVersion {
-            // Native selection needs the bounds of the current projection, even
-            // when a preceding edit has only queued its Markdown render.
-            container.applyMarkdownRendering(preservingSelection: true)
-        }
+        prepareForBlockNavigation()
         let previous = renderedBlockSelectionGesture
         renderedBlockSelectionGesture = gesture
         defer { renderedBlockSelectionGesture = previous }
@@ -34,6 +38,10 @@ extension MarkdownTextView {
     }
 
     override func setSelectedRanges(_ ranges: [NSValue], affinity: NSSelectionAffinity, stillSelecting: Bool) {
+        if let container = markdownContainer, let edge = container.navigatedBlockEdge,
+           ranges.count != 1 || ranges[0].rangeValue != NSRange(location: edge, length: 0) {
+            container.navigatedBlockEdge = nil
+        }
         rememberFindCaretBeforeChangingSelection(to: ranges)
         guard let gesture = renderedBlockSelectionGesture, !hasMarkedText(),
               let container = markdownContainer, !container.sourceCodeMode,
