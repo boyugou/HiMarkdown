@@ -11,12 +11,7 @@ extension MarkdownTextViewContainer {
                   inlineBreak: inlineParagraphBreak
               ) else { return false }
 
-        applyStructuredReplacements(
-            [(range: edit.replacementRange, replacement: edit.replacementString)],
-            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
-            revealsSelectionAfterEdit: true
-        )
-        applyMarkdownRendering(preservingSelection: true)
+        applySetextEdit(edit)
         return true
     }
 
@@ -34,12 +29,23 @@ extension MarkdownTextViewContainer {
         ) else { return false }
         switch action {
         case .join(let edit):
-            apply(edit)
+            applySetextEdit(edit)
         case .move(let destination):
             textView.setSelectedRange(NSRange(location: destination, length: 0))
             textView.scrollRangeToVisible(textView.selectedRange())
         }
         return true
+    }
+
+    // The replacement spans the underline. Both split and join must restore
+    // the writing position on undo, without selecting the hidden source.
+    private func applySetextEdit(_ edit: MarkdownBlockEdit) {
+        applyStructuredReplacements(
+            [(range: edit.replacementRange, replacement: edit.replacementString)],
+            selectedRangeAfterEdit: edit.selectedRangeAfterEdit,
+            revealsSelectionAfterEdit: true
+        )
+        applyMarkdownRendering(preservingSelection: true)
     }
 
     private func setextHeading(containingTitleAt location: Int) -> MarkdownBlock? {

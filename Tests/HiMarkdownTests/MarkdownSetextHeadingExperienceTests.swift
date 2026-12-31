@@ -61,18 +61,34 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
             view.delegate = coordinator
             defer { withExtendedLifetime((host, coordinator)) {} }
             let undo = try XCTUnwrap(view.undoManager)
+            // Deliver two distinct keyboard events without relying on run-loop timing.
+            undo.groupsByEvent = false
             let initial = NSRange(location: first.utf16.count, length: 0)
             view.setSelectedRange(initial)
+            undo.beginUndoGrouping()
             view.insertNewline(nil)
+            undo.endUndoGrouping()
             let split = first + "\n" + rule + "\n\n" + rest + trailing
+            let body = NSRange(location: (first + "\n" + rule + "\n\n").utf16.count, length: 0)
             XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
+            undo.beginUndoGrouping()
             view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
+            undo.endUndoGrouping()
             XCTAssertEqual(view.string, source)
             XCTAssertEqual(view.selectedRange(), initial)
             undo.undo()
             XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
+            undo.undo()
+            XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.selectedRange(), initial)
+            undo.redo()
+            XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
             undo.redo()
             XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.selectedRange(), initial)
         }
     }
 
