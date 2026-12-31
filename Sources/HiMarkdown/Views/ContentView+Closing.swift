@@ -11,7 +11,7 @@ extension ContentView {
         guard workspace.documents.indices.contains(index) else { return }
         let id = workspace.documents[index].sessionID
         guard let preparation = autoSaveScheduler.prepareClose(.tab(id)) else { return }
-        documentOpenRequests.preserveCurrentTab()
+        preserveCurrentTab()
         if preparation.hasWrites {
             preparation.afterWrites { [weak window = hostingWindow.window] in
                 guard let window, hostingWindow.window === window else {

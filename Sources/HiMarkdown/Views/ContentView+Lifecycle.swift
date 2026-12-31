@@ -11,6 +11,13 @@ extension ContentView {
         documentWindow.reopenedDocument == workspace.activeDocumentID && !document.isDirty
     }
 
+    /// A tab the user chose takes priority over both a pending open
+    /// and a late recovery draft, even after switching away and back.
+    func preserveCurrentTab() {
+        documentWindow.reopenedDocument = nil
+        documentOpenRequests.preserveCurrentTab()
+    }
+
     /// Commit while the editor binding still points at the outgoing tab. A
     /// switch in this event can coalesce SwiftUI's active-document onChange.
     func finishEditingActiveTab() {
