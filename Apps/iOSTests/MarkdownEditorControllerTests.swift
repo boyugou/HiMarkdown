@@ -187,6 +187,19 @@ final class MarkdownEditorControllerTests: XCTestCase {
         XCTAssertEqual(controller.source, "Hello\tworld\n")
     }
 
+    func testDroppingTextInsideACharacterPreservesTheDocumentAndSelection() {
+        let original = "Hello 👩🏽‍💻\r\nNotes"
+        let controller = makeController(source: original)
+        let start = NSRange(location: 0, length: 0)
+        controller.textView.selectedRange = start
+        for token in ["👩🏽‍💻", "\r\n"] {
+            let position = (original as NSString).range(of: token).location + 1
+            controller.pasteSanitizedAtDropLocation("x", at: NSRange(location: position, length: 0))
+            XCTAssertEqual(controller.source, original)
+            XCTAssertEqual(controller.textView.selectedRange, start)
+        }
+    }
+
     // MARK: - Keyboard-toolbar formatting commands
 
     func testToolbarBoldWrapsSelection() {

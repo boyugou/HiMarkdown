@@ -234,6 +234,18 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertEqual(contents.first?.text, "hello")
     }
 
+    func testFolderMatchesUseTheOffsetsOfTheTextThatOpensInTheEditor() throws {
+        for encoding in [TextEncoding.utf8, .utf8BOM, .utf16LE, .utf16BE] {
+            let file = fixture.root.appendingPathComponent("Plan-\(encoding).md")
+            try encoding.encodedData(for: "🏞️ Trip\r\n我的行程。\r\n").write(to: file)
+            let loaded = try MarkdownFileService().load(file)
+            let input = WorkspaceSearchInput(accessURL: fixture.root, files: [file], openTexts: [:])
+            let match = try XCTUnwrap(WorkspaceSearch.search(query: "行程", input: input).first?.matches.first)
+            XCTAssertEqual(match.lineNumber, 2)
+            XCTAssertEqual(match.documentRange, (loaded.text as NSString).range(of: "行程"))
+        }
+    }
+
     func testFileContentsRespectsMaxFiles() throws {
         var urls: [URL] = []
         for i in 0..<6 {

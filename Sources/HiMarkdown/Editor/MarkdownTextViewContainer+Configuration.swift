@@ -5,6 +5,7 @@ extension MarkdownTextViewContainer {
         renderer = MarkdownAttributeRenderer(
             settings: renderSettings,
             syntaxOptions: syntaxOptions,
+            imageCache: renderer.imageCache,
             remoteImageProvider: remoteImageProvider()
         )
         configureLocalImageLoading()

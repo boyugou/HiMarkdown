@@ -1,4 +1,5 @@
 import Foundation
+import PlatformKit
 
 /// Holds the permissions that the editor can use to read local assets.
 enum MarkdownExportImageScope {
@@ -33,7 +34,7 @@ enum MarkdownExportImageScope {
     ) -> Data? {
         func read() -> Data? {
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { return nil }
-            return try? Data(contentsOf: url)
+            return try? Data(regularFileAt: url)
         }
         if let bytes = read() { return bytes }
         guard let folder = bookmarkStore.enclosingFolderAccessURL(for: url) else { return nil }

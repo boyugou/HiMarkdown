@@ -67,7 +67,7 @@ public enum MarkdownTablePaste {
         selection: NSRange,
         preferredEnding: LineEnding = .none
     ) -> MarkdownBlockEdit? {
-        guard MarkdownSelectionRangeValidator.isValid(selection, in: source) else { return nil }
+        guard MarkdownBlockEditor.isValidSelectionRange(selection, in: source) else { return nil }
         let start = selection.location
         let end = NSMaxRange(selection)
         let newline = preferredEnding.stringValue ?? MarkdownLineEndingInference.inferredNewline(

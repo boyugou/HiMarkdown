@@ -1,4 +1,3 @@
-import Darwin
 import Foundation
 
 /// An opened workspace folder and its current Markdown file tree.
@@ -240,30 +239,11 @@ struct WorkspaceFolderService {
                 if input.openTexts.isEmpty { break }
                 continue
             }
-            guard let bytes = searchBytes(of: file, limit: min(maxBytes, remaining)) else { continue }
+            guard let bytes = try? Data(regularFileAt: file, maxBytes: min(maxBytes, remaining)) else { continue }
             remaining -= bytes.count
-            guard !Task.isCancelled, let text = String(data: bytes, encoding: .utf8) else { continue }
+            guard !Task.isCancelled, let text = try? TextEncoding.decode(bytes).text else { continue }
             if !visit(file, text) { break }
         }
-    }
-
-    /// Check the open file itself. A directory entry can change between drawing
-    /// the sidebar and searching. A pipe named with a .md suffix must not block
-    /// the worker, and a growing file cannot consume more than the read budget.
-    private nonisolated static func searchBytes(of file: URL, limit: Int) -> Data? {
-        guard file.isFileURL, limit >= 0 else { return nil }
-        let descriptor = Darwin.open(file.path, O_RDONLY | O_NONBLOCK | O_CLOEXEC)
-        guard descriptor >= 0 else { return nil }
-        let handle = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
-        defer { try? handle.close() }
-        var info = stat()
-        guard fstat(descriptor, &info) == 0, info.st_mode & S_IFMT == S_IFREG,
-              info.st_size >= 0, info.st_size <= limit else { return nil }
-        let expected = Int(info.st_size)
-        if expected == 0 { return Data() }
-        guard let data = try? handle.read(upToCount: expected), data.count == expected,
-              fstat(descriptor, &info) == 0, info.st_size == expected else { return nil }
-        return data
     }
 
     private func tree(at accessURL: URL) -> [WorkspaceFileNode] {

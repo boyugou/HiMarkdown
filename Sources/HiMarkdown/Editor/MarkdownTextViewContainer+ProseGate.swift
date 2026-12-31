@@ -49,8 +49,7 @@ extension MarkdownTextViewContainer {
         // kinds. Anything not provably prose keeps the default single-newline
         // Return — a benign downgrade, never a stall.
         let nsSource = textView.string as NSString
-        if MarkdownBlockEditor.isInsideOpenFence(source: nsSource, before: probe) { return false }
-        if MarkdownBlockEditor.isInsideOpenMathBlock(source: nsSource, before: probe) { return false }
+        if MarkdownBlockEditor.isInsideLiteralBlock(source: nsSource, before: probe) { return false }
         return lineLooksLikeProseWithoutParse(lineText: lineText, location: probe)
     }
 

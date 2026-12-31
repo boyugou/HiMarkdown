@@ -10,12 +10,13 @@ public extension MarkdownBlockEditor {
 
         let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
         let currentLine = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
+        let context = LiteralContext(source: source, line: lineRange, caret: selectedRange.location)
         // Inside a fence/math block the edit must never come back nil: nil falls
         // through to `NSTextView.insertLineBreak`, which inserts U+2028 (LINE
         // SEPARATOR) — an invisible non-newline character written into the
         // Markdown source. When the content-return helper declines (unindented
         // line, selection spanning past the line), insert a verbatim newline.
-        if let fence = openFence(in: source, around: selectedRange.location) {
+        if let fence = context.fence {
             return fencedCodeContentReturnEdit(
                 source: source,
                 selectedRange: selectedRange,
@@ -24,7 +25,7 @@ public extension MarkdownBlockEditor {
             ) ?? plainNewlineEdit(source: source, selectedRange: selectedRange, lineRange: lineRange)
         }
 
-        if isInsideOpenMathBlock(source: source, before: selectedRange.location) {
+        if context.insideMath {
             guard NSMaxRange(selectedRange) <= NSMaxRange(lineRange) else {
                 return plainNewlineEdit(source: source, selectedRange: selectedRange, lineRange: lineRange)
             }

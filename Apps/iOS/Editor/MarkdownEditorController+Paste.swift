@@ -79,8 +79,9 @@ extension MarkdownEditorController {
     func pasteSanitized(_ raw: String) {
         commitActiveCellEditor()
         let range = textView.selectedRange
-        let plain = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
         let source = textView.textStorage.string as NSString
+        guard MarkdownBlockEditor.isValidSelectionRange(range, in: source) else { return }
+        let plain = MarkdownPasteSanitizer.stripInvisibleControlCharacters(raw)
         let sanitized = MarkdownListItemCode.pasted(plain, over: range, in: source) ?? plain
         if replaceSelectedLines(in: range, with: sanitized) { return }
         if replaceFormattedSelection(in: range, with: sanitized) { return }
@@ -97,8 +98,9 @@ extension MarkdownEditorController {
     /// invisible-control-byte sanitizer `pasteSanitized(_:)` applies.
     func pasteSanitizedAtDropLocation(_ raw: String, at location: NSRange) {
         let offset = commitActiveCellEditor(preservingLocation: location.location)
-        let length = (textView.textStorage.string as NSString).length
-        let clamped = NSRange(location: min(max(0, offset), length), length: 0)
+        let source = textView.textStorage.string as NSString
+        let clamped = NSRange(location: min(max(0, offset), source.length), length: 0)
+        guard MarkdownBlockEditor.isValidSelectionRange(clamped, in: source) else { return }
         textView.selectedRange = clamped
         pasteSanitized(raw)
     }

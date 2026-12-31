@@ -10,16 +10,19 @@ final class MarkdownDocumentIdentityTests: XCTestCase {
         XCTAssertNotEqual(first, second)
     }
 
-    func testComparesExternalChangesByDateAffectsEquality() {
-        // The external-change comparison mode is set when a document is reopened
-        // with a manual encoding; it changes the save path's behavior, so it is
-        // document state and must affect equality (else an update keyed on `==`
-        // can't see the switch).
-        let id = UUID()
-        let baseline = document(sessionID: id)
-        var withDateComparison = document(sessionID: id)
-        withDateComparison.comparesExternalChangesByDate = true
-        XCTAssertNotEqual(baseline, withDateComparison)
+    func testOriginalFileBytesDistinguishReopenedDocumentsWithTheSameText() throws {
+        let baseline = document(sessionID: UUID())
+        let text = Data(baseline.text.utf8)
+        let first = try XCTUnwrap(baseline.reopened(
+            from: text, as: .utf8, fileModificationDate: baseline.loadedFileModificationDate, identity: nil
+        ))
+        let second = try XCTUnwrap(baseline.reopened(
+            from: try XCTUnwrap(baseline.text.data(using: .utf16)), as: .utf16,
+            fileModificationDate: baseline.loadedFileModificationDate, identity: nil
+        ))
+        XCTAssertEqual(first.text, second.text)
+        XCTAssertNotEqual(first, baseline)
+        XCTAssertNotEqual(first, second)
     }
 
     private func document(sessionID: UUID) -> MarkdownDocument {

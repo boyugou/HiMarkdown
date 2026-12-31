@@ -1,4 +1,5 @@
 import MarkdownRender
+import PlatformKit
 import UIKit
 
 /// Reads the pictures that a document shows from its folder.
@@ -22,7 +23,8 @@ final class LocalPictureLoader {
         if requested.insert(url).inserted {
             Task {
                 await Task.detached(priority: .utility) {
-                    NSFileCoordinator().coordinate(readingItemAt: url, error: nil) { _ = try? Data(contentsOf: $0) }
+                    guard !url.isKnownNonregularFile else { return }
+                    NSFileCoordinator().coordinate(readingItemAt: url, error: nil) { _ = try? Data(regularFileAt: $0) }
                 }.value
                 onArrival?()
             }

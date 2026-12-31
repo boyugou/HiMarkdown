@@ -241,6 +241,7 @@ extension MarkdownTextViewContainer {
     private func replaceSelectedRanges(with replacement: String, actionName: String = "Paste") {
         let source = textView.string as NSString
         let ranges = textView.selectedRanges.map(\.rangeValue)
+        guard ranges.allSatisfy({ MarkdownBlockEditor.isValidSelectionRange($0, in: source) }) else { return }
         let sanitized = MarkdownPasteSanitizer.stripInvisibleControlCharacters(replacement)
         let replacementStrings = plainTextReplacements(
             pasteboardText: normalizedPlainTextForPaste(sanitized),

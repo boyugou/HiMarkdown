@@ -1,48 +1,45 @@
 import SwiftUI
 
 extension ContentView {
-    func revertDocument() {
+    /// Both reload commands discard local edits. Wait for a write that already
+    /// started, then keep pending autosaves paused through the modal decision.
+    func reloadActiveDocument(using load: @escaping @MainActor (MarkdownDocument) -> MarkdownDocument?) {
         let id = workspace.activeDocumentID
         autoSaveScheduler.afterAutosaves(for: [id]) {
             guard workspace.activeDocumentID == id else { return }
-            revertActiveDocument()
-        }
-    }
+            finishEditingActiveTab()
+            let current = document
+            guard let replacement = load(current), document == current, replacement != current else { return }
 
-    private func revertActiveDocument() {
-        autoSaveScheduler.suspend()
-        defer { autoSaveScheduler.resume() }
-        finishEditingActiveTab()
-        let current = document
-        // Use the document's bookmarked access. An unavailable permission is
-        // not proof of deletion, and a failed reload must preserve the draft.
-        let diskFileExists = (try? documentAccessService.externalChangeWarning(for: current))?.fingerprint
-            .exists ?? true
-        let fileExists: (URL) -> Bool = { _ in diskFileExists }
-        let prompt = DocumentRevertPrompt(fileExists: fileExists)
-        let controller = DocumentRevertController(
-            loadDocument: documentAccessService.load,
-            confirmRevert: prompt.shouldRevert,
-            fileExists: fileExists
-        )
-
-        do {
-            let revertedDocument = try controller.revertedDocument(from: current)
-            guard document == current, revertedDocument != current else {
-                return
-            }
-
-            // The reverted document carries a NEW sessionID: cancel the old
-            // session's pending recovery snapshot and delete its on-disk
-            // draft, or the discarded edits come back as a "Recovered" tab on
-            // the next launch (mirrors cleanupDiscardedDocument).
+            // A discarded edit must not reach disk or return as a recovery draft.
             autoSaveScheduler.cancelPendingAutoSave(for: current)
             recoveryDraftScheduler.cancelPendingPersistence(for: current.sessionID)
             try? crashRecoveryStore.clearRecoveryDraft(sessionID: current.sessionID)
             externalChangeWarningState.clear(for: current)
-            document = revertedDocument
-        } catch {
-            alertState.present(DocumentRevertErrorPresentation(document: current, error: error).alert)
+            document = replacement
+        }
+    }
+
+    func revertDocument() {
+        reloadActiveDocument { current in
+            // Use the document's bookmarked access. An unavailable permission is
+            // not proof of deletion, and a failed reload must preserve the draft.
+            let diskFileExists = (try? documentAccessService.externalChangeWarning(for: current))?.fingerprint
+                .exists ?? true
+            let fileExists: (URL) -> Bool = { _ in diskFileExists }
+            let prompt = DocumentRevertPrompt(fileExists: fileExists)
+            let controller = DocumentRevertController(
+                loadDocument: documentAccessService.load,
+                confirmRevert: prompt.shouldRevert,
+                fileExists: fileExists
+            )
+
+            do {
+                return try controller.revertedDocument(from: current)
+            } catch {
+                alertState.present(DocumentRevertErrorPresentation(document: current, error: error).alert)
+                return nil
+            }
         }
     }
 }
