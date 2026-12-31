@@ -263,6 +263,19 @@ final class WorkspaceFolderServiceTests: XCTestCase {
         XCTAssertTrue(contents.isEmpty)
     }
 
+    func testFolderSearchUsesTheSameDraftAsOpeningTheHitThroughASymlink() throws {
+        let note = fixture.root.appendingPathComponent("Note.md")
+        let alias = fixture.root.appendingPathComponent("Link.md")
+        let other = fixture.root.appendingPathComponent("Separate.md")
+        try Data("Saved".utf8).write(to: note)
+        try FileManager.default.createSymbolicLink(at: alias, withDestinationURL: note)
+        try FileManager.default.linkItem(at: note, to: other)
+        let contents = read(files: [note, other], drafts: [alias.standardizedFileURL.path: "Draft"])
+        XCTAssertEqual(contents.map(\.text), ["Draft", "Saved"])
+        let afterBudget = read(files: [alias], maxFiles: 0, drafts: [note.standardizedFileURL.path: "Draft"])
+        XCTAssertEqual(afterBudget.map(\.text), ["Draft"])
+    }
+
     func testOpenDraftsStayInOrderAfterTheDiskBudgetRunsOut() throws {
         let urls = (0..<4).map { fixture.root.appendingPathComponent("\($0).md") }
         for url in urls {
