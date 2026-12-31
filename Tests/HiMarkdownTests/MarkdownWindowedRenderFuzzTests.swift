@@ -12,6 +12,15 @@ import XCTest
 ///     swift test --filter MarkdownWindowedRenderFuzzTests
 @MainActor
 final class MarkdownWindowedRenderFuzzTests: XCTestCase {
+    func testDistantEditsAmongMixedScriptListsAndInlineCode() {
+        // Prompted by a freeze when the caret jumped from a quote to the
+        // far end of a document containing Hebrew, CJK and joined emoji.
+        // Inserting 你 next to the closing emphasis marker hung in TextKit.
+        if let failure = runChain(seed: 5_032_123_338_964_769_118, style: .longRun, steps: 20) {
+            XCTFail(failure)
+        }
+    }
+
     func testRandomChainsMatchFullRenders() {
         let (seeds, steps) = RandomEditChain.requested(count: 6, steps: 12)
         let start = Date()
@@ -48,6 +57,15 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
 
     /// One independent chain; returns a failure dump, or nil when every step matched.
     private func runChain(seed: UInt64, style: RandomEditChain.Style, steps: Int) -> String? {
+        // A hang cannot print a failure dump. Write the replay key before
+        // entering AppKit, without buffering it in stdout.
+        let reportsSteps = ProcessInfo.processInfo.environment["HIMARKDOWN_RENDER_CHAIN_PROGRESS"] == "1"
+        func report(_ step: Int?) {
+            guard reportsSteps else { return }
+            let progress = "Rendering \(style) seed \(seed) step \(step.map(String.init) ?? "initial")\n"
+            FileHandle.standardError.write(Data(progress.utf8))
+        }
+        report(nil)
         var chain = RandomEditChain(seed: seed, style: style)
         let initial = chain.document()
 
@@ -69,6 +87,7 @@ final class MarkdownWindowedRenderFuzzTests: XCTestCase {
 
         for step in 0..<steps {
             guard let action = chain.step(in: live.textView.string as NSString) else { continue }
+            report(step)
             switch action {
             case let .select(range): live.textView.setSelectedRange(range)
             case let .replace(range, text, _): type(text, replacing: range)
