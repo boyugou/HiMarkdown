@@ -34,15 +34,26 @@ public final class MarkdownImageCache {
     }
 
     private var entries: [URL: Entry] = [:]
-    /// Decoded `data:` URL images keyed by the full data-URL string. Decoding
-    /// base64 + building an PlatformImage on every render pass would re-do work for
-    /// a string that never changes; this memoizes it. Capped to a small count
-    /// since embedded images are rare and each can be large.
-    private var dataURLEntries: [String: PlatformImage] = [:]
-    private let maxDataURLEntries = 16
-    private var dataURLOrder: [String] = []
+    /// A preview can still be on screen after it leaves the cache budget.
+    /// Reuse that image while the document owns it instead of decoding every
+    /// embedded picture again each time the window changes width.
+    private final class Embedded {
+        weak var displayed: PlatformImage?
+        var retained: PlatformImage?
+        let pixelCost: Int
+        var lastAccess: UInt64
+
+        init(_ image: PlatformImage, pixelCost: Int, lastAccess: UInt64) {
+            displayed = image
+            self.pixelCost = pixelCost
+            self.lastAccess = lastAccess
+        }
+    }
+
+    private var embedded: [String: Embedded] = [:]
     private let maxPixelCost: Int
     private var accessCounter: UInt64 = 0
+    private var documentStart: UInt64 = 0
     private(set) var currentPixelCost = 0
 
     public init(maxPixelCost: Int = 48_000_000) {
@@ -70,11 +81,11 @@ public final class MarkdownImageCache {
             if case .image(let image) = result, let signature {
                 accessCounter += 1
                 let pixelCost = imagePixelCost(image)
+                makeRoom(for: pixelCost)
                 entries[standardizedURL] = Entry(
                     image: image, signature: signature, pixelCost: pixelCost, lastAccess: accessCounter
                 )
                 currentPixelCost += pixelCost
-                evictIfNeeded(keeping: standardizedURL)
             }
             return result
         }
@@ -113,8 +124,10 @@ public final class MarkdownImageCache {
     /// supported (percent-encoded text payloads are not images). Returns nil
     /// for malformed URLs or undecodable image data.
     public func dataURLImage(_ dataURL: String) -> PlatformImage? {
-        if let cached = dataURLEntries[dataURL] {
-            return cached
+        if let entry = embedded[dataURL], let image = entry.displayed {
+            accessCounter += 1
+            entry.lastAccess = accessCounter
+            return image
         }
         guard let commaIndex = dataURL.firstIndex(of: ",") else { return nil }
         let header = dataURL[dataURL.startIndex..<commaIndex]
@@ -126,26 +139,45 @@ public final class MarkdownImageCache {
               image.size.width > 0, image.size.height > 0 else {
             return nil
         }
-        dataURLEntries[dataURL] = image
-        dataURLOrder.append(dataURL)
-        if dataURLOrder.count > maxDataURLEntries {
-            let evicted = dataURLOrder.removeFirst()
-            dataURLEntries.removeValue(forKey: evicted)
+        accessCounter += 1
+        let cost = imagePixelCost(image)
+        let entry = Embedded(image, pixelCost: cost, lastAccess: accessCounter)
+        embedded[dataURL] = entry
+        // Also bound the number of base64 strings, including weak entries.
+        if embedded.count > 16, let oldest = embedded.min(by: { $0.value.lastAccess < $1.value.lastAccess }) {
+            relinquish(oldest.value)
+            embedded.removeValue(forKey: oldest.key)
+        }
+        if cost <= maxPixelCost {
+            makeRoom(for: cost)
+            entry.retained = image
+            currentPixelCost += cost
         }
         return image
     }
 
+    /// Switching tabs can reuse previews. Closing one should release its
+    /// base64 strings and images without redecoding the page still in view.
+    public func beginDocument() {
+        documentStart = accessCounter
+    }
+
+    public func discardInactiveEmbeddedImages() {
+        for (url, entry) in embedded where entry.lastAccess <= documentStart {
+            relinquish(entry)
+            embedded.removeValue(forKey: url)
+        }
+    }
+
     public func removeFileImages() {
         entries.removeAll()
-        currentPixelCost = 0
+        currentPixelCost = embedded.values.reduce(0) { $0 + ($1.retained == nil ? 0 : $1.pixelCost) }
     }
 
     public func removeAll() {
-        removeFileImages()
-        // Also release the decoded data-URL images; a clear is meant to free
-        // memory, and these are otherwise retained until evicted.
-        dataURLEntries.removeAll()
-        dataURLOrder.removeAll()
+        entries.removeAll()
+        embedded.removeAll()
+        currentPixelCost = 0
     }
 
     private static func fileSignature(for url: URL) throws -> FileSignature {
@@ -174,21 +206,30 @@ public final class MarkdownImageCache {
         currentPixelCost = max(0, currentPixelCost - entry.pixelCost)
     }
 
-    private func evictIfNeeded(keeping protectedURL: URL) {
-        while currentPixelCost > maxPixelCost, entries.count > 1 {
-            guard let evictionURL = entries
-                .filter({ $0.key != protectedURL })
-                .min(by: { $0.value.lastAccess < $1.value.lastAccess })?
-                .key else {
-                return
-            }
+    private func relinquish(_ entry: Embedded) {
+        guard entry.retained != nil else { return }
+        entry.retained = nil
+        currentPixelCost -= entry.pixelCost
+    }
 
-            removeEntry(for: evictionURL)
+    private func makeRoom(for cost: Int) {
+        while currentPixelCost > maxPixelCost - cost {
+            let file = entries.min { $0.value.lastAccess < $1.value.lastAccess }
+            let picture = embedded.values.lazy.filter { $0.retained != nil }.min { $0.lastAccess < $1.lastAccess }
+            if let picture, picture.lastAccess < (file?.value.lastAccess ?? .max) {
+                relinquish(picture)
+            } else if let file {
+                removeEntry(for: file.key)
+            } else {
+                break
+            }
         }
     }
 
     private func imagePixelCost(_ image: PlatformImage) -> Int {
         let pixelSize = image.pixelDimensions
-        return max(1, Int(pixelSize.width * pixelSize.height))
+        let pixels = pixelSize.width * pixelSize.height
+        guard pixels.isFinite, pixels >= 0, pixels < CGFloat(Int.max) else { return .max }
+        return max(1, Int(pixels))
     }
 }

@@ -115,6 +115,91 @@ final class MarkdownImageCacheTests: XCTestCase {
         XCTAssertLessThanOrEqual(cache.currentPixelCost, 200)
     }
 
+    func testFilesAndEmbeddedImagesShareTheSamePixelBudget() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent("file.png")
+        let size = NSSize(width: 10, height: 10)
+        try makePNGImage(size: size, color: .systemBlue).write(to: url)
+        let first = try "data:image/png;base64," + makePNGImage(size: size, color: .red).base64EncodedString()
+        let second = try "data:image/png;base64," + makePNGImage(size: size, color: .green).base64EncodedString()
+        let cache = MarkdownImageCache(maxPixelCost: 200)
+        let file = try XCTUnwrap(cache.image(at: url))
+        let onPage = try XCTUnwrap(cache.dataURLImage(first))
+        XCTAssertEqual(cache.currentPixelCost, 200)
+        XCTAssertTrue(cache.image(at: url) === file)
+        _ = try XCTUnwrap(cache.dataURLImage(second))
+        XCTAssertEqual(cache.currentPixelCost, 200)
+        XCTAssertTrue(cache.dataURLImage(first) === onPage)
+        XCTAssertTrue(cache.image(at: url) === file)
+        cache.removeFileImages()
+        XCTAssertEqual(cache.currentPixelCost, 100)
+        XCTAssertTrue(cache.dataURLImage(first) === onPage)
+        cache.removeAll()
+        XCTAssertEqual(cache.currentPixelCost, 0)
+        XCTAssertFalse(cache.dataURLImage(first) === onPage)
+    }
+
+    func testAnEvictedPictureIsReleasedWhenItsLastPreviewCloses() throws {
+        let size = NSSize(width: 20, height: 10)
+        let first = try "data:image/png;base64," + makePNGImage(size: size, color: .blue).base64EncodedString()
+        let second = try "data:image/png;base64," + makePNGImage(size: size, color: .red).base64EncodedString()
+        let cache = MarkdownImageCache(maxPixelCost: 200)
+        weak var former: NSImage?
+        try autoreleasepool {
+            let preview = try XCTUnwrap(cache.dataURLImage(first))
+            former = preview
+            _ = try XCTUnwrap(cache.dataURLImage(second))
+            XCTAssertTrue(cache.dataURLImage(first) === preview)
+        }
+        XCTAssertNil(former)
+        XCTAssertEqual(cache.currentPixelCost, 200)
+        _ = try XCTUnwrap(cache.dataURLImage(first))
+        XCTAssertEqual(cache.currentPixelCost, 200)
+
+        let tiny = MarkdownImageCache(maxPixelCost: 1)
+        try autoreleasepool {
+            let preview = try XCTUnwrap(tiny.dataURLImage(second))
+            former = preview
+            XCTAssertTrue(tiny.dataURLImage(second) === preview)
+        }
+        XCTAssertNil(former)
+        XCTAssertEqual(tiny.currentPixelCost, 0)
+    }
+
+    @MainActor
+    func testClosingATabReleasesItsPicturesAndKeepsOnesUsedByTheActiveTab() throws {
+        let size = NSSize(width: 20, height: 10)
+        let first = try "data:image/png;base64," + makePNGImage(size: size, color: .red).base64EncodedString()
+        let shared = try "data:image/png;base64," + makePNGImage(size: size, color: .green).base64EncodedString()
+        let view = MarkdownTextViewContainer()
+        let a = UUID(), b = UUID()
+        let cache = view.renderer.imageCache
+        view.installDocumentSession(a)
+        let left = try XCTUnwrap(cache.dataURLImage(first))
+        let both = try XCTUnwrap(cache.dataURLImage(shared))
+        view.installDocumentSession(b)
+        view.discardClosedDocumentSessions(keeping: [a, b])
+        XCTAssertEqual(cache.currentPixelCost, 400)
+        XCTAssertTrue(cache.dataURLImage(shared) === both)
+        view.discardClosedDocumentSessions(keeping: [b])
+        XCTAssertEqual(cache.currentPixelCost, 200)
+        XCTAssertTrue(cache.dataURLImage(shared) === both)
+        XCTAssertFalse(cache.dataURLImage(first) === left)
+    }
+
+    func testTheEmbeddedKeyLimitKeepsRecentlyUsedPictures() throws {
+        let data = try makePNGImage(size: NSSize(width: 10, height: 10), color: .green)
+        let urls = (0...16).map { "data:image/png;id=\($0);base64," + data.base64EncodedString() }
+        let cache = MarkdownImageCache(maxPixelCost: 6400)
+        let previews = try urls.prefix(16).map { try XCTUnwrap(cache.dataURLImage($0)) }
+        XCTAssertTrue(cache.dataURLImage(urls[0]) === previews[0])
+        _ = try XCTUnwrap(cache.dataURLImage(urls[16]))
+        XCTAssertTrue(cache.dataURLImage(urls[0]) === previews[0])
+        XCTAssertFalse(cache.dataURLImage(urls[1]) === previews[1])
+        XCTAssertEqual(cache.currentPixelCost, 1600)
+    }
+
     func testRendererUsesCacheButStillFitsImagePerRenderWidth() throws {
         let directory = try makeTemporaryDirectory()
         defer {
