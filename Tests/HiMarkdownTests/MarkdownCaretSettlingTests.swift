@@ -103,6 +103,55 @@ final class MarkdownCaretSettlingTests: XCTestCase {
         }
     }
 
+    func testReversingIntoAndOutOfFoldedTextRestoresTheProseCaret() {
+        let left = #selector(NSResponder.moveLeft(_:)), right = #selector(NSResponder.moveRight(_:))
+        let extendLeft = #selector(NSResponder.moveLeftAndModifySelection(_:))
+        let extendRight = #selector(NSResponder.moveRightAndModifySelection(_:))
+        for markup in ["[plan](docs/plan.md)", "[**计划**](章.md)", "**Fri**", "[[Meeting|plan]]", "~~done~~", "[🌳春](a)"] {
+            for fromRight in [false, true] {
+                let source = "See " + markup + " now"
+                let edge = NSRange(location: 4 + (fromRight ? markup.utf16.count : 0), length: 0)
+                for steps in [0, 1, 2] {
+                    withEditor(source) { view in
+                        view.setSelectedRange(edge)
+                        renderAndLayOut(view)
+                        let inward = steps == 0 ? left : extendLeft
+                        let outward = steps == 0 ? right : extendRight
+                        for reverse in [false, true] {
+                            for _ in 0..<max(1, steps) {
+                                view.doCommand(by: fromRight != reverse ? inward : outward)
+                                renderAndLayOut(view)
+                            }
+                            if !reverse {
+                                XCTAssertNotEqual(view.selectedRange(), edge)
+                                XCTAssertEqual(view.selectedRange().length > 0, steps > 0)
+                            }
+                        }
+                        XCTAssertEqual(view.selectedRange(), edge, "\(markup) from right \(fromRight), steps \(steps)")
+                        view.insertText("!", replacementRange: view.selectedRange())
+                        XCTAssertEqual(view.string, (source as NSString).replacingCharacters(in: edge, with: "!"))
+                    }
+                }
+            }
+        }
+    }
+
+    func testDeliberatelyEditingTheRevealedLinkAddressStillUsesItsLiteralOffsets() {
+        let source = "See [plan](plan.md) now"
+        withEditor(source) { view in
+            view.setSelectedRange(NSRange(location: (source as NSString).range(of: " now").location, length: 0))
+            renderAndLayOut(view)
+            view.moveLeft(nil)
+            renderAndLayOut(view)
+            view.moveLeft(nil)
+            view.moveRight(nil)
+            view.moveRight(nil)
+            view.moveRight(nil)
+            view.insertText("new/", replacementRange: view.selectedRange())
+            XCTAssertEqual(view.string, "See [plan](new/plan.md) now")
+        }
+    }
+
     func testASecondInwardKeyStillEditsTheLinkLabel() {
         let source = "See [plan](docs/plan.md) now"
         let label = (source as NSString).range(of: "plan")

@@ -47,6 +47,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// How many caret rules are moving the caret inside one another.
     var caretSettlingDepth = 0
     var renderedBlockSelectionGesture: RenderedBlockSelectionGesture?
+    var inlineEntry: InlineEntry?
     var formattedComposition: MarkdownFormattedComposition?
     /// The text without what an input method is composing. The document has this
     /// text until the composition is confirmed.

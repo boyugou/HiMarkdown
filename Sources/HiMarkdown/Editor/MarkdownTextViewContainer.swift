@@ -55,6 +55,7 @@ final class MarkdownTextViewContainer: NSView {
         didSet {
             guard sourceCodeMode != oldValue else { return }
             tableSourceInput = .init()
+            textView.inlineEntry = nil
             navigatedBlockEdge = nil
             writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
@@ -209,6 +210,7 @@ final class MarkdownTextViewContainer: NSView {
     var textVersion: Int = 0 {
         didSet {
             navigatedBlockEdge = nil
+            textView.inlineEntry = nil
             pendingEmphasisPair = nil
             if isApplyingExternalUpdate { pendingInlineFormat = nil }
         }

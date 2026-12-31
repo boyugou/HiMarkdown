@@ -54,6 +54,7 @@ extension MarkdownTextViewContainer {
             inactiveEditorTabs[outgoingID] = outgoing
         }
         pendingSelectionReveal = nil
+        textView.inlineEntry = nil
         tableSourceInput = .init()
         navigatedBlockEdge = nil
         footnoteHistory = .init()

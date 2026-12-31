@@ -44,6 +44,11 @@ extension MarkdownTextView {
             container.navigatedBlockEdge = nil
         }
         rememberFindCaretBeforeChangingSelection(to: ranges)
+        defer {
+            if let entry = inlineEntry, selectedRanges.count != 1 || !entry.anchors(selectedRange()) {
+                inlineEntry = nil
+            }
+        }
         guard let gesture = renderedBlockSelectionGesture, !hasMarkedText(),
               let container = markdownContainer, !container.sourceCodeMode,
               !container.isApplyingRendering, !container.isApplyingExternalUpdate, !container.isApplyingStructuredEdit,
@@ -81,11 +86,21 @@ extension MarkdownTextView {
     /// Reversing a keyboard selection over an already-selected block drops it
     /// at once. Pointer tracking is based on the position of the pointer.
     private func selectionIncludingRenderedBlocks(_ range: NSRange, reversing original: NSRange?) -> NSRange {
+        if let original, original.length > 0, let entry = inlineEntry,
+           entry.anchors(original), range == NSRange(location: entry.inside, length: 0) {
+            return NSRange(location: entry.outside, length: 0)
+        }
         guard range.location != NSNotFound, range.length > 0 else { return range }
         let lower = caretBoundary(near: range.location, forward: false)
         let upper = caretBoundary(near: NSMaxRange(range))
         let whole = NSRange(location: lower, length: upper - lower)
-        if let original, let step = displayedInlineStep(in: whole, from: original) { return step }
+        if let original, let step = displayedInlineStep(in: whole, from: original) {
+            if original.length == 0 {
+                let anchor = original.location < step.location ? step.location : NSMaxRange(step)
+                inlineEntry = InlineEntry(outside: original.location, inside: anchor, selecting: true)
+            }
+            return step
+        }
         let adjusted = selectionRespectingCodePanels(whole, reversing: original)
         guard adjusted.length > 0 else { return adjusted }
         var start = adjusted.location

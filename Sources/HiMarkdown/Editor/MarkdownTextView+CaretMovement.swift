@@ -8,12 +8,24 @@ import MarkdownRender
 extension MarkdownTextView {
     override func moveRight(_ sender: Any?) { moveCaret(forward: true) { super.moveRight(sender) } }
     override func moveForward(_ sender: Any?) { moveCaret(forward: true) { super.moveForward(sender) } }
-    override func moveWordRight(_ sender: Any?) { moveCaret(forward: true) { super.moveWordRight(sender) } }
-    override func moveWordForward(_ sender: Any?) { moveCaret(forward: true) { super.moveWordForward(sender) } }
+    override func moveWordRight(_ sender: Any?) {
+        moveCaret(forward: true, byWord: true) { super.moveWordRight(sender) }
+    }
+
+    override func moveWordForward(_ sender: Any?) {
+        moveCaret(forward: true, byWord: true) { super.moveWordForward(sender) }
+    }
+
     override func moveLeft(_ sender: Any?) { moveCaret(forward: false) { super.moveLeft(sender) } }
     override func moveBackward(_ sender: Any?) { moveCaret(forward: false) { super.moveBackward(sender) } }
-    override func moveWordLeft(_ sender: Any?) { moveCaret(forward: false) { super.moveWordLeft(sender) } }
-    override func moveWordBackward(_ sender: Any?) { moveCaret(forward: false) { super.moveWordBackward(sender) } }
+    override func moveWordLeft(_ sender: Any?) {
+        moveCaret(forward: false, byWord: true) { super.moveWordLeft(sender) }
+    }
+
+    override func moveWordBackward(_ sender: Any?) {
+        moveCaret(forward: false, byWord: true) { super.moveWordBackward(sender) }
+    }
+
     override func moveUp(_ sender: Any?) { moveCaretVertically(forward: false) { super.moveUp(sender) } }
     override func moveDown(_ sender: Any?) { moveCaretVertically(forward: true) { super.moveDown(sender) } }
 
@@ -35,24 +47,53 @@ extension MarkdownTextView {
         adjustingCaret { super.moveToEndOfDocument(sender) }
     }
 
+    /// At a folded edge, two source positions share a writing position.
+    /// A key can reveal the interior one, but reversing that gesture must
+    /// recover the original one even after the markers have become visible.
+    struct InlineEntry {
+        let outside: Int
+        let inside: Int
+        let selecting: Bool
+
+        func anchors(_ range: NSRange) -> Bool {
+            selecting == (range.length > 0) && (outside < inside ? range.location : NSMaxRange(range)) == inside
+        }
+
+        func returnsThroughMarker(to caret: Int) -> Bool {
+            outside < inside ? outside <= caret && caret < inside : inside < caret && caret <= outside
+        }
+    }
+
     /// Runs a horizontal move, then continues in the same direction past hidden source.
-    private func moveCaret(forward: Bool, by move: () -> Void) {
+    private func moveCaret(forward: Bool, byWord: Bool = false, by move: () -> Void) {
         adjustingCaret {
             let start = selectedRange()
+            let entry = inlineEntry
+            inlineEntry = nil
             move()
             guard selectedRange().length == 0, !hasMarkedText() else { return }
+            if !byWord, start.length == 0, let entry, entry.anchors(start),
+               entry.returnsThroughMarker(to: selectedRange().location) {
+                settleCaret(at: entry.outside)
+                return
+            }
             // The left arrow moves forward through text that runs from right to left.
             var forward = forward
             if start.length == 0, selectedRange().location != start.location {
                 forward = selectedRange().location > start.location
             }
             if inlineBody(beside: selectedRange().location, forward: forward) != nil { return }
+            let body = !byWord && start.length == 0 ? inlineBody(beside: start.location, forward: forward) : nil
             if forward {
                 finishForwardMove()
             } else {
                 finishBackwardMove(from: start)
             }
             skipCodeFenceLine(forward: forward)
+            let end = selectedRange().location
+            if let body, start.location != end, (body.location...NSMaxRange(body)).contains(end) {
+                inlineEntry = InlineEntry(outside: start.location, inside: end, selecting: false)
+            }
         }
     }
 
@@ -61,7 +102,8 @@ extension MarkdownTextView {
     func inlineBody(beside caret: Int, forward: Bool) -> NSRange? {
         guard isConcealedMarkup(at: forward ? caret : caret - 1),
               let editor = markdownContainer, !editor.sourceCodeMode,
-              editor.lastRenderedTextVersion == editor.textVersion,
+              // The view still hides the delimiter after an adjacent space is
+              // erased. The selection context resolves against the live text.
               let (_, spans) = editor.inlineSelectionContext(for: NSRange(location: caret, length: 0))
         else { return nil }
         return spans.first { span in

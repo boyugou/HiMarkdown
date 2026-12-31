@@ -32,6 +32,23 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         ])
     }
 
+    func testTwoDeletesBeforeTheNextRenderKeepTheDestinationAndDelimiters() {
+        for (before, after) in [
+            ("See [plan](plan.md)^ now", "See [pla^](plan.md) now"),
+            ("See [**计划**](d)^ now", "See [**计^**](d) now"),
+            ("See **Fri**^ now", "See **Fr^** now"),
+            ("See [🌳](d)^ now", "See [^](d) now")
+        ] {
+            let editor = editor(before)
+            let view = editor.container.textView
+            view.insertText(" ", replacementRange: view.selectedRange())
+            view.doCommand(by: Self.back)
+            view.doCommand(by: Self.back)
+            editor.container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(marking(editor.container), after, before)
+        }
+    }
+
     func testExtendingIntoALinkSelectsItsLabel() {
         for (before, command, selected, after) in [
             (
