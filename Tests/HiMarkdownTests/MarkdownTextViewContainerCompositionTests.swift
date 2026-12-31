@@ -10,6 +10,29 @@ import XCTest
 /// storage disagree about what is still being composed.
 final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     @MainActor
+    func testUndoAndRedoDuringASelectionReplacementNeverApplyOffsetsToProvisionalText() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let text = "Pending"
+        container.updateText(text)
+        let history = try XCTUnwrap(view.undoManager)
+        history.removeAllActions()
+        let automatic = NSRange(location: NSNotFound, length: 0)
+        view.insertText("😀", replacementRange: NSRange(location: text.utf16.count, length: 0))
+        view.breakUndoCoalescing()
+        for redo in [false, true] {
+            view.selectAll(nil)
+            view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: automatic)
+            XCTAssertEqual(view.string, "ni")
+            if redo { history.redo() } else { history.undo() }
+            XCTAssertFalse(view.hasMarkedText())
+            XCTAssertNil(view.sourceBeforeComposition)
+            XCTAssertEqual(view.string, redo ? "Pending😀" : text)
+        }
+    }
+
+    @MainActor
     func testCancellingConversionRestoresTheSelectionWithoutDeletingOrPublishingIt() throws {
         for (text, selected, sourceMode) in [
             ("**Moon**", "**Moon**", false), ("**Moon**", "Moon", false),
