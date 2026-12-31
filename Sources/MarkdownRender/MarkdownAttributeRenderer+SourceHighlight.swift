@@ -95,6 +95,8 @@ public extension MarkdownAttributeRenderer {
     }
 
     private func applySourceBlockTint(_ blocks: [MarkdownBlock], to attributed: NSMutableAttributedString) {
+        var hasTable = false
+        var quoteCount = 0
         for block in blocks {
             switch block.kind {
             case .heading:
@@ -112,15 +114,32 @@ public extension MarkdownAttributeRenderer {
                 tintSource(.codeText, block.sourceRange, in: attributed)
             case .fencedCodeDelimiter, .mathBlockDelimiter, .thematicBreak,
                  .frontMatter, .htmlComment, .htmlBlock, .referenceDefinition,
-                 .tableOfContents, .tableSeparatorRow, .footnoteDefinition:
+                 .tableOfContents, .footnoteDefinition:
                 tintSource(.secondaryText, block.sourceRange, in: attributed)
+            case .tableHeaderRow, .tableSeparatorRow, .tableDataRow:
+                hasTable = true
+                if block.kind == .tableSeparatorRow { tintSource(.secondaryText, block.sourceRange, in: attributed) }
             case .quote:
+                quoteCount += 1
                 tintSource(.secondaryText, block.markupRange, in: attributed)
             case .unorderedListItem, .orderedListItem, .taskListItem, .alert:
                 tintSource(.accent, block.markupRange, in: attributed)
             default:
                 break
             }
+        }
+
+        // Source mode has no rendered block index. Keep only the parsed
+        // intervals needed by the table commands, never a second document.
+        if hasTable {
+            for table in tableRuns(in: blocks) {
+                guard let last = table.rows.last else { continue }
+                let range = NSUnionRange(table.carrier.sourceRange, last.sourceRange)
+                attributed.addAttribute(.hiMarkdownSourceTable, value: true, range: range)
+            }
+        }
+        if quoteCount >= 2, attributed.string.utf8.contains(0x7C) {
+            markQuotedSourceTables(in: blocks, attributed: attributed)
         }
     }
 

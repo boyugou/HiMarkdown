@@ -44,6 +44,28 @@ public extension MarkdownAttributeRenderer {
         restrictedTo: NSRange?
     ) {
         guard width > 0 else { return }
+        visitQuotedTables(
+            in: orderedBlocks, source: source, restrictedTo: restrictedTo,
+            attributed: attributed, presentation: .grid(width: width, policy: visibilityPolicy)
+        )
+    }
+
+    internal func markQuotedSourceTables(in blocks: [MarkdownBlock], attributed: NSMutableAttributedString) {
+        visitQuotedTables(
+            in: MarkdownReparseWindowPlanner.sourceOrderedBlocks(blocks), source: attributed.string,
+            restrictedTo: nil, attributed: attributed, presentation: .source
+        )
+    }
+
+    private enum TablePresentation {
+        case source
+        case grid(width: CGFloat, policy: MarkupVisibilityPolicy)
+    }
+
+    private func visitQuotedTables(
+        in orderedBlocks: [MarkdownBlock], source: String, restrictedTo: NSRange?,
+        attributed: NSMutableAttributedString, presentation: TablePresentation
+    ) {
         let ns = source as NSString
         // A windowed render only restyles runs that reach the window, and
         // classifying every quote line in the document costs far more than the
@@ -66,8 +88,7 @@ public extension MarkdownAttributeRenderer {
                 to: runEnd,
                 attributed: attributed,
                 source: ns,
-                width: width,
-                visibilityPolicy: visibilityPolicy,
+                presentation: presentation,
                 restrictedTo: restrictedTo
             )
             i = runEnd
@@ -88,8 +109,8 @@ public extension MarkdownAttributeRenderer {
 
     private func styleQuotedTablesInRun(
         _ blocks: [MarkdownBlock], from runStart: Int, to runEnd: Int,
-        attributed: NSMutableAttributedString, source ns: NSString, width: CGFloat,
-        visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
+        attributed: NSMutableAttributedString, source ns: NSString,
+        presentation: TablePresentation, restrictedTo: NSRange?
     ) {
         var j = runStart
         while j < runEnd {
@@ -105,8 +126,7 @@ public extension MarkdownAttributeRenderer {
                 end: k,
                 attributed: attributed,
                 source: ns,
-                width: width,
-                visibilityPolicy: visibilityPolicy,
+                presentation: presentation,
                 restrictedTo: restrictedTo
             )
             j = k
@@ -115,8 +135,8 @@ public extension MarkdownAttributeRenderer {
 
     private func applyQuotedTable(
         _ blocks: [MarkdownBlock], start: Int, end: Int,
-        attributed: NSMutableAttributedString, source ns: NSString, width: CGFloat,
-        visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
+        attributed: NSMutableAttributedString, source ns: NSString,
+        presentation: TablePresentation, restrictedTo: NSRange?
     ) {
         guard end - start >= 2 else { return }
         let sourceEnd = NSMaxRange(blocks[end - 1].sourceRange)
@@ -151,6 +171,10 @@ public extension MarkdownAttributeRenderer {
             length: sourceEnd - firstBlock.sourceRange.location
         )
         if let restrictedTo, !MarkdownRenderRange.intersects(tableRange, restrictedTo) { return }
+        guard case let .grid(width, visibilityPolicy) = presentation else {
+            attributed.addAttribute(.hiMarkdownSourceTable, value: true, range: tableRange)
+            return
+        }
         attributed.addAttribute(.hiMarkdownQuotedTableSource, value: true, range: tableRange)
         if visibilityPolicy.showsLiteralTable(tableRange) {
             attributed.addAttribute(.hiMarkdownLiteralTable, value: true, range: tableRange)

@@ -74,6 +74,9 @@ public enum MarkdownTableEditor {
     /// line. Below a header means after its delimiter, including in an empty grid.
     public static func insertRowBelowCaretEdit(text: String, caret: Int) -> MarkdownBlockEdit? {
         guard let block = parseTableBlock(text: text, cursorLocation: caret, allowHeaderless: true) else { return nil }
+        if isAligned(block, in: text) {
+            return insertRowEdit(in: block, text: text, below: true)
+        }
         return keyboardRow(below: block.rowIndex, in: block, source: text as NSString)
     }
 

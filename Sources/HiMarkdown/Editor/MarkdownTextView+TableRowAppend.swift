@@ -9,10 +9,8 @@ extension NSWindow {
             field.insertRowBelow(in: editor)
             return true
         }
-        guard let view = firstResponder as? MarkdownTextView, let container = view.markdownContainer,
-              container.sourceCodeMode || view.frozenTableBlock(containing: view.selectedRange().location) == nil
-        else { return false }
-        return container.applyTableNewRowEdit()
+        guard let view = firstResponder as? MarkdownTextView else { return false }
+        return view.markdownContainer?.applyTableNewRowEdit() == true
     }
 }
 
@@ -40,6 +38,14 @@ extension MarkdownTextView {
         let before = documentCaretBeforeTable(carrierLocation: carrier)
         let after = tableDocumentSelection(at: before.location, after: edit)
         let newRow = context.displayRow + 1
+        let original = MarkdownStructuredUndoSelection(
+            tableCell: context, documentCaret: before, source: string,
+            missingCellLocation: edit.replacementRange.location
+        )
+        var inserted = MarkdownStructuredUndoSelection(
+            ranges: [NSValue(range: after)], tableCell: (carrier, newRow, 0)
+        )
+        inserted.sourceCaret = edit.selectedRangeAfterEdit.location
         let scroll = enclosingScrollView
         let origin = scroll?.contentView.bounds.origin
         container.withStructuredEdit {
@@ -55,14 +61,7 @@ extension MarkdownTextView {
             container.isSavingTableCell = false
             guard container.textVersion != version else { return }
 
-            container.registerStructuredSelectionUndo(
-                from: MarkdownStructuredUndoSelection(
-                    ranges: [NSValue(range: before)], tableCell: (carrier, context.displayRow, context.column)
-                ),
-                to: MarkdownStructuredUndoSelection(
-                    ranges: [NSValue(range: after)], tableCell: (carrier, newRow, 0)
-                )
-            )
+            container.registerStructuredSelectionUndo(from: original, to: inserted)
             manager?.setActionName(L("Insert Row"))
             dismissTableCellEditor(commit: false)
             container.applyMarkdownRendering(preservingSelection: true)

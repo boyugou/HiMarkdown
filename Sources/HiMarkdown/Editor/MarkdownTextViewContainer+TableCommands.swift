@@ -6,23 +6,11 @@ extension MarkdownTextViewContainer {
     func applyTableNewRowEdit() -> Bool {
         guard textView.isEditable, !isApplyingStructuredEdit, !textView.hasMarkedText(),
               let range = singleSelectedRange(), range.length == 0 else { return false }
-        let caret = range.location
         let source = textView.string as NSString
-        guard source.substring(with: source.lineRange(for: range)).contains("|") else { return false }
-        // The last keystroke may have completed the separator, or the line
-        // may just be an example inside a fence. Resolve the current syntax first.
-        if !textView.hasCurrentRenderedSource { applyMarkdownRendering(preservingSelection: true) }
-        let edit: MarkdownBlockEdit?
-        if !sourceCodeMode, let table = textView.tableBlock(containing: caret, markedBy: .hiMarkdownLiteralTable),
-           MarkdownBlockquote.markerRun(atLineStart: table.location, in: source).depth > 0 {
-            edit = MarkdownTableEditor.editQuotedTable(text: textView.string, tableRange: table, caret: caret) {
-                MarkdownTableEditor.insertRowBelowCaretEdit(text: $0, caret: $1.location)
-            }
-        } else {
-            guard isTableContextAvailable(at: caret) else { return false }
-            edit = MarkdownTableEditor.insertRowBelowCaretEdit(text: textView.string, caret: caret)
-        }
-        guard let edit else { return false }
+        guard source.substring(with: source.lineRange(for: range)).contains("|"),
+              let edit = sourceTableEdit(at: range, using: {
+                  MarkdownTableEditor.insertRowBelowCaretEdit(text: $0, caret: $1.location)
+              }) else { return false }
         appendSourceRow(edit, actionName: "Insert Row")
         return true
     }
@@ -58,8 +46,10 @@ extension MarkdownTextViewContainer {
         }
 
         let result: TabNavigationResult?
-        if !sourceCodeMode, selectedRange.length == 0, textView.hasCurrentRenderedSource,
-           let table = textView.tableBlock(containing: caret, markedBy: .hiMarkdownLiteralTable),
+        if selectedRange.length == 0, textView.hasCurrentRenderedSource,
+           let table = textView.tableBlock(
+               containing: caret, markedBy: sourceCodeMode ? .hiMarkdownSourceTable : .hiMarkdownLiteralTable
+           ),
            MarkdownBlockquote.markerRun(atLineStart: table.location, in: textView.string as NSString).depth > 0 {
             result = MarkdownTableEditor.quotedTabNavigation(
                 text: textView.string, tableRange: table, caret: caret, isBackward: isBackward
@@ -103,9 +93,11 @@ extension MarkdownTextViewContainer {
     @objc func insertTableRowBelow(_ sender: Any? = nil) {
         if !((sender as? NSMenuItem)?.representedObject is RenderedTableMenuTarget), isCommandTargetWindow,
            let window = textView.window {
-            if let editor = window.firstResponder as? MarkdownTableNativeFieldEditor, editor.hasMarkedText() { return }
-            if window.firstResponder === textView, textView.hasMarkedText() { return }
-            if window.insertRowBelowInFocusedTable() { return }
+            if window.firstResponder is MarkdownTableNativeFieldEditor ||
+                (window.firstResponder === textView && textView.selectedRange().length == 0) {
+                _ = window.insertRowBelowInFocusedTable()
+                return
+            }
         }
         applyTableEdit("Insert Row Below", sender: sender) { MarkdownTableEditor.insertRowEdit(
             text: $0,
@@ -262,10 +254,30 @@ extension MarkdownTextViewContainer {
         let activeCell = textView.activeTableCellField?.editContext
         if let cell = menuTarget?.cell ?? activeCell {
             applyRenderedTableEdit(cell, afterCommitting: activeCell, actionName: actionName, using: makeEdit)
-        } else if isActiveEditor, let range = singleSelectedRange(),
-                  let edit = makeEdit(textView.string, range, nil) {
+        } else if isActiveEditor, !textView.hasMarkedText(), let range = singleSelectedRange(),
+                  let edit = sourceTableEdit(at: range, using: { makeEdit($0, $1, nil) }) {
             apply(edit, actionName: actionName)
         }
+    }
+
+    private func sourceTableEdit(
+        at range: NSRange, using makeEdit: (String, NSRange) -> MarkdownBlockEdit?
+    ) -> MarkdownBlockEdit? {
+        // A keystroke may have just completed the separator, or a pipe row
+        // may be an example inside a code fence. Use the current syntax.
+        if !textView.hasCurrentRenderedSource || lastRenderedSnapshot?.sourceCodeMode != sourceCodeMode {
+            applyMarkdownRendering(preservingSelection: true)
+        }
+        let caret = range.location
+        guard let table = tableContextRange(at: caret) else { return nil }
+        if !sourceCodeMode, let grid = textView.frozenTableBlock(containing: caret),
+           caret == grid.location || caret == NSMaxRange(grid) { return nil }
+        if MarkdownBlockquote.markerRun(atLineStart: table.location, in: textView.string as NSString).depth > 0 {
+            return MarkdownTableEditor.editQuotedTable(
+                text: textView.string, tableRange: table, caret: caret, using: makeEdit
+            )
+        }
+        return makeEdit(textView.string, range)
     }
 
     private func applyRenderedTableEdit(

@@ -15,6 +15,10 @@ public extension MarkdownTableEditor {
             return nil
         }
 
+        return insertRowEdit(in: table, text: text, below: below)
+    }
+
+    internal static func insertRowEdit(in table: TableBlock, text: String, below: Bool) -> MarkdownBlockEdit? {
         let insertIndex: Int
         switch table.rowIndex {
         case 0:

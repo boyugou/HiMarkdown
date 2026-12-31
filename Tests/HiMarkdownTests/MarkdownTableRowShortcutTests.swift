@@ -95,7 +95,8 @@ final class MarkdownTableRowShortcutTests: XCTestCase {
             defer { withExtendedLifetime(delegate) {} }
             let header = prefix + "|A|B|\n" + prefix + "|---|---|"
             let here = NSRange(location: NSNotFound, length: 0)
-            for character in header {
+            // Return continues the quote prefix.
+            for character in prefix + "|A|B|\n|---|---|" {
                 if character == "\n" { view.insertNewline(nil) }
                 else { view.insertText(String(character), replacementRange: here) }
             }
@@ -111,7 +112,7 @@ final class MarkdownTableRowShortcutTests: XCTestCase {
     func testShortcutsLeaveOtherRespondersLinksFencesAndCompositionAlone() throws {
         let host = makeMarkdownTextViewFocusedEditor()
         let view = host.container.textView
-        for source in ["[Notes](Notes.md)", "One | two", "\u{60}\u{60}\u{60}text\n" + table + "\n\u{60}\u{60}\u{60}"] {
+        for source in ["[Notes](Notes.md)", "One | two", "```text\n" + table + "\n```"] {
             host.container.updateText(source)
             view.setSelectedRange(NSRange(location: min(28, source.utf16.count - 2), length: 0))
             XCTAssertFalse(try pressReturn(host.window))
@@ -134,6 +135,76 @@ final class MarkdownTableRowShortcutTests: XCTestCase {
         XCTAssertFalse(try pressReturn(host.window))
         XCTAssertTrue(input.hasMarkedText())
         XCTAssertEqual(view.string, table)
+    }
+
+    func testCodeSamplesInSourceModeDoNotBecomeTables() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        container.sourceCodeMode = true
+        for fenced in [
+            "~~~\n" + table + "\n~~~",
+            "> ~~~\n> " + table.replacingOccurrences(of: "\n", with: "\n> ") + "\n> ~~~"
+        ] {
+            container.updateText(fenced)
+            let whereToType = (fenced as NSString).range(of: "Bay")
+            view.setSelectedRange(NSRange(location: whereToType.location, length: 0))
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertFalse(container.isTableContextAvailable(at: whereToType.location))
+            XCTAssertFalse(try pressReturn(host.window))
+            container.insertTableRowBelow()
+            XCTAssertEqual(view.string, fenced)
+        }
+    }
+
+    func testTheRowsOfAnAlignedTableStayAlignedInSourceMode() throws {
+        for prefix in ["", "> > "] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            host.container.sourceCodeMode = true
+            let rows = ["| Site | Date |", "| ---- | ---- |", "| Bay  | Thu  |", "| Dune | Fri  |"]
+            let source = prefix + rows.joined(separator: "\r\n" + prefix)
+            let view = host.container.textView
+            host.container.updateText(source)
+            view.setSelectedRange(NSRange(location: (source as NSString).range(of: "Thu").location, length: 0))
+            host.container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertTrue(try pressReturn(host.window))
+            let added = "|      |      |"
+            let expected = source.replacingOccurrences(of: rows[2], with: rows[2] + "\r\n" + prefix + added)
+            XCTAssertEqual(Array(view.string.utf8), Array(expected.utf8))
+            let start = (expected as NSString).range(of: added).location
+            XCTAssertTrue((start + 1...start + 7).contains(view.selectedRange().location))
+        }
+    }
+
+    func testTheMenuAndShortcutsDoNotInsertAtTheCaretOutsideTheGrid() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        host.container.updateText(table)
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        for edge in [0, table.utf16.count] {
+            view.setSelectedRange(NSRange(location: edge, length: 0))
+            view.updateTableToolbar()
+            XCTAssertFalse(host.container.tableContextAvailable)
+            XCTAssertFalse(try pressReturn(host.window))
+            XCTAssertFalse(host.container.applyTableNewRowEdit())
+            host.container.insertTableRowBelow()
+            XCTAssertEqual(view.string, table)
+        }
+    }
+
+    func testSourceUndoAndRedoReturnToTheOriginalCellThenToTheNewRow() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let view = host.container.textView
+        host.container.updateText(table)
+        host.container.applyMarkdownRendering(preservingSelection: true)
+        view.moveCellEditor(toDisplayRow: 1, displayColumn: 1, carrierLocation: 0, caretAtStart: false)
+        XCTAssertTrue(try pressReturn(host.window))
+        host.container.sourceCodeMode = true
+        try XCTUnwrap(view.undoManager).undo()
+        XCTAssertEqual(view.string, table)
+        XCTAssertEqual(view.selectedRange().location, NSMaxRange((table as NSString).range(of: "Thu")))
+        try XCTUnwrap(view.undoManager).redo()
+        XCTAssertEqual(view.selectedRange().location, (view.string as NSString).range(of: blank).location + 2)
     }
 
     func testMenuAdvertisesOneOwnerForCommandReturn() throws {
