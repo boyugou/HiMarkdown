@@ -28,6 +28,27 @@ struct MarkdownDocument: Equatable, Sendable {
         !text.isLiterallyEqual(to: savedText)
     }
 
+    /// A write can complete while typing continues. Update the disk copy
+    /// known to the editor without replacing those later keystrokes.
+    @discardableResult
+    mutating func advanceSavedBaseline(from saved: Self) -> Bool {
+        guard sessionID == saved.sessionID, let destination = saved.fileURL else { return false }
+        if fileURL == nil, saved.isAutosavedUntitled {
+            fileURL = destination
+            displayName = saved.displayName
+            isAutosavedUntitled = true
+        } else if fileURL != destination, fileURL?.isSameDocument(as: destination) != true {
+            return false
+        }
+        savedText = saved.savedText
+        loadedFileModificationDate = saved.loadedFileModificationDate
+        diskIdentity = saved.diskIdentity
+        comparesExternalChangesByDate = saved.comparesExternalChangesByDate
+        lineEnding = saved.lineEnding
+        textEncoding = saved.textEncoding
+        return true
+    }
+
     /// The user-facing title shown in the window title bar, sidebar tab, and
     /// toolbar status line. For an unsaved document with no file on disk yet,
     /// the first heading in the body is used (like Apple Notes does): a

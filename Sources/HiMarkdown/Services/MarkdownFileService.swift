@@ -265,31 +265,12 @@ struct MarkdownFileService {
     }
 
     private func differsFromSaved(_ document: MarkdownDocument, text: String, encoding: TextEncoding) -> Bool {
-        encoding != document.textEncoding ||
-            lineEndingChanged(from: document.lineEnding, to: LineEnding.detect(in: text)) ||
-            !textForComparison(text).isLiterallyEqual(to: textForComparison(document.savedText))
-    }
-
-    private func lineEndingChanged(from loaded: LineEnding, to current: LineEnding) -> Bool {
-        guard loaded != .none,
-              current != .none,
-              loaded != .mixed,
-              current != .mixed else {
-            return false
-        }
-
-        return loaded != current
-    }
-
-    /// Content with all line-ending styles collapsed to `\n`, for comparing disk
-    /// bytes against the saved snapshot regardless of newline convention. A save
-    /// normalizes the written bytes to the document's single line-ending style,
-    /// so the on-disk text can differ from the un-normalized in-memory
-    /// `savedText` purely by `\r\n`/`\r` vs `\n`; collapsing both sides keeps that
-    /// from reading as an external modification. A genuine line-ending-style
-    /// change on disk is detected separately by `lineEndingChanged`.
-    private func textForComparison(_ text: String) -> String {
-        LineEnding.lf.normalizedTextForSaving(text)
+        guard encoding == document.textEncoding else { return true }
+        // The editor keeps pasted line breaks in memory even when a save
+        // converted them. Recreate only our own write. Normalizing the disk
+        // copy would hide a change to any one of its line endings.
+        let expected = document.lineEnding.normalizedTextForSaving(document.savedText)
+        return !text.isLiterallyEqual(to: expected)
     }
 
     private func isSameFileURL(_ lhs: URL?, _ rhs: URL) -> Bool {

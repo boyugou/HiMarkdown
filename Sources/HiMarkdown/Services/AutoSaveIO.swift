@@ -1,19 +1,15 @@
 import AppKit
 import CoreFoundation
 import Foundation
+import Synchronization
 
 /// Where `AutoSaveScheduler` runs the actual disk write. Injectable so the real
 /// scheduler writes off the main actor on a serial queue, while tests can drive
 /// the same code path synchronously and deterministically.
 ///
-/// The contract is what makes the backgrounding-safety guarantee hold: a
-/// debounced write is enqueued with `enqueue` (returns immediately, runs off the
-/// main thread) and its main-actor follow-up is delivered later with
-/// `deliverOnMain`; a flush enqueues its writes and then calls `barrier`, which
-/// MUST NOT return until every write enqueued before it has finished. Because
-/// the real queue is serial, a `barrier` also drains any still-in-flight
-/// debounced write, so the flush's caller is guaranteed the bytes are on disk
-/// before it continues (e.g. before the window closes or the scene backgrounds).
+/// Writes finish in dispatch order. A flush uses `barrier` to read their
+/// receipts on the main actor before dispatching any later edits. It cannot
+/// wait for the callbacks because the main actor is running the flush.
 struct AutoSaveIO: Sendable {
     /// Enqueue an off-main write. FIFO and serial: writes never overlap.
     let enqueue: @Sendable (@escaping @Sendable () -> Void) -> Void
@@ -59,20 +55,19 @@ struct AutoSaveIO: Sendable {
     }
 }
 
-/// Collects the results of a flush's writes off the main actor, for the flush to
-/// read back after its barrier.
-///
-/// `@unchecked Sendable`: appends happen only on `AutoSaveIO`'s serial write
-/// queue, and the reader calls `drain()` only after `AutoSaveIO.barrier()` has
-/// synchronized with that queue, so every append happens-before the read.
-final class AutoSaveResultCollector: @unchecked Sendable {
-    private var results: [DocumentAutoSaveResult] = []
+/// Written once on the serial queue. Either its delivery callback or a
+/// flush after the queue barrier reads it on the main actor.
+final class AutoSaveReceipt: Sendable {
+    private let storage = Mutex<DocumentAutoSaveResult?>(nil)
 
     func record(_ result: DocumentAutoSaveResult) {
-        results.append(result)
+        storage.withLock { $0 = result }
     }
 
-    func drain() -> [DocumentAutoSaveResult] {
-        results
+    var result: DocumentAutoSaveResult {
+        storage.withLock { value in
+            guard let value else { preconditionFailure("Autosave result read before its write completed") }
+            return value
+        }
     }
 }
