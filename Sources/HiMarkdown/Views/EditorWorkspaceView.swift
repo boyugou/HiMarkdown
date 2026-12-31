@@ -138,10 +138,10 @@ struct EditorWorkspaceView: View {
                 .overlay(alignment: .bottom) {
                     if let request = workspaceReveal, request.sessionID == document.sessionID, request.didMissSearch {
                         Label(L("No matches."), systemImage: "magnifyingglass")
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, Spacing.large)
+                            .padding(.vertical, Spacing.small)
                             .background(.regularMaterial, in: Capsule())
-                            .padding(.bottom, 16)
+                            .padding(.bottom, Spacing.xLarge)
                             .allowsHitTesting(false)
                             .task(id: ObjectIdentifier(request)) {
                                 AccessibilityNotification.Announcement(L("No matches.")).post()
