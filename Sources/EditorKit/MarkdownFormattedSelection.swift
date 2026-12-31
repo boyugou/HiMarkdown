@@ -184,6 +184,16 @@ public struct MarkdownFormattedSelection {
 
     public func replacing(with text: String) -> Replacement? {
         guard explicitMarkupSpan == nil else { return nil }
+        // A complete wiki label is the displayed link. Deleting that selection
+        // should take the same source as deleting the word from its outside edge.
+        // Keep the two-step protection for edits across just part of the target.
+        if text.isEmpty, let link = emptied.first(where: { span in
+            if case .wikilink = span.kind { return span.contentRange == selection }
+            return false
+        }) {
+            let whole = Self(document: document, source: source, selection: link.sourceRange, spans: spans)
+            return whole.replacing(with: "") ?? .edit(Self.plainDeletion(of: link.sourceRange))
+        }
         var expanded = selection
         for span in spans where isPartiallySelectedLiteral(span)
             &&

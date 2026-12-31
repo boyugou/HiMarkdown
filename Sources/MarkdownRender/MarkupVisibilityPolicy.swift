@@ -151,7 +151,7 @@ public struct MarkupVisibilityPolicy {
 
     /// Inside a revealed expression the nested delimiters belong to the
     /// source being edited. Only an edge beside ordinary prose stays folded.
-    func resolvingInlineCaret(in spans: [MarkdownSpan], using index: MarkdownSourceRangeIndex?) -> Self {
+    package func resolvingInlineCaret(in spans: [MarkdownSpan], using index: MarkdownSourceRangeIndex?) -> Self {
         #if canImport(AppKit)
         guard activeRanges.count == 1, let caret = activeRanges.first,
               caret.length == 0, caret.location > 0 else { return self }

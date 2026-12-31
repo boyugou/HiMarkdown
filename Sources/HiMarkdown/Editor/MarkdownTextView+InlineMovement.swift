@@ -21,6 +21,29 @@ extension MarkdownTextView {
         }
     }
 
+    /// A paragraph jump can leave the address under the next keystroke
+    /// until the scheduled render runs. Only settle a change in visibility.
+    func settleInlineMarkupBeforeCommand() {
+        guard let editor = markdownContainer, !editor.sourceCodeMode, !hasMarkedText(),
+              !editor.isApplyingRendering, !editor.isApplyingExternalUpdate, !editor.isApplyingStructuredEdit,
+              editor.lastRenderedTextVersion == editor.textVersion,
+              let previous = editor.lastRenderedSnapshot?.activeRanges, previous.count == 1,
+              let caret = editor.singleSelectedRange(), caret.length == 0, previous[0] != caret,
+              let spans = editor.lastRenderedSourceOrderedSpans, !spans.isEmpty,
+              let index = editor.lastRenderedSpanIndex else { return }
+
+        let nearby = index.candidateIndices(touching: caret)
+        guard !nearby.isEmpty else { return }
+        let before = MarkupVisibilityPolicy(activeRanges: previous).resolvingInlineCaret(in: spans, using: index)
+        let after = MarkupVisibilityPolicy(activeRanges: [caret]).resolvingInlineCaret(in: spans, using: index)
+        for span in spans[nearby] where MarkupVisibilityPolicy.hasEditableBody(span) {
+            guard NSMaxRange(span.sourceRange) >= caret.location,
+                  before.visibility(for: span, in: string) != after.visibility(for: span, in: string) else { continue }
+            editor.applyMarkdownRendering(preservingSelection: true)
+            return
+        }
+    }
+
     /// A step over the space next to a formatted word stays in prose.
     /// The next step enters the word. Use the same edge for destructive edits.
     func foldedSpan(beside caret: Int, forward: Bool) -> MarkdownSpan? {

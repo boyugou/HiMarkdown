@@ -186,16 +186,54 @@ final class MarkdownCaretDeletionTests: XCTestCase {
                 host.container.textView.undoManager?.undo()
                 XCTAssertEqual(host.container.textView.string, original, start)
                 let other = editor(start)
-                perform(
-                    forward
+                let view = other.container.textView
+                view.doCommand(
+                    by: forward
                         ? #selector(NSResponder.moveWordRightAndModifySelection(_:))
-                        : #selector(NSResponder.moveWordLeftAndModifySelection(_:)),
-                    in: other
+                        : #selector(NSResponder.moveWordLeftAndModifySelection(_:))
                 )
-                perform(#selector(NSResponder.deleteBackward(_:)), in: other)
+                other.container.applyMarkdownRendering(preservingSelection: true)
+                view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
                 XCTAssertEqual(other.container.textView.string, result, start)
             }
         }
+    }
+
+    func testRapidSelectionAfterAParagraphJumpEditsTheLabelAndNeverItsAddress() {
+        for (before, after) in [
+            ("[[New York^|sky]]", "[[New York|day]]"),
+            ("[sky](plans/nig^ht.md)", "[day](plans/night.md)"),
+            ("[**sk^y**](plans/night.md)", "[**day**](plans/night.md)"),
+            ("~~sk^y~~", "~~day~~")
+        ] {
+            for forward in [true, false] {
+                let host = editor(before)
+                let view = host.container.textView
+                view.doCommand(
+                    by: forward
+                        ? #selector(NSResponder.moveToBeginningOfParagraph(_:))
+                        : #selector(NSResponder.moveToEndOfParagraph(_:))
+                )
+                view.doCommand(
+                    by: forward
+                        ? #selector(NSResponder.moveWordRightAndModifySelection(_:))
+                        : #selector(NSResponder.moveWordLeftAndModifySelection(_:))
+                )
+                XCTAssertEqual((view.string as NSString).substring(with: view.selectedRange()), "sky", before)
+                view.insertText("day", replacementRange: NSRange(location: NSNotFound, length: 0))
+                XCTAssertEqual(view.string, after, before)
+            }
+        }
+    }
+
+    func testRapidWordDeletionAfterAParagraphJumpTakesTheWholeLink() {
+        let host = editor("See [sky](plans/nig^ht.md)")
+        let view = host.container.textView
+        view.doCommand(by: #selector(NSResponder.moveToEndOfParagraph(_:)))
+        view.doCommand(by: Self.wordBack)
+        XCTAssertEqual(view.string, "See ")
+        view.undoManager?.undo()
+        XCTAssertEqual(view.string, "See [sky](plans/night.md)")
     }
 
     func testDeletingAWordInARevealedWikiTargetKeepsEditingThatTarget() {

@@ -12,6 +12,9 @@ extension MarkdownTextView {
         // AppKit uses this suffix for native range-extension commands,
         // including word, paragraph, and document movement.
         let command = NSStringFromSelector(selector)
+        if command.hasPrefix("move") || command.hasPrefix("delete") {
+            settleInlineMarkupBeforeCommand()
+        }
         guard command.hasSuffix("AndModifySelection:") else {
             super.doCommand(by: selector)
             return
