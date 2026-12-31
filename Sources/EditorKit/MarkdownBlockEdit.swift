@@ -78,9 +78,10 @@ public enum MarkdownBlockEditor {
 
         let lineRange = source.lineRange(for: NSRange(location: selectedRange.location, length: 0))
         let currentLine = source.substring(with: lineContentRange(in: source, lineRange: lineRange))
+        let context = LiteralContext(source: source, line: lineRange, caret: selectedRange.location)
 
         guard selectedRange.length == 0 else {
-            if let fence = openFence(in: source, around: selectedRange.location) {
+            if let fence = context.fence {
                 return fencedCodeContentReturnEdit(
                     source: source,
                     selectedRange: selectedRange,
@@ -89,7 +90,7 @@ public enum MarkdownBlockEditor {
                 )
             }
 
-            if MarkdownBlockEditor.isInsideOpenMathBlock(source: source, before: selectedRange.location) {
+            if context.insideMath {
                 guard NSMaxRange(selectedRange) <= NSMaxRange(lineRange) else {
                     return nil
                 }
@@ -106,6 +107,7 @@ public enum MarkdownBlockEditor {
         }
 
         if let fencedCodeExit = fencedCodeExitEdit(
+            context: context,
             source: source,
             selectedRange: selectedRange,
             lineRange: lineRange,
@@ -118,7 +120,7 @@ public enum MarkdownBlockEditor {
         // `- item` / `1. step` / `> quote` there must NOT trigger list or
         // blockquote continuation (which would inject a marker into the code).
         // fencedCodeExitEdit already handled the blank-line / fence-marker cases.
-        if let fence = openFence(in: source, around: selectedRange.location) {
+        if let fence = context.fence {
             return fencedCodeContentReturnEdit(
                 source: source,
                 selectedRange: selectedRange,
@@ -127,7 +129,7 @@ public enum MarkdownBlockEditor {
             )
         }
 
-        if let mathBlockExit = mathBlockExitEdit(
+        if context.insideMath, let mathBlockExit = mathBlockExitEdit(
             source: source,
             selectedRange: selectedRange,
             lineRange: lineRange,
@@ -138,7 +140,7 @@ public enum MarkdownBlockEditor {
 
         // Math body is source text, not Markdown structure. A line such as
         // `- x` inside an open display-math block must not become a list item.
-        if MarkdownBlockEditor.isInsideOpenMathBlock(source: source, before: selectedRange.location) {
+        if context.insideMath {
             return mathBlockContentReturnEdit(
                 source: source,
                 selectedRange: selectedRange,
