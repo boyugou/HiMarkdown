@@ -40,7 +40,7 @@ struct MarkdownFileService {
     }
 
     private func loadContents(at url: URL, attributes: [FileAttributeKey: Any]) throws -> MarkdownDocument {
-        let decoded = try TextEncoding.decode(Data(contentsOf: url))
+        let decoded = try TextEncoding.decode(Data(regularFileAt: url))
         var document = MarkdownDocument(
             displayName: url.lastPathComponent,
             text: decoded.text,
@@ -165,7 +165,7 @@ struct MarkdownFileService {
     func rewrite(_ url: URL, _ change: (String, Bool) -> String) throws -> Contents? {
         guard try url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else { return nil }
         return try fileAccess.withWriteAccess(to: url) { url in
-            let bytes = try Data(contentsOf: url)
+            let bytes = try Data(regularFileAt: url)
             guard let (text, encoding) = try? TextEncoding.decode(bytes),
                   try encoding.encodedData(for: text) == bytes else {
                 let text = Self.rawText(bytes)
@@ -250,7 +250,7 @@ struct MarkdownFileService {
             return try baseline.matches(contentsOf: url) ? nil : .modified
         }
 
-        let currentData = try Data(contentsOf: url)
+        let currentData = try Data(regularFileAt: url)
         do {
             let current = try TextEncoding.decode(currentData)
             return differsFromSaved(document, text: current.text, encoding: current.encoding) ? .modified : nil

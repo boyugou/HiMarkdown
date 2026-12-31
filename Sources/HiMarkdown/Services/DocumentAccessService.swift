@@ -97,7 +97,7 @@ struct DocumentAccessService {
         let requested = url.canonicalDocumentPath
         return try fileAccess.withReadAccess(to: accessURL) { file in
             guard file.canonicalDocumentPath == requested else { throw CocoaError(.fileNoSuchFile) }
-            let data = try Data(contentsOf: file)
+            let data = try Data(regularFileAt: file)
             let attributes = try? FileManager.default.attributesOfItem(atPath: file.path)
             return document.reopened(
                 from: data, as: encoding, fileModificationDate: attributes?[.modificationDate] as? Date,

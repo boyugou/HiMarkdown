@@ -11,7 +11,7 @@ struct ManualEncodingBaseline: Sendable, Equatable {
     }
 
     func matches(contentsOf url: URL) throws -> Bool {
-        try self == ManualEncodingBaseline(Data(contentsOf: url))
+        try self == ManualEncodingBaseline(Data(regularFileAt: url))
     }
 }
 

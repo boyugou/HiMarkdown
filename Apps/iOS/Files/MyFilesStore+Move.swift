@@ -213,7 +213,7 @@ extension MyFilesStore {
                 guard let destination = relocatedTarget(original.standardizedFileURL) else { continue }
                 // Reading it would get it from there first, however long that takes.
                 if isOnlyInCloud(original) { unread.append(destination); continue }
-                let bytes = try Data(contentsOf: original)
+                let bytes = try Data(regularFileAt: original)
                 guard let decoded = MarkdownFileEncoding.decode(bytes),
                       // Without this, no link leads out of the folder that moves.
                       !move.item.isDirectory || decoded.text.contains("..")
@@ -245,8 +245,8 @@ extension MyFilesStore {
     private func replace(_ old: URL, with new: URL, at place: URL) throws -> Bool {
         var isSame = false
         try coordinate(writing: place, options: []) { file in
-            isSame = try Data(contentsOf: file) == Data(contentsOf: old)
-            if isSame { try Data(contentsOf: new).replaceContents(ofFileAt: file) }
+            isSame = try Data(regularFileAt: file) == Data(regularFileAt: old)
+            if isSame { try Data(regularFileAt: new).replaceContents(ofFileAt: file) }
         }
         return isSame
     }
