@@ -43,8 +43,8 @@ public enum MarkdownFencedBlockDeletion {
         return marker
     }
 
-    public static func protectsBoundary(of block: NSRange, caret: Int, forward: Bool, opening: Bool) -> Bool {
-        if forward == opening {
+    static func protectsBoundary(of block: NSRange, caret: Int, forward: Bool, edge: MarkdownCodeFenceEdge) -> Bool {
+        if edge == (forward ? .opening : .closing) {
             return forward ? caret < block.location : NSMaxRange(block) < caret
         }
         return caret > block.location && caret < NSMaxRange(block)
