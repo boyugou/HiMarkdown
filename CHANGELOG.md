@@ -19,6 +19,10 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - On Mac, the first character you type after clicking a table cell goes into that cell. Cancelling a Chinese input candidate brings back the text you selected.
 - Starting a new heading or quote keeps the caret aligned with the first letter. Text after a bold or italic phrase starts in the surrounding style.
 - Opening a file in the background leaves your current tab and any text you’re still composing in place.
+- Reopen with Encoding waits for any save in progress. If another app replaces the file without changing its date, Hi Markdown warns you before saving over it.
+- On iPhone and iPad, you can tap the next table cell even if an image finishes loading while you type.
+- Pressing Return in code or math inside a list preserves indentation and handles Windows line endings safely.
+- Hi Markdown releases cached previews of embedded pictures when you close the last tab that uses them.
 
 ## [0.2.0] - 2026-12-27
 
