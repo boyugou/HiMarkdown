@@ -115,6 +115,12 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     /// render synchronously so users do not see raw math/table/image source on
     /// first open.
     func updateTextDeferringRender(_ newText: String, relocatingFrom previousURL: URL? = nil) {
+        // Moving focus during a command can synchronously update the SwiftUI
+        // view before the command publishes its text. Replaying the old model
+        // would erase the edit and clear Undo. A different document or an
+        // actual external replacement still goes through.
+        if !isChangingDocumentTab, let edit = structuredEditStart, edit.version != textVersion,
+           edit.source.isLiterallyEqual(to: newText) { return }
         replaceFullText(newText, deferringRender: true, relocatingFrom: previousURL)
     }
 

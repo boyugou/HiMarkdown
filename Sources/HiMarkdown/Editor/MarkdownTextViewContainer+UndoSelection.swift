@@ -46,9 +46,15 @@ extension MarkdownTextViewContainer {
     }
 
     @objc private func beginStructuredHistoryEdit(_ notification: Notification) {
-        guard let manager = notification.object as? UndoManager,
-              manager === textView.undoManager, beginStructuredEdit() else { return }
+        guard let manager = notification.object as? UndoManager else { return }
+        if let input = textView.activeTableCellField?.currentEditor() as? MarkdownTableNativeFieldEditor,
+           input.undoManager === manager {
+            input.cancelReplacementForHistory()
+            return
+        }
+        guard manager === textView.undoManager, beginStructuredEdit() else { return }
         structuredHistoryManager = manager
+        if textView.formattedComposition != nil { textView.discardReplacementForHistory() }
     }
 
     func registerStructuredSelectionUndo(

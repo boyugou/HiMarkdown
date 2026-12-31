@@ -129,6 +129,119 @@ final class MarkdownTableCellCloseTests: XCTestCase {
         XCTAssertEqual(host.container.textView.string, source)
     }
 
+    func testCancellingPinyinRestoresSelectedCellTextBeforeLeavingTheField() throws {
+        let (host, input) = try openCell()
+        let selection = NSRange(location: 0, length: 7)
+        let automatic = NSRange(location: NSNotFound, length: 0)
+        input.setSelectedRange(selection)
+        for text in ["n", "ni", ""] {
+            input.setMarkedText(
+                text, selectedRange: NSRange(location: text.utf16.count, length: 0), replacementRange: automatic
+            )
+        }
+        XCTAssertFalse(input.hasMarkedText())
+        XCTAssertEqual(input.string, "Pending")
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertFalse(try XCTUnwrap(input.undoManager).canUndo)
+        XCTAssertFalse(host.window.hasFocusedTableCellDraft)
+        host.container.textView.dismissTableCellEditor(commit: true)
+        XCTAssertEqual(host.container.textView.string, source)
+    }
+
+    func testCancellingReconversionPreservesTheEarlierCellEditAndItsUndo() throws {
+        let (host, input) = try openCell()
+        defer { host.container.textView.dismissTableCellEditor(commit: false) }
+        let history = try XCTUnwrap(input.undoManager)
+        let automatic = NSRange(location: NSNotFound, length: 0)
+        let selection = NSRange(location: 1, length: 2)
+        input.insertText("😀", replacementRange: NSRange(location: 7, length: 0))
+        input.breakUndoCoalescing()
+        input.setSelectedRange(selection)
+        input.setMarkedText("pin", selectedRange: NSRange(location: 3, length: 0), replacementRange: automatic)
+        input.setMarkedText(
+            "拼", selectedRange: NSRange(location: 1, length: 0), replacementRange: NSRange(location: 0, length: 4)
+        )
+        XCTAssertEqual(input.string, "拼ding😀")
+        input.insertText("", replacementRange: automatic)
+        XCTAssertEqual(input.string, "Pending😀")
+        XCTAssertEqual(input.selectedRange(), selection)
+        XCTAssertTrue(history.canUndo)
+        history.undo()
+        XCTAssertEqual(input.string, "Pending")
+        XCTAssertFalse(history.canUndo)
+        history.redo()
+        XCTAssertEqual(input.string, "Pending😀")
+    }
+
+    func testAcceptingCellCompositionMakesOneReversibleDraftEdit() throws {
+        for unmark in [false, true] {
+            let (host, input) = try openCell()
+            let history = try XCTUnwrap(input.undoManager)
+            let automatic = NSRange(location: NSNotFound, length: 0)
+            let selection = NSRange(location: 0, length: 7)
+            input.setSelectedRange(selection)
+            input.setMarkedText("hao", selectedRange: NSRange(location: 3, length: 0), replacementRange: automatic)
+            if unmark {
+                input.setMarkedText("好", selectedRange: NSRange(location: 1, length: 0), replacementRange: automatic)
+                input.unmarkText()
+            } else {
+                input.insertText("好", replacementRange: automatic)
+            }
+            XCTAssertFalse(input.hasMarkedText())
+            XCTAssertEqual(input.string, "好")
+            XCTAssertTrue(history.canUndo)
+            history.undo()
+            XCTAssertEqual(input.string, "Pending")
+            XCTAssertFalse(history.canUndo)
+            history.redo()
+            XCTAssertEqual(input.string, "好")
+            host.container.textView.dismissTableCellEditor(commit: true)
+            XCTAssertEqual(host.container.textView.string, source.replacingOccurrences(of: "Pending", with: "好"))
+        }
+    }
+
+    func testPartialConversionCanBeCancelledOrAcceptedWithoutLosingTheRemainingSyllable() throws {
+        for accept in [false, true] {
+            let (host, input) = try openCell()
+            defer { host.container.textView.dismissTableCellEditor(commit: false) }
+            let full = NSRange(location: 0, length: 7)
+            let automatic = NSRange(location: NSNotFound, length: 0)
+            input.setSelectedRange(full)
+            input.setMarkedText("nihao", selectedRange: NSRange(location: 5, length: 0), replacementRange: automatic)
+            let syllable = NSRange(location: 0, length: 2)
+            input.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0), replacementRange: syllable)
+            XCTAssertEqual(input.string, "你hao")
+            let history = try XCTUnwrap(input.undoManager)
+            if accept {
+                input.insertText("你", replacementRange: automatic)
+                XCTAssertEqual(input.string, "你hao")
+                history.undo()
+            } else {
+                input.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: automatic)
+                XCTAssertEqual(input.selectedRange(), full)
+            }
+            XCTAssertEqual(input.string, "Pending")
+            XCTAssertFalse(history.canUndo)
+        }
+    }
+
+    func testDraftUndoAndRedoUseOriginalOffsetsWhilePinyinIsStillMarked() throws {
+        let (host, editor) = try openCell()
+        defer { host.container.textView.dismissTableCellEditor(commit: false) }
+        let input = try XCTUnwrap(editor as? MarkdownTableNativeFieldEditor)
+        let automatic = NSRange(location: NSNotFound, length: 0)
+        input.insertText("😀", replacementRange: NSRange(location: 7, length: 0))
+        input.breakUndoCoalescing()
+        for redo in [false, true] {
+            input.selectAll(nil)
+            input.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: automatic)
+            XCTAssertEqual(input.string, "ni")
+            if redo { input.redoDraft(nil) } else { input.undoDraft(nil) }
+            XCTAssertFalse(input.hasMarkedText())
+            XCTAssertEqual(input.string, redo ? "Pending😀" : "Pending")
+        }
+    }
+
     private func cleanDocument() -> MarkdownDocument {
         MarkdownDocument(
             displayName: "Close cell QA.md",

@@ -18,8 +18,11 @@ extension MarkdownTextView {
     }
 
     func drawPlaceholderIfNeeded() {
-        guard string.isEmpty,
-              let placeholderText else {
+        if !string.isEmpty {
+            drawHeadingDraft()
+            return
+        }
+        guard let placeholderText else {
             return
         }
 

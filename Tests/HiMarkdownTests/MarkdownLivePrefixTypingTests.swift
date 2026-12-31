@@ -27,13 +27,19 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
         }
     }
 
-    func testMarkerRemainsEditableUntilFirstContentAndReturnsAfterBackspace() throws {
-        for prefix in ["# ", "## ", "###### ", "> ", "> > "] {
+    func testTypingAndErasingContentRestoresTheSameVisiblePrefixOrHeadingPrompt() throws {
+        for (prefix, showMarkup) in [
+            ("# ", false), ("## ", false), ("###### ", false), ("> ", false), ("> > ", false),
+            ("# ", true), ("## ", true), ("###### ", true)
+        ] {
             let editor = makeMarkdownTextViewFocusedEditor()
-            editor.window.orderFront(nil)
-            defer { editor.window.orderOut(nil) }
-            editor.window.layoutIfNeeded()
+            defer { withExtendedLifetime(editor) {} }
             let container = editor.container
+            if showMarkup {
+                container.renderSettings = EditorRenderSettings(
+                    bodyFontSize: 17, lineHeightMultiple: 1.18, revealsSimpleBlockMarkupOnFocus: true
+                )
+            }
             let view = container.textView
             var source = ""
             let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
@@ -48,6 +54,18 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
                 view.layoutManager?.ensureLayout(for: try XCTUnwrap(view.textContainer))
                 let caret = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
                 XCTAssertGreaterThan(caret.height, 8, storage.string)
+                if !showMarkup, prefix.hasPrefix("#"), storage.string == prefix {
+                    // Space commits the heading. Its prompt and the first
+                    // letter share an origin, even after clearing the title.
+                    let draft = try XCTUnwrap(container.headingDraft(at: storage.length))
+                    XCTAssertEqual(draft.level, prefix.count - 1)
+                    XCTAssertEqual(draft.marker, NSRange(location: 0, length: storage.length))
+                    XCTAssertFalse(draft.placeholder.isEmpty)
+                    XCTAssertGreaterThan(draft.font.pointSize, 8)
+                    XCTAssertGreaterThan(view.placeholderDrawingColor.alphaComponent, 0.5)
+                    return
+                }
+                XCTAssertNil(container.headingDraft(at: storage.length))
                 let font = try XCTUnwrap(storage.attribute(.font, at: last, effectiveRange: nil) as? NSFont)
                 XCTAssertGreaterThan(font.pointSize, 5, storage.string)
                 XCTAssertNotEqual(
@@ -63,7 +81,8 @@ final class MarkdownLivePrefixTypingTests: XCTestCase {
             view.insertText("字", replacementRange: view.selectedRange())
             container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertEqual(source, prefix + "字")
-            XCTAssertNotNil(storage.attribute(.hiMarkdownFrozenBlockMarkup, at: 0, effectiveRange: nil))
+            let hidden = storage.attribute(.hiMarkdownFrozenBlockMarkup, at: 0, effectiveRange: nil) != nil
+            XCTAssertEqual(hidden, !showMarkup, prefix)
             view.deleteBackward(nil)
             XCTAssertEqual(source, prefix)
             try checkPrefix()

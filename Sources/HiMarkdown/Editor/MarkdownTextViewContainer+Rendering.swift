@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 extension MarkdownTextViewContainer {
     func scheduleMarkdownRendering(preservingSelection: Bool) {
@@ -19,6 +20,9 @@ extension MarkdownTextViewContainer {
     func renderAfterTextChange(at location: Int) {
         guard !sourceCodeMode, !textView.hasMarkedText(),
               renderAwaitsProcessedEdit
+              || (textView.selectedRange().location > location
+                  && MarkdownAttributeRenderer.proseAfterInline(at: location, in: sourceTextStorage) != nil)
+              || headingPrefixChanged(at: textView.selectedRange().location)
               || renderer.needsImmediateATXHeadingRender(at: location, in: sourceTextStorage)
               || renderer.needsImmediateThematicBreakExit(at: location, in: sourceTextStorage)
               || (!isApplyingStructuredEdit && orderedListCommitmentChanged(at: location)) else {
@@ -216,6 +220,7 @@ extension MarkdownTextViewContainer {
         }
 
         updateEmptyLineTypingAttributes()
+        presentHeadingDraft(in: activeRanges)
         if textChanged { layoutCaretAfterParagraphSeparator(activeRanges: activeRanges) }
         refreshTaskContextAfterRendering()
         refreshFormatAvailabilityAfterRendering()

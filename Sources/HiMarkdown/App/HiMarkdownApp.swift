@@ -51,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let pendingExternalOpenURLs: PendingExternalOpenURLs
     let documentWindows: DocumentWindows
     private let diagnostics: AppDiagnostics
-    private var sourceCodeModeShortcutMonitor: Any?
+    private var editorKeyMonitor: Any?
     private var isDeferringTermination = false
     // NSApplication.servicesProvider does not retain its target.
     private var servicesProvider: ServicesProvider?
@@ -99,7 +99,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.servicesProvider = servicesProvider
         NSApp.servicesProvider = servicesProvider
         AppAppearanceMode.applyStored()
-        installSourceCodeModeShortcutMonitor()
+        installEditorKeyMonitor()
         diagnostics.record(.launched)
     }
 
@@ -112,8 +112,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// event before responder dispatch, in every mode, and writes the
     /// preference's `@AppStorage`-backed UserDefaults value so the editor
     /// re-renders symmetrically.
-    private func installSourceCodeModeShortcutMonitor() {
-        sourceCodeModeShortcutMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+    private func installEditorKeyMonitor() {
+        editorKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
             // Mask to the four real modifiers so a `/` that arrives with a
             // keypad/function flag (the `/` key reports `.numericPad` on some
             // keyboards) still matches — a strict `== .command` check drops it.
@@ -122,6 +122,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let key = EditorPreferences.sourceCodeModeKey
                 UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
                 return nil
+            }
+            // A shortcut such as Paste or Select All can go straight to a
+            // menu command without the text view receiving keyDown.
+            if !modifiers.isEmpty, let view = event.window?.firstResponder as? MarkdownTextView,
+               view.pendingTableCellOpen != nil, view.openPendingTableCell() == nil,
+               view.window?.firstResponder === view {
+                // Keep document commands (Save, Close) available without
+                // letting a failed handoff edit a stale selection.
+                view.window?.makeFirstResponder(nil)
             }
             return event
         }
