@@ -16,6 +16,9 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Typing the closing backticks of a code block uses the closing line the editor already added. On Mac, the arrow keys skip hidden backticks and list indentation when moving into code.
 - Looking up a note with `[[` is faster in folders with thousands of matching names.
 - Find in Folder shows the words around each match, even on a long line. It stops reading files once the results are full.
+- On Mac, the first character you type after clicking a table cell goes into that cell. Cancelling a Chinese input candidate brings back the text you selected.
+- Starting a new heading or quote keeps the caret aligned with the first letter. Text after a bold or italic phrase starts in the surrounding style.
+- Opening a file in the background leaves your current tab and any text you’re still composing in place.
 
 ## [0.2.0] - 2026-12-27
 
