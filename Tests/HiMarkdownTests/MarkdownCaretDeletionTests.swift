@@ -79,6 +79,51 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testWordMovementCrossesTheLabelWithoutEnteringItsAddress() {
+        let left = #selector(NSResponder.moveWordLeft(_:))
+        let right = #selector(NSResponder.moveWordRight(_:))
+        for (before, command, expected) in [
+            ("See [plan](docs/plan.md)^ now", left, "See ^[plan](docs/plan.md) now"),
+            ("See ^[plan](docs/plan.md) now", right, "See [plan](docs/plan.md)^ now"),
+            ("See [two words](d)^ now", left, "See [two ^words](d) now"),
+            ("See ^[two words](d) now", right, "See [two^ words](d) now"),
+            ("See [**plan**](d)^ now", left, "See ^[**plan**](d) now"),
+            ("See ^~~plan~~ now", right, "See ~~plan~~^ now")
+        ] {
+            let editor = editor(before)
+            perform(command, in: editor)
+            XCTAssertEqual(marking(editor.container), expected, before)
+            perform(command == left ? right : left, in: editor)
+            XCTAssertEqual(marking(editor.container), before, expected)
+        }
+    }
+
+    func testSelectingAWordOnlyReplacesTheLabelAndReversesBackIntoProse() {
+        let left = #selector(NSResponder.moveWordLeftAndModifySelection(_:))
+        let right = #selector(NSResponder.moveWordRightAndModifySelection(_:))
+        for (before, command, word, after) in [
+            ("See [plan](docs/plan.md)^ now", left, "plan", "See [Q](docs/plan.md) now"),
+            ("See ^[plan](docs/plan.md) now", right, "plan", "See [Q](docs/plan.md) now"),
+            ("See [two words](d)^ now", left, "words", "See [two Q](d) now"),
+            ("See ^[two words](d) now", right, "two", "See [Q words](d) now"),
+            ("See [**plan**](d)^ now", left, "plan", "See [**Q**](d) now"),
+            ("See ^~~plan~~ now", right, "plan", "See ~~Q~~ now")
+        ] {
+            let editor = editor(before)
+            let view = editor.container.textView
+            view.doCommand(by: command)
+            editor.container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual((view.string as NSString).substring(with: view.selectedRange()), word, before)
+            view.doCommand(by: command == left ? right : left)
+            XCTAssertEqual(view.selectedRange().length, 0, before)
+            XCTAssertEqual(marking(editor.container), before)
+            editor.container.applyMarkdownRendering(preservingSelection: true)
+            view.doCommand(by: command)
+            view.insertText("Q", replacementRange: view.selectedRange())
+            XCTAssertEqual(view.string, after, before)
+        }
+    }
+
     func testDeletingAWordTakesItsMarkup() {
         assertDeletions(Self.wordBack, [
             ("Some **bold**^ word.", "Some ^ word."),

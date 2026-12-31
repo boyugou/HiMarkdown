@@ -47,23 +47,6 @@ extension MarkdownTextView {
         adjustingCaret { super.moveToEndOfDocument(sender) }
     }
 
-    /// At a folded edge, two source positions share a writing position.
-    /// A key can reveal the interior one, but reversing that gesture must
-    /// recover the original one even after the markers have become visible.
-    struct InlineEntry {
-        let outside: Int
-        let inside: Int
-        let selecting: Bool
-
-        func anchors(_ range: NSRange) -> Bool {
-            selecting == (range.length > 0) && (outside < inside ? range.location : NSMaxRange(range)) == inside
-        }
-
-        func returnsThroughMarker(to caret: Int) -> Bool {
-            outside < inside ? outside <= caret && caret < inside : inside < caret && caret <= outside
-        }
-    }
-
     /// Runs a horizontal move, then continues in the same direction past hidden source.
     private func moveCaret(forward: Bool, byWord: Bool = false, by move: () -> Void) {
         adjustingCaret {
@@ -72,7 +55,7 @@ extension MarkdownTextView {
             inlineEntry = nil
             move()
             guard selectedRange().length == 0, !hasMarkedText() else { return }
-            if !byWord, start.length == 0, let entry, entry.anchors(start),
+            if start.length == 0, let entry, entry.byWord == byWord, entry.anchors(start),
                entry.returnsThroughMarker(to: selectedRange().location) {
                 settleCaret(at: entry.outside)
                 return
@@ -82,8 +65,17 @@ extension MarkdownTextView {
             if start.length == 0, selectedRange().location != start.location {
                 forward = selectedRange().location > start.location
             }
-            if inlineBody(beside: selectedRange().location, forward: forward) != nil { return }
-            let body = !byWord && start.length == 0 ? inlineBody(beside: start.location, forward: forward) : nil
+            if byWord, start.length == 0, let word = foldedWord(from: start.location, forward: forward) {
+                settleCaret(at: word.caret, forward: forward)
+                if let outside = word.returnEdge {
+                    inlineEntry = InlineEntry(outside: outside, inside: word.caret, selecting: false, byWord: true)
+                }
+                return
+            }
+            if foldedSpan(beside: selectedRange().location, forward: forward) != nil { return }
+            let body = !byWord && start.length == 0
+                ? foldedSpan(beside: start.location, forward: forward)?.contentRange
+                : nil
             if forward {
                 finishForwardMove()
             } else {
@@ -92,49 +84,9 @@ extension MarkdownTextView {
             skipCodeFenceLine(forward: forward)
             let end = selectedRange().location
             if let body, start.location != end, (body.location...NSMaxRange(body)).contains(end) {
-                inlineEntry = InlineEntry(outside: start.location, inside: end, selecting: false)
+                inlineEntry = InlineEntry(outside: start.location, inside: end, selecting: false, byWord: false)
             }
         }
-    }
-
-    /// A step over the space next to a formatted word stays in prose.
-    /// The next step enters the word. Use the same edge for destructive edits.
-    func inlineBody(beside caret: Int, forward: Bool) -> NSRange? {
-        guard isConcealedMarkup(at: forward ? caret : caret - 1),
-              let editor = markdownContainer, !editor.sourceCodeMode,
-              // The view still hides the delimiter after an adjacent space is
-              // erased. The selection context resolves against the live text.
-              let (_, spans) = editor.inlineSelectionContext(for: NSRange(location: caret, length: 0))
-        else { return nil }
-        return spans.first { span in
-            let edge = forward ? span.sourceRange.location : NSMaxRange(span.sourceRange)
-            return caret == edge && MarkupVisibilityPolicy.hasEditableBody(span)
-        }?.contentRange
-    }
-
-    /// AppKit's one-character selection or deletion includes a literal
-    /// delimiter. Start at the first visible grapheme, even inside a nested
-    /// span. The inner boundary is also the caret after a replacement.
-    func displayedInlineStep(in proposed: NSRange, from original: NSRange) -> NSRange? {
-        let forward: Bool
-        if proposed.location == original.location, NSMaxRange(proposed) > NSMaxRange(original) {
-            forward = true
-        } else if NSMaxRange(proposed) == NSMaxRange(original), proposed.location < original.location {
-            forward = false
-        } else { return nil }
-        let edge = forward ? NSMaxRange(original) : original.location
-        let target = forward ? NSMaxRange(proposed) : proposed.location
-        guard let body = inlineBody(beside: edge, forward: forward),
-              forward ? target <= body.location : target >= NSMaxRange(body) else { return nil }
-
-        var index = forward ? body.location : NSMaxRange(body) - 1
-        while NSLocationInRange(index, body), let hidden = concealedMarkupRun(at: index) {
-            index = forward ? NSMaxRange(hidden) : hidden.location - 1
-        }
-        guard NSLocationInRange(index, body) else { return nil }
-        let character = (string as NSString).rangeOfComposedCharacterSequence(at: index)
-        guard NSIntersectionRange(character, body) == character else { return nil }
-        return original.length == 0 ? character : NSUnionRange(original, character)
     }
 
     private func finishForwardMove() {

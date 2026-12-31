@@ -3,7 +3,7 @@ import MarkdownRender
 
 extension MarkdownTextView {
     enum RenderedBlockSelectionGesture {
-        case keyboard(original: NSRange?)
+        case keyboard(original: NSRange?, byWord: Bool)
         case pointer
     }
 
@@ -11,12 +11,13 @@ extension MarkdownTextView {
         if wikilinkNames.perform(selector) { return }
         // AppKit uses this suffix for native range-extension commands,
         // including word, paragraph, and document movement.
-        guard NSStringFromSelector(selector).hasSuffix("AndModifySelection:") else {
+        let command = NSStringFromSelector(selector)
+        guard command.hasSuffix("AndModifySelection:") else {
             super.doCommand(by: selector)
             return
         }
         let original = selectedRanges.count == 1 ? selectedRange() : nil
-        withRenderedBlockSelection(.keyboard(original: original)) {
+        withRenderedBlockSelection(.keyboard(original: original, byWord: command.hasPrefix("moveWord"))) {
             super.doCommand(by: selector)
         }
     }
@@ -56,12 +57,12 @@ extension MarkdownTextView {
             super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
             return
         }
-        let original: NSRange? = switch gesture {
-        case .keyboard(let selection): selection
-        case .pointer: nil
+        let (original, byWord): (NSRange?, Bool) = switch gesture {
+        case .keyboard(let selection, let byWord): (selection, byWord)
+        case .pointer: (nil, false)
         }
         let proposed = ranges.map(\.rangeValue)
-        let normalized = proposed.map { selectionIncludingRenderedBlocks($0, reversing: original) }
+        let normalized = proposed.map { selectionIncludingRenderedBlocks($0, reversing: original, byWord: byWord) }
         if let original, original.length > 0, normalized.count == 1,
            let caret = normalized.first, caret.length == 0, hasBlockWritingEdge(at: caret.location),
            container.blockAtWritingEdge(caret.location) == original {
@@ -85,19 +86,24 @@ extension MarkdownTextView {
     /// Extend the source selection to match each visible block at its edges.
     /// Reversing a keyboard selection over an already-selected block drops it
     /// at once. Pointer tracking is based on the position of the pointer.
-    private func selectionIncludingRenderedBlocks(_ range: NSRange, reversing original: NSRange?) -> NSRange {
-        if let original, original.length > 0, let entry = inlineEntry,
-           entry.anchors(original), range == NSRange(location: entry.inside, length: 0) {
+    private func selectionIncludingRenderedBlocks(
+        _ range: NSRange,
+        reversing original: NSRange?,
+        byWord: Bool
+    ) -> NSRange {
+        if range.location != NSNotFound, let original, original.length > 0, let entry = inlineEntry,
+           entry.anchors(original),
+           range.location >= min(entry.inside, entry.outside), NSMaxRange(range) <= max(entry.inside, entry.outside) {
             return NSRange(location: entry.outside, length: 0)
         }
         guard range.location != NSNotFound, range.length > 0 else { return range }
         let lower = caretBoundary(near: range.location, forward: false)
         let upper = caretBoundary(near: NSMaxRange(range))
         let whole = NSRange(location: lower, length: upper - lower)
-        if let original, let step = displayedInlineStep(in: whole, from: original) {
-            if original.length == 0 {
+        if let original, let step = displayedInlineStep(in: whole, from: original, byWord: byWord) {
+            if original.length == 0, step.location != original.location, NSMaxRange(step) != original.location {
                 let anchor = original.location < step.location ? step.location : NSMaxRange(step)
-                inlineEntry = InlineEntry(outside: original.location, inside: anchor, selecting: true)
+                inlineEntry = InlineEntry(outside: original.location, inside: anchor, selecting: true, byWord: byWord)
             }
             return step
         }

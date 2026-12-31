@@ -9,11 +9,7 @@ extension MarkdownTextViewContainer {
         guard !sourceCodeMode, let selection = singleSelectedRange(), selection.length == 0,
               let storage = textView.textStorage else { return false }
         let caret = selection.location
-        let source = storage.string as NSString
-        let line = source.paragraphRange(for: NSRange(location: caret, length: 0))
-        guard line.length > 0, let (_, spans) = inlineSelectionContext(for: line, includingInside: true),
-              let range = displayedWord(besides: caret, forward: forward, line: line, spans: spans, source: source)
-        else { return false }
+        guard let range = displayedWord(beside: caret, forward: forward) else { return false }
         if deleteFormattedText(in: range) { return true }
         let native = storage.nextWord(from: caret, forward: forward)
         guard range != NSRange(location: min(native, caret), length: abs(native - caret)) else { return false }
@@ -26,9 +22,11 @@ extension MarkdownTextViewContainer {
 
     /// Nil when the line shows no text on that side of the caret, or when the caret is in markup
     /// that it reveals, such as the address of a link. There the source is what is displayed.
-    private func displayedWord(
-        besides caret: Int, forward: Bool, line: NSRange, spans: [MarkdownSpan], source: NSString
-    ) -> NSRange? {
+    func displayedWord(beside caret: Int, forward: Bool) -> NSRange? {
+        let source = textView.string as NSString
+        let line = source.paragraphRange(for: NSRange(location: caret, length: 0))
+        guard line.length > 0, let (_, spans) = inlineSelectionContext(for: line, includingInside: true)
+        else { return nil }
         let side = forward
             ? NSRange(location: caret, length: NSMaxRange(line) - caret)
             : NSRange(location: line.location, length: caret - line.location)
