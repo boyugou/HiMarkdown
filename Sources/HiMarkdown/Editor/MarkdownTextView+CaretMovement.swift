@@ -16,6 +16,24 @@ extension MarkdownTextView {
     override func moveUp(_ sender: Any?) { moveCaretVertically(forward: false) { super.moveUp(sender) } }
     override func moveDown(_ sender: Any?) { moveCaretVertically(forward: true) { super.moveDown(sender) } }
 
+    override func moveToBeginningOfDocument(_ sender: Any?) {
+        prepareForBlockNavigation()
+        guard hasGeneratedBlockLine(at: 0), !hasMarkedText() else {
+            super.moveToBeginningOfDocument(sender)
+            return
+        }
+        adjustingCaret { super.moveToBeginningOfDocument(sender) }
+    }
+
+    override func moveToEndOfDocument(_ sender: Any?) {
+        prepareForBlockNavigation()
+        guard let length = textStorage?.length, hasGeneratedBlockLine(at: length - 1), !hasMarkedText() else {
+            super.moveToEndOfDocument(sender)
+            return
+        }
+        adjustingCaret { super.moveToEndOfDocument(sender) }
+    }
+
     /// Runs a horizontal move, then continues in the same direction past hidden source.
     private func moveCaret(forward: Bool, by move: () -> Void) {
         adjustingCaret {
@@ -121,6 +139,12 @@ extension MarkdownTextView {
         isAdjustingCaretAcrossConcealedRuns = true
         defer { isAdjustingCaretAcrossConcealedRuns = wasAdjusting }
         move()
+        let caret = selectedRange()
+        if !wasAdjusting, caret.length == 0, let length = textStorage?.length,
+           caret.location == 0 || caret.location == length,
+           hasGeneratedBlockLine(at: min(caret.location, length - 1)), !hasMarkedText() {
+            markdownContainer?.navigatedBlockEdge = caret.location
+        }
     }
 
     private func snapCaretPastParagraphSeparator() {

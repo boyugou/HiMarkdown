@@ -6,6 +6,7 @@ struct MarkdownFormattedComposition {
     let originalSelection: NSRange
     let originalText: String
     let formatting: MarkdownWritingTarget
+    let navigatedBlockEdge: Int?
     var textVersion: Int
 
     var provisionalRange: NSRange {
@@ -62,6 +63,7 @@ extension MarkdownTextView {
                     formattedComposition = MarkdownFormattedComposition(
                         originalSource: self.string, originalSelection: selection,
                         originalText: source.substring(with: selection), formatting: formatting,
+                        navigatedBlockEdge: container.navigatedBlockEdge,
                         textVersion: container.textVersion
                     )
                 }
@@ -164,6 +166,7 @@ extension MarkdownTextView {
             storage.replaceCharacters(in: temporary, with: state.originalText)
             didChangeText()
             setSelectedRange(state.originalSelection)
+            container.navigatedBlockEdge = state.navigatedBlockEdge
             if restoreUndoRegistration { manager?.enableUndoRegistration() }
 
             guard !committed.isLiterallyEqual(to: state.originalText) else { return }

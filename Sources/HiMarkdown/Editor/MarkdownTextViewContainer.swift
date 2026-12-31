@@ -49,6 +49,7 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
+            navigatedBlockEdge = nil
             writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
             textView.needsDisplay = true
@@ -180,11 +181,17 @@ final class MarkdownTextViewContainer: NSView {
     /// by `textVersion` (see `coversDisplayMathConstructsMemoized`).
     var coversDisplayMathMemoVersion: Int = -1
     var coversDisplayMathMemoResult = true
+    /// An arrow can put the caret outside a rule or contents list. Typing
+    /// the final marker can put it at the same offset, still inside the line
+    /// (e.g. the first three stars of ***bold italic***).
+    var navigatedBlockEdge: Int?
+
     /// Monotonic counter bumped by `textStorageEditTracker` on every
     /// character edit (typing/undo/redo/cut/paste/programmatic). Compared
     /// against `lastRenderedTextVersion` for O(1) cache validity checks.
     var textVersion: Int = 0 {
         didSet {
+            navigatedBlockEdge = nil
             pendingEmphasisPair = nil
             if isApplyingExternalUpdate { pendingInlineFormat = nil }
         }

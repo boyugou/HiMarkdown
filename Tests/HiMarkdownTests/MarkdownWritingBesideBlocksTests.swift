@@ -168,6 +168,124 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
         }
     }
 
+    func testNavigatingThroughAGeneratedBlockDoesNotSendTypingBackIntoTheHeading() {
+        enum Motion: CaseIterable { case horizontal, vertical, document }
+        for marker in ["[toc]", "[[_TOC_]]", "---"] {
+            for before in [true, false] {
+                for newline in ["\n", "\r\n"] {
+                    let blank = newline + newline
+                    let source = before ? marker + blank + "# Plan" : "# Plan" + blank + marker
+                    let index = before ? (source as NSString).range(of: "Plan").location : "# Plan".utf16.count
+                    let edge = NSRange(location: before ? 0 : source.utf16.count, length: 0)
+                    let expected = before ? "9" + blank + source : source + newline + "9"
+                    for key in Motion.allCases {
+                        withEditor(source) { container, coordinator in
+                            let view = container.textView
+                            view.setSelectedRange(NSRange(location: index, length: 0))
+                            switch key {
+                            case .horizontal: before ? view.moveLeft(nil) : view.moveRight(nil)
+                            case .vertical: before ? view.moveUp(nil) : view.moveDown(nil)
+                            case .document: before ? view.moveToBeginningOfDocument(nil) : view.moveToEndOfDocument(nil)
+                            }
+                            XCTAssertEqual(view.selectedRange(), edge, "\(source.debugDescription) \(key)")
+                            XCTAssertEqual(view.string, source)
+                            view.insertText("9", replacementRange: here)
+                            XCTAssertEqual(view.string, expected)
+                            XCTAssertEqual(coordinator.currentText, expected)
+                            view.undoManager?.undo()
+                            XCTAssertEqual(view.string, source)
+                            XCTAssertEqual(view.selectedRange(), edge)
+                            view.insertText("9", replacementRange: here)
+                            XCTAssertEqual(view.string, expected)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func testCancellingACompositionBesideTheContentsListLeavesTheSameWritingPosition() {
+        for source in ["# A\n\n[toc]", "Title\n\n---", "---"] {
+            withEditor(source) { container, coordinator in
+                let view = container.textView
+                view.moveToEndOfDocument(nil)
+                let edge = view.selectedRange()
+                view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: here)
+                XCTAssertEqual(view.string, source + "\nni")
+                XCTAssertEqual(coordinator.currentText, source)
+                view.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: here)
+                XCTAssertEqual(view.string, source)
+                XCTAssertEqual(view.selectedRange(), edge)
+                view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: here)
+                view.insertText("你", replacementRange: here)
+                XCTAssertEqual(view.string, source + "\n你")
+                view.undoManager?.undo()
+                XCTAssertEqual(view.string, source)
+                view.insertText("8", replacementRange: here)
+                XCTAssertEqual(view.string, source + "\n8")
+            }
+        }
+    }
+
+    func testLeavingTheEdgeReleasesTheWritingPosition() {
+        let source = "# Plan\n\n[toc]"
+        withEditor(source) { container, _ in
+            let view = container.textView
+            view.moveToEndOfDocument(nil)
+            view.moveLeft(nil)
+            view.insertText("2", replacementRange: here)
+            XCTAssertEqual(view.string, "# Plan2\n\n[toc]")
+        }
+        withEditor("***") { container, _ in
+            let view = container.textView
+            view.moveToEndOfDocument(nil)
+            container.sourceCodeMode = true
+            view.moveToEndOfDocument(nil)
+            view.insertText("b", replacementRange: here)
+            XCTAssertEqual(view.string, "***b")
+        }
+    }
+
+    func testAnImmediateDocumentJumpUsesTheNewlyTypedRule() {
+        withEditor("--") { container, _ in
+            let view = container.textView
+            view.setSelectedRange(NSRange(location: 2, length: 0))
+            view.insertText("-", replacementRange: here)
+            view.moveToEndOfDocument(nil)
+            view.insertText("9", replacementRange: here)
+            XCTAssertEqual(view.string, "---\n9")
+        }
+    }
+
+    func testAnUneditableLastLineDoesNotStrandTheCaretInTheContentsList() {
+        let source = "# Plan\n[toc]\n<!-- note -->"
+        withEditor(source) { container, _ in
+            let view = container.textView
+            view.setSelectedRange(NSRange(location: 6, length: 0))
+            view.moveRight(nil)
+            view.insertText("9", replacementRange: here)
+            XCTAssertTrue(view.string.contains("[toc]\n<!-- note -->"))
+            XCTAssertFalse(view.string.contains("9[toc]"))
+        }
+    }
+
+    func testUndoAfterReturnAndPunctuationKeepsTypingOutsideTheBlock() {
+        for source in ["---", "# Title\n\n[toc]"] {
+            for input in ["-", "\n"] {
+                withEditor(source) { container, _ in
+                    let view = container.textView
+                    view.moveToEndOfDocument(nil)
+                    if input == "\n" { view.insertNewline(nil) } else { view.insertText(input, replacementRange: here) }
+                    XCTAssertEqual(view.string, source + (input == "\n" ? "\n" : "\n-"))
+                    view.undoManager?.undo()
+                    XCTAssertEqual(view.string, source)
+                    view.insertText("9", replacementRange: here)
+                    XCTAssertEqual(view.string, source + "\n9")
+                }
+            }
+        }
+    }
+
     func testSourceModeAndAnExistingWritingLineKeepLiteralInput() {
         for sourceMode in [false, true] {
             let source = sourceMode ? grid : grid + "\n"

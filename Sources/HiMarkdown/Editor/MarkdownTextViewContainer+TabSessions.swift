@@ -11,6 +11,7 @@ struct EditorTabPresentation {
     let source: String
     let ranges: [NSValue]
     let affinity: NSSelectionAffinity
+    let navigatedBlockEdge: Int?
     let viewport: EditorTabViewport
     let footnoteHistory: MarkdownFootnoteNavigation.History
 }
@@ -53,6 +54,7 @@ extension MarkdownTextViewContainer {
             inactiveEditorTabs[outgoingID] = outgoing
         }
         pendingSelectionReveal = nil
+        navigatedBlockEdge = nil
         footnoteHistory = .init()
         pendingDocumentViewport = nil
         localImages.resetPreviews()
@@ -74,6 +76,7 @@ extension MarkdownTextViewContainer {
             source: textView.string,
             ranges: textView.selectedRanges,
             affinity: textView.selectionAffinity,
+            navigatedBlockEdge: navigatedBlockEdge,
             viewport: viewport,
             footnoteHistory: footnoteHistory
         )

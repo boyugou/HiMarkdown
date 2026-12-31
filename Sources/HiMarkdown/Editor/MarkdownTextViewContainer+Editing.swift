@@ -3,7 +3,7 @@ import AppKit
 extension MarkdownTextViewContainer {
     func applyReturnEdit(in selectedRange: NSRange) -> Bool {
         if let paragraph = writingParagraph(in: selectedRange), singleSelectedRange() == selectedRange {
-            apply(paragraph)
+            applyWritingParagraph(paragraph)
             applyMarkdownRendering(preservingSelection: true)
             return true
         }

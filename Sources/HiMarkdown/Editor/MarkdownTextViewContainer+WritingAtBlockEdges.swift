@@ -53,13 +53,19 @@ extension MarkdownTextViewContainer {
         }
         guard case .edit(let edit) = MarkdownWritingTarget.paragraph(paragraph).replacing(with: insertion)
         else { return false }
-        apply(
-            replacementString: edit.replacementString, replacementRange: selection,
-            selectedRangeAfterEdit: pair?.edit.selectedRangeAfterEdit ?? edit.selectedRangeAfterEdit
-        )
+        applyWritingParagraph(edit, caret: pair?.edit.selectedRangeAfterEdit)
         pendingEmphasisPair = pair?.emphasisPair
         applyMarkdownRendering(preservingSelection: true)
         return true
+    }
+
+    /// Undo returns to the same side of a block even when the text alone
+    /// cannot distinguish an unfinished marker from a new writing position.
+    func applyWritingParagraph(_ edit: MarkdownBlockEdit, caret: NSRange? = nil) {
+        applyStructuredReplacements(
+            [(range: edit.replacementRange, replacement: edit.replacementString)],
+            selectedRangeAfterEdit: caret ?? edit.selectedRangeAfterEdit, revealsSelectionAfterEdit: true
+        )
     }
 
     /// At the start or end of the file there may be no neighboring paragraph
@@ -69,23 +75,31 @@ extension MarkdownTextViewContainer {
         let length = sourceTextStorage.length
         guard length > 0, range.length == 0, range.location == 0 || range.location == length,
               !sourceCodeMode, !isApplyingStructuredEdit, !isApplyingExternalUpdate, !isApplyingRendering,
-              sourceTextStorage.attribute(
+              navigatedBlockEdge == range.location || sourceTextStorage.attribute(
                   .hiMarkdownRenderedTable, at: min(range.location, length - 1), effectiveRange: nil
               ) != nil,
               textView.activeTableCellField == nil, textView.isEditable,
               textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true else { return nil }
         // A user can jump here before the render for a keystroke elsewhere.
-        // Recheck the old grid only when it is actually the writing target.
+        // Recheck the old block only when it is actually the writing target.
         if !textView.hasCurrentRenderedSource { applyMarkdownRendering(preservingSelection: true) }
-        guard textView.hasCurrentRenderedSource,
-              let table = textView.frozenTableBlock(containing: range.location) else { return nil }
+        guard textView.hasCurrentRenderedSource else { return nil }
         let source = sourceTextStorage.string as NSString
-        if range.location == source.length {
+        let table = textView.frozenTableBlock(containing: range.location)
+        if range.location == source.length, let table {
             return MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: table)
         }
+        guard table != nil || (navigatedBlockEdge == range.location &&
+            textView.hasGeneratedBlockLine(at: min(range.location, length - 1))) else { return nil }
         let newline = MarkdownLineEndingInference.inferredNewline(
             in: source, lineRange: source.lineRange(for: range), insertionLocation: range.location
         )
+        if range.location == source.length {
+            return MarkdownBlockEdit(
+                replacementRange: range, replacementString: newline,
+                selectedRangeAfterEdit: NSRange(location: range.location + newline.utf16.count, length: 0)
+            )
+        }
         return MarkdownBlockEdit(
             replacementRange: range, replacementString: newline + newline, selectedRangeAfterEdit: range
         )

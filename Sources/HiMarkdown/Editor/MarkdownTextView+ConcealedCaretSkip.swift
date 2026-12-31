@@ -25,8 +25,9 @@ extension MarkdownTextView {
     func jumpOverGeneratedBlockIfInside(forward: Bool) -> Bool {
         let caret = selectedRange()
         guard caret.length == 0, !hasMarkedText(),
-              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward),
-              settleCaret(at: target, forward: forward) else { return false }
+              let target = generatedBlockCaretRedirect(at: caret.location, forward: forward) else { return false }
+        if target == caret.location { return isAdjustingCaretAcrossConcealedRuns }
+        guard settleCaret(at: target, forward: forward) else { return false }
         scrollRangeToVisible(selectedRange())
         return true
     }
@@ -98,7 +99,16 @@ extension MarkdownTextView {
             }
             return nil
         }
-        return boundary(forward: forward) ?? (allowsOppositeDirection ? boundary(forward: !forward) : nil)
+        if let next = boundary(forward: forward) { return next }
+        // A click inside a block prefers nearby prose. An arrow must not
+        // reverse direction and send typing back to the previous line.
+        if isAdjustingCaretAcrossConcealedRuns {
+            let edge = forward ? source.length : 0
+            if hasGeneratedBlockLine(at: forward ? edge - 1 : edge) || frozenTableBlock(containing: edge) != nil {
+                return edge
+            }
+        }
+        return allowsOppositeDirection ? boundary(forward: !forward) : nil
     }
 
     /// A neighboring line can be a delimiter in a larger block. Use the

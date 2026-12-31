@@ -12,11 +12,10 @@ extension MarkdownTextViewContainer {
         guard selection.location == end, isTableOfContentsLine(content, in: source) else { return false }
 
         let newline = MarkdownLineEndingInference.inferredNewline(in: source, lineRange: line, insertionLocation: end)
-        apply(
-            replacementString: newline,
-            replacementRange: selection,
+        applyWritingParagraph(MarkdownBlockEdit(
+            replacementRange: selection, replacementString: newline,
             selectedRangeAfterEdit: NSRange(location: end + newline.utf16.count, length: 0)
-        )
+        ))
         // Native Return scrolls using the pre-edit glyph geometry. The TOC
         // occupies one tall line, so that scroll can pass the new caret.
         applyMarkdownRendering(preservingSelection: true)
