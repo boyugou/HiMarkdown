@@ -53,7 +53,8 @@ public extension MarkdownAttributeRenderer {
         } else if !holdsCode {
             applyNestedHeadingStyle(in: attributed, content: content, source: source)
             applyQuotedListStyle(
-                in: attributed, line: line, content: content, depth: markers.depth, source: source, lists: &lists
+                in: attributed, line: line, content: content, depth: markers.depth,
+                source: source, visibilityPolicy: visibilityPolicy, lists: &lists
             )
             applyQuotedAlertStyle(
                 in: attributed, content: content, source: source, visibilityPolicy: visibilityPolicy
@@ -109,6 +110,7 @@ public extension MarkdownAttributeRenderer {
         content: NSRange,
         depth quoteDepth: Int,
         source: NSString,
+        visibilityPolicy: MarkupVisibilityPolicy,
         lists: inout MarkdownListIndent.DepthResolver
     ) {
         guard let marker = MarkdownListMarkerGeometry(in: source, line: content) else {
@@ -119,7 +121,7 @@ public extension MarkdownAttributeRenderer {
         }
         guard marker.hasSeparatingWhitespace else { return }
         let textIndent = metrics.listTextIndent(depth: lists.depth(of: content, quoteDepth: quoteDepth))
-        if let task = MarkdownTaskListMarker(in: source, line: content) {
+        if let task = MarkdownTaskListMarker(in: source, line: content), !visibilityPolicy.isWritingCheckbox(task) {
             let hidden = task.list.numberRange == nil ? content.location : NSMaxRange(task.list.prefixRange)
             let markup = NSRange(location: content.location, length: task.contentRange.location - content.location)
             styleMarkup(

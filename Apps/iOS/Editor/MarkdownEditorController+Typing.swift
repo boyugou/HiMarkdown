@@ -35,6 +35,13 @@ extension MarkdownEditorController {
             return backwardDeletionEdit(source: source, caret: caret).map(StructuredEdit.renumber)
         }
 
+        if text == "`" || text == "~", range == selection,
+           let edit = MarkdownBlockEditor.codeFenceClosingEdit(
+               text: source, selectedRange: range, marker: text, document: { self.parsedDocument(for: source) }
+           ) {
+            return .renumber(edit)
+        }
+
         // Directional quotes take precedence over straight auto-pairs in prose.
         // Selections still wrap, and literal regions keep their ordinary input.
         if smartPunctuationEnabled, range.length == 0,

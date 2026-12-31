@@ -2,6 +2,49 @@ import Foundation
 import MarkdownCore
 
 public extension MarkdownBlockEditor {
+    /// A writer can type the closing fence without seeing the one Return supplied.
+    /// Reuse the parsed closer, including its original indentation and length.
+    static func codeFenceClosingEdit(
+        text: String, selectedRange: NSRange, marker: String, document: () -> ParsedMarkdown
+    ) -> MarkdownBlockEdit? {
+        guard marker == "`" || marker == "~", selectedRange.length == 0, selectedRange.location >= 2,
+              let unit = marker.utf16.first else { return nil }
+        let source = text as NSString
+        let caret = selectedRange.location
+        guard caret < source.length, source.character(at: caret - 1) == unit,
+              source.character(at: caret - 2) == unit,
+              source.character(at: caret) == 0x0A || source.character(at: caret) == 0x0D else { return nil }
+        let line = source.lineRange(for: selectedRange)
+        let partial = lineContentRange(in: source, lineRange: line)
+        guard NSMaxRange(partial) == caret, NSMaxRange(line) < source.length,
+              let block = document().blocks.first(where: { block in
+                  guard case .fencedCodeBlock = block.kind else { return false }
+                  return NSMaxRange(block.contentRange) == caret
+                      && block.trailingMarkupRange?.location == NSMaxRange(line)
+              }),
+              let closing = block.trailingMarkupRange,
+              let fence = MarkdownCodeFence(opening: block, in: source) else { return nil }
+        let typed = (source.substring(with: partial) + marker) as NSString
+        let candidate = NSRange(location: 0, length: typed.length)
+        guard !fence.isOutsideItem(candidate, in: typed), fence.isClosed(by: candidate, in: typed) else { return nil }
+
+        let closingLine = source.lineRange(for: closing)
+        let after = NSMaxRange(closingLine)
+        let newline = inferredNewline(in: source, lineRange: closingLine, insertionLocation: NSMaxRange(closing))
+        let item = nextItemMarker(after: fence, closedOn: closingLine, in: source)
+        let replacement = source.substring(with: closing) + newline + (item ?? "")
+        // Reuse an empty following line. If another block follows immediately,
+        // leave its own line break intact and put the insertion point before it.
+        let reuseBreak = item == nil && after > NSMaxRange(closing)
+            && (after == source.length || source.character(at: after) == 0x0A || source.character(at: after) == 0x0D)
+        let end = reuseBreak ? after : NSMaxRange(closing)
+        return MarkdownBlockEdit(
+            replacementRange: NSRange(location: line.location, length: end - line.location),
+            replacementString: replacement,
+            selectedRangeAfterEdit: NSRange(location: line.location + replacement.utf16.count, length: 0)
+        )
+    }
+
     /// Return in the places where it adds or leaves the closing fence: behind an opening fence that
     /// has none, on an empty last line of code, and behind the code that a list item starts with.
     static func fencedCodeExitEdit(

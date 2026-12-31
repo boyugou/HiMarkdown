@@ -6,8 +6,9 @@ extension MarkdownTextViewContainer {
     /// Deletes the word beside the caret as it is displayed. The text view reads the source, where
     /// a closing `~~` or a backtick is a word of its own, and would delete only that.
     func deleteDisplayedWord(forward: Bool) -> Bool {
-        guard !sourceCodeMode, let caret = singleSelectedRange()?.location, singleSelectedRange()?.length == 0,
+        guard !sourceCodeMode, let selection = singleSelectedRange(), selection.length == 0,
               let storage = textView.textStorage else { return false }
+        let caret = selection.location
         let source = storage.string as NSString
         let line = source.paragraphRange(for: NSRange(location: caret, length: 0))
         guard line.length > 0, let (_, spans) = inlineSelectionContext(for: line, includingInside: true),
@@ -28,41 +29,62 @@ extension MarkdownTextViewContainer {
     private func displayedWord(
         besides caret: Int, forward: Bool, line: NSRange, spans: [MarkdownSpan], source: NSString
     ) -> NSRange? {
-        var hidden = IndexSet()
-        var drawn: [NSRange] = []
+        let side = forward
+            ? NSRange(location: caret, length: NSMaxRange(line) - caret)
+            : NSRange(location: line.location, length: caret - line.location)
+        guard side.length > 0 else { return nil }
+        var changes: [(range: NSRange, attachment: Bool)] = []
         for span in spans where span.contentRange.length < span.sourceRange.length {
             let whole = span.sourceRange
             let touches = whole.location <= caret && caret <= NSMaxRange(whole)
             if touches, !forward, caret == NSMaxRange(whole), case .link = span.kind { return nil }
+            if touches, case .image = span.kind { return nil }
+            guard NSIntersectionRange(side, whole).length > 0 else { continue }
             switch span.kind {
-            case .image where touches: return nil
-            case .image, .inlineMath where !touches: drawn.append(whole)
+            case .image where !touches, .inlineMath where !touches: changes.append((whole, true))
             default:
                 for markup in [span.openingMarkupRange, span.closingMarkupRange] where markup.length > 0 {
                     if markup.location < caret, caret < NSMaxRange(markup) { return nil }
-                    hidden.insert(integersIn: markup.location..<NSMaxRange(markup))
+                    changes.append((markup, false))
                 }
             }
         }
-
-        let side = forward ? caret..<NSMaxRange(line) : line.location..<caret
-        let text = NSMutableString()
-        /// The place in the source of each UTF-16 unit of `text`.
-        var places: [NSRange] = []
-        var location = side.lowerBound
-        while location < side.upperBound {
-            if let picture = drawn.first(where: { NSLocationInRange(location, $0) }) {
-                text.append("\u{FFFC}")
-                places.append(picture)
-                location = NSMaxRange(picture)
-                continue
-            }
-            if !hidden.contains(location) {
-                text.append(source.substring(with: NSRange(location: location, length: 1)))
-                places.append(NSRange(location: location, length: 1))
-            }
-            location += 1
+        // Nested spans can be out of order. Copy literal runs intact so AppKit
+        // sees real words, including letters that need two UTF-16 code units.
+        changes.sort {
+            if $0.range.location == $1.range.location { return $0.range.length > $1.range.length }
+            return $0.range.location < $1.range.location
         }
+        let text = NSMutableString()
+        var runs: [(start: Int, source: NSRange, attachment: Bool)] = []
+        var next = side.location
+        func copyText(until end: Int) {
+            guard next < end else { return }
+            let range = NSRange(location: next, length: end - next)
+            runs.append((text.length, range, false))
+            text.append(source.substring(with: range))
+        }
+        for (range, attachment) in changes {
+            let clipped = NSIntersectionRange(side, range)
+            guard clipped.length > 0, NSMaxRange(clipped) > next else { continue }
+            copyText(until: clipped.location)
+            if attachment {
+                runs.append((text.length, range, true))
+                text.append("\u{FFFC}")
+            }
+            next = NSMaxRange(clipped)
+        }
+        copyText(until: NSMaxRange(side))
+        guard let word = wordBoundary(in: text, forward: forward) else { return nil }
+        let unit = forward ? word - 1 : word
+        guard unit < text.length, let run = runs.last(where: { $0.start <= unit }) else { return nil }
+        let edge = run.attachment
+            ? (forward ? NSMaxRange(run.source) : run.source.location)
+            : run.source.location + word - run.start
+        return NSRange(location: min(edge, caret), length: abs(edge - caret))
+    }
+
+    private func wordBoundary(in text: NSString, forward: Bool) -> Int? {
         guard text.rangeOfCharacter(from: CharacterSet.whitespacesAndNewlines.inverted).location != NSNotFound
         else { return nil }
 
@@ -78,11 +100,6 @@ extension MarkdownTextViewContainer {
             let isBeside = text.substring(with: between).allSatisfy(\.isWhitespace)
             word = forward == isBeside ? NSMaxRange(picture) : picture.location
         }
-        if forward {
-            guard word > 0 else { return nil }
-            return NSRange(location: caret, length: NSMaxRange(places[word - 1]) - caret)
-        }
-        guard word < places.count else { return nil }
-        return NSRange(location: places[word].location, length: caret - places[word].location)
+        return word
     }
 }

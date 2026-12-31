@@ -497,7 +497,7 @@ final class MarkdownEditorGeometryTests: XCTestCase {
         let margin = NSPoint(x: grid.maxX + 8, y: grid.midY + 6)
 
         view.insertText("New ", replacementRange: view.selectedRange())
-        XCTAssertFalse(view.hasCurrentTableGridSource)
+        XCTAssertFalse(view.hasCurrentRenderedSource)
         var hit: Int?
         view.withRenderedBlockSelection(.pointer) {
             hit = view.renderedTableCarrierBeside(margin)

@@ -45,7 +45,8 @@ extension MarkdownAttributeRenderer {
                 }
                 applyFencedCodePanel(
                     to: attributed, block: block, language: language, source: source, width: width,
-                    leading: itemIndent(of: block, source: source, lists: &lists), restrictedTo: restrictedTo
+                    leading: itemIndent(of: block, source: source, lists: &lists),
+                    visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo
                 )
                 if ["mermaid", "math"].contains(language?.lowercased() ?? ""),
                    visibilityPolicy.isRangeActive(block.sourceRange) {
@@ -87,10 +88,24 @@ extension MarkdownAttributeRenderer {
 
     private func applyFencedCodePanel(
         to attributed: NSMutableAttributedString, block: MarkdownBlock, language: String?, source: NSString,
-        width: CGFloat, leading: CGFloat, restrictedTo: NSRange?
+        width: CGFloat, leading: CGFloat, visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
     ) {
         let opening = source.lineRange(for: NSRange(location: block.sourceRange.location, length: 0))
         var lines = source.lineRange(for: block.sourceRange)
+        // A window can contain just the LF of a closing CRLF. The delimiter
+        // has no attributes there yet. Resolve both edges from the enclosing
+        // block, leaving a lone opener editable while it is being typed.
+        let typingOpener = block.markupRange == block.sourceRange && visibilityPolicy
+            .visibility(for: block) == .revealed
+        if !visibilityPolicy.revealsSimpleBlockMarkupOnFocus, !typingOpener {
+            attributed.addAttribute(.hiMarkdownCodeFenceEdge, value: MarkdownCodeFenceEdge.opening, range: opening)
+            if let closing = block.trailingMarkupRange {
+                attributed.addAttribute(
+                    .hiMarkdownCodeFenceEdge, value: MarkdownCodeFenceEdge.closing,
+                    range: source.lineRange(for: closing)
+                )
+            }
+        }
         // Behind a list marker, the opening fence is on the line of the item, and the panel starts
         // below that line.
         let item = block.startsWithinLine(of: source) ? MarkdownListMarkerGeometry(in: source, line: opening) : nil
@@ -120,8 +135,20 @@ extension MarkdownAttributeRenderer {
                 ? fenceStyles.style(forLine: line, codeStart: line.location, in: source)
                 : bodyStyles.style(forLine: line, codeStart: line.location, in: source)
             attributed.addAttribute(.paragraphStyle, value: style, range: line)
-            if !isFence, let prefix = bodyStyles.squeezedPrefix(ofLine: line, codeStart: line.location, in: source) {
-                attributed.addAttribute(.kern, value: prefix.kern, range: prefix.range)
+            if !isFence, layout.strippedColumns > 0 {
+                // A caret in the structural indentation would make typing
+                // add a second copy of the spaces that keep the code in its item.
+                let count = MarkdownListMarkerGeometry.leadingLength(
+                    in: source, line: line, column: layout.strippedColumns
+                )
+                if count > 0 {
+                    attributed.addAttribute(
+                        .hiMarkdownFrozenBlockMarkup, value: true, range: NSRange(location: location, length: count)
+                    )
+                }
+                if let prefix = bodyStyles.squeezedPrefix(ofLine: line, codeStart: line.location, in: source) {
+                    attributed.addAttribute(.kern, value: prefix.kern, range: prefix.range)
+                }
             }
             let top = codeTopPadding + (item == nil ? 0 : metrics.tightGap)
             attributed.addParagraphSpace(

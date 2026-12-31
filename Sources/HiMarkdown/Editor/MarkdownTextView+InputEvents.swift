@@ -56,6 +56,10 @@ extension MarkdownTextView {
         // corrupt the composition (a hazard for CJK and dead-key input), so they
         // are suppressed until composition finishes — super handles the commit.
         if !hasMarkedText(), markdownContainer?.pendingInlineFormat == nil {
+            if let typed = insertString as? String, typed == "`" || typed == "~", !isPerformingPaste,
+               markdownContainer?.applyCodeFenceCloser(typed, replacing: replacementRange) == true {
+                return
+            }
             if handleLiteralBacktick(insertString, replacing: replacementRange) { return }
 
             if let typed = insertString as? String,

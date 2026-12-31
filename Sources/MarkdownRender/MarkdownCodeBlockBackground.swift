@@ -93,8 +93,15 @@ public final class MarkdownCodeLineNumberStyle: Hashable {
     }
 }
 
+/// Identifies an entire non-editable line of a code panel, including its
+/// indentation and line ending. The two edges point at opposite ends of the code.
+public enum MarkdownCodeFenceEdge: Hashable, Sendable {
+    case opening, closing
+}
+
 public extension NSAttributedString.Key {
     static let hiMarkdownCodeBlock = NSAttributedString.Key("HiMarkdownCodeBlock")
+    static let hiMarkdownCodeFenceEdge = NSAttributedString.Key("HiMarkdownCodeFenceEdge")
     static let hiMarkdownCodeLineNumbers = NSAttributedString.Key("HiMarkdownCodeLineNumbers")
     /// The parsed opening offset carried by a fence in Source Code Mode.
     static let hiMarkdownSourceFenceOrigin = NSAttributedString.Key("HiMarkdownSourceFenceOrigin")

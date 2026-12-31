@@ -51,7 +51,7 @@ public extension MarkdownAttributeRenderer {
         var lists = MarkdownListIndent.DepthResolver(source: nsSource)
         var indexes = MarkdownInlineRenderIndexes(document: document, footnotes: footnotes)
         for index in stylingIndices {
-            let block = orderedBlocks[index]
+            let block = visibilityPolicy.listPresentation(for: orderedBlocks[index], in: nsSource)
             if let restrictedTo {
                 if block.sourceRange.location > NSMaxRange(restrictedTo) { break }
                 if !MarkdownRenderRange.intersects(block.sourceRange, restrictedTo) { continue }
