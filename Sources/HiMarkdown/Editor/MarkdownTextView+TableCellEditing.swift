@@ -49,12 +49,12 @@ extension MarkdownTextView {
             guard let resolved = tableGrid(forCarrierAt: entry.carrierRange.location, gridRect: entry.rect) else {
                 return nil
             }
-            if !hasCurrentTableGridSource {
+            if !hasCurrentRenderedSource {
                 // Only a click on an old grid can force a render. Re-hit the
                 // new frame before opening an editor for its source.
                 guard refreshingStaleGrid else { return nil }
                 markdownContainer?.applyMarkdownRendering(preservingSelection: true)
-                guard hasCurrentTableGridSource else { return nil }
+                guard hasCurrentRenderedSource else { return nil }
                 // Replacing render attributes invalidates TextKit's layout.
                 // Lay out this carrier before asking which glyphs occupy y.
                 if let textStorage, NSMaxRange(entry.carrierRange) <= textStorage.length {
@@ -72,7 +72,7 @@ extension MarkdownTextView {
     /// carrier glyph is at `carrierLocation`. Shared by click hit-testing and
     /// Tab/Shift-Tab navigation so both place the field from the same geometry.
     func makeTableCellContext(carrierLocation: Int, displayRow: Int, displayColumn: Int) -> TableCellEditContext? {
-        guard hasCurrentTableGridSource,
+        guard hasCurrentRenderedSource,
               let entry = blockImageGlyphDrawRect(forCarrierAt: carrierLocation),
               let resolved = tableGrid(forCarrierAt: carrierLocation, gridRect: entry.rect) else { return nil }
         return tableCellContext(entry: entry, resolved: resolved, displayRow: displayRow, displayColumn: displayColumn)
@@ -146,12 +146,6 @@ extension MarkdownTextView {
         updated.cellScale = placement.scale
         updated.horizontalPadding = layout.cellPadX
         return updated
-    }
-
-    var hasCurrentTableGridSource: Bool {
-        guard textStorage?.editedMask.contains(.editedCharacters) != true else { return false }
-        guard let container = markdownContainer else { return true }
-        return container.lastRenderedTextVersion == container.textVersion
     }
 
     private func tableGridGlyph(at carrierLocation: Int) -> MarkdownBlockImageGlyph? {

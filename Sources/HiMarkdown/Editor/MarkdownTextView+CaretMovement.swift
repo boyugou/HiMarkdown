@@ -32,6 +32,7 @@ extension MarkdownTextView {
             } else {
                 finishBackwardMove(from: start)
             }
+            skipCodeFenceLine(forward: forward)
         }
     }
 
@@ -96,11 +97,11 @@ extension MarkdownTextView {
         adjustingCaret {
             move()
             guard selectedRange().length == 0, !hasMarkedText() else { return }
-            // The hidden empty line is a line of its own to the system. Move on from it
-            // with the same command, which keeps the column.
+            // AppKit includes compressed separators and code delimiters in its
+            // line count. Repeat the native move to keep the preferred column.
             for _ in 0..<8 {
                 let caret = selectedRange().location
-                guard paragraphSeparatorRange(at: caret) != nil else { break }
+                guard paragraphSeparatorRange(at: caret) != nil || codeFenceEdge(at: caret) != nil else { break }
                 move()
                 if selectedRange().location == caret { break }
             }
@@ -109,6 +110,7 @@ extension MarkdownTextView {
             if jumpOverFrozenTableIfInside(forward: forward) { return }
             skipConcealedMarkup(forward: true)
             snapCaretPastFrozenBlockMarkup()
+            skipCodeFenceLine(forward: forward)
         }
     }
 

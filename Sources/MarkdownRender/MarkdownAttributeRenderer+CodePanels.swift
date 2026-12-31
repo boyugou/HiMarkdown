@@ -91,6 +91,18 @@ extension MarkdownAttributeRenderer {
     ) {
         let opening = source.lineRange(for: NSRange(location: block.sourceRange.location, length: 0))
         var lines = source.lineRange(for: block.sourceRange)
+        // A literal opener still being typed and a fence revealed on focus
+        // both remain editable. Mark only delimiters that stay concealed.
+        if attributed
+            .attribute(.hiMarkdownFrozenBlockMarkup, at: block.sourceRange.location, effectiveRange: nil) != nil {
+            attributed.addAttribute(.hiMarkdownCodeFenceEdge, value: MarkdownCodeFenceEdge.opening, range: opening)
+        }
+        if let closing = block.trailingMarkupRange,
+           attributed.attribute(.hiMarkdownFrozenBlockMarkup, at: closing.location, effectiveRange: nil) != nil {
+            attributed.addAttribute(
+                .hiMarkdownCodeFenceEdge, value: MarkdownCodeFenceEdge.closing, range: source.lineRange(for: closing)
+            )
+        }
         // Behind a list marker, the opening fence is on the line of the item, and the panel starts
         // below that line.
         let item = block.startsWithinLine(of: source) ? MarkdownListMarkerGeometry(in: source, line: opening) : nil
@@ -120,8 +132,20 @@ extension MarkdownAttributeRenderer {
                 ? fenceStyles.style(forLine: line, codeStart: line.location, in: source)
                 : bodyStyles.style(forLine: line, codeStart: line.location, in: source)
             attributed.addAttribute(.paragraphStyle, value: style, range: line)
-            if !isFence, let prefix = bodyStyles.squeezedPrefix(ofLine: line, codeStart: line.location, in: source) {
-                attributed.addAttribute(.kern, value: prefix.kern, range: prefix.range)
+            if !isFence, layout.strippedColumns > 0 {
+                // A caret in the structural indentation would make typing
+                // add a second copy of the spaces that keep the code in its item.
+                let count = MarkdownListMarkerGeometry.leadingLength(
+                    in: source, line: line, column: layout.strippedColumns
+                )
+                if count > 0 {
+                    attributed.addAttribute(
+                        .hiMarkdownFrozenBlockMarkup, value: true, range: NSRange(location: location, length: count)
+                    )
+                }
+                if let prefix = bodyStyles.squeezedPrefix(ofLine: line, codeStart: line.location, in: source) {
+                    attributed.addAttribute(.kern, value: prefix.kern, range: prefix.range)
+                }
             }
             let top = codeTopPadding + (item == nil ? 0 : metrics.tightGap)
             attributed.addParagraphSpace(

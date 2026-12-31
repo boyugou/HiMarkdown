@@ -84,7 +84,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
 
         storage.beginEditing()
         storage.replaceCharacters(in: score, with: "11")
-        XCTAssertFalse(container.textView.hasCurrentTableGridSource)
+        XCTAssertFalse(container.textView.hasCurrentRenderedSource)
         storage.endEditing()
         storage.replaceCharacters(in: score, with: "10")
         XCTAssertNotEqual(container.lastRenderedTextVersion, container.textVersion)

@@ -66,7 +66,7 @@ extension MarkdownTextView {
     }
 
     func writingCaretBesideTable(_ table: NSRange, forward: Bool) -> Int? {
-        guard hasCurrentTableGridSource, let storage = textStorage,
+        guard hasCurrentRenderedSource, let storage = textStorage,
               let container = markdownContainer, let blocks = container.lastRenderedReparseBlocks,
               let index = container.lastRenderedBlockIndex else { return nil }
         return MarkdownTableEditor.writingCaret(
@@ -164,7 +164,7 @@ extension MarkdownTextView {
     }
 
     func renderedTableCarrierBeside(_ point: NSPoint) -> Int? {
-        guard hasCurrentTableGridSource else { return nil }
+        guard hasCurrentRenderedSource else { return nil }
         let location = characterIndexForInsertion(at: point)
         guard let table = frozenTableBlock(containing: location), NSLocationInRange(location, table),
               let grid = renderedGrid(in: table), (grid.rect.minY..<grid.rect.maxY).contains(point.y),

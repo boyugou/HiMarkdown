@@ -55,7 +55,8 @@ extension MarkdownTextView {
     func normalizeFrozenBlockMarkupCaretIfNeeded() -> Bool {
         guard !isAdjustingCaretAcrossConcealedRuns,
               selectedRange().length == 0, !hasMarkedText(),
-              let redirectedLocation = frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location)
+              let redirectedLocation = codeFenceContentRedirect(forCharacterIndex: selectedRange().location)
+              ?? frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location)
         else {
             return false
         }
