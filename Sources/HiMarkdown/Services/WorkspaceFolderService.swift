@@ -241,7 +241,7 @@ struct WorkspaceFolderService {
             }
             guard let bytes = try? Data(regularFileAt: file, maxBytes: min(maxBytes, remaining)) else { continue }
             remaining -= bytes.count
-            guard !Task.isCancelled, let text = String(data: bytes, encoding: .utf8) else { continue }
+            guard !Task.isCancelled, let text = try? TextEncoding.decode(bytes).text else { continue }
             if !visit(file, text) { break }
         }
     }
