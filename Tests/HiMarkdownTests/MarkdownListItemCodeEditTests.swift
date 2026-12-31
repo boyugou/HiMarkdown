@@ -7,6 +7,48 @@ import XCTest
 final class MarkdownListItemCodeEditTests: XCTestCase {
     // MARK: - Return
 
+    func testSelectionEndingBetweenCRAndLFDoesNotProduceANegativeLineRemainder() {
+        let source = "- ~~~\r\n\r\n不"
+        let halfBreak = NSRange(location: 7, length: 1)
+        XCTAssertNil(MarkdownBlockEditor.returnEdit(text: source, selectedRange: halfBreak))
+        XCTAssertNil(MarkdownBlockEditor.hardLineBreakEdit(text: source, selectedRange: halfBreak))
+        XCTAssertNil(MarkdownListItemCode.pasted("a\nb", over: halfBreak, in: source as NSString))
+
+        let closed = "- ~~~\r\n  a\r\n  b\r\n  ~~~"
+        let half = NSRange(location: 9, length: 2)
+        let paste = MarkdownFencedCodePaste.plan(
+            in: closed as NSString, blocks: MarkdownParser().parse(closed).blocks,
+            replacementsInSourceOrder: [(half, "x\ny")]
+        )
+        XCTAssertEqual(paste.contents.map(\.replacement), ["x\ny"])
+        XCTAssertTrue(paste.boundaries.isEmpty)
+        assertReturn("- ~~~\r\n  one^\r\n  ~~~", gives: "- ~~~\r\n  one\r\n  ^\r\n  ~~~")
+    }
+
+    func testCodeEditingRequiresWholeCharactersAtBothEndsOfASelection() {
+        for character in ["\r\n", "e\u{301}", "👩🏽‍💻", "🐈", "🇫🇷"] {
+            let prefix = "- ~~~\r\n  x"
+            let source = prefix + character + "  y\r\n  ~~~"
+            let text = source as NSString
+            let start = prefix.utf16.count
+            for offset in (start + 1)..<(start + character.utf16.count) {
+                for range in [
+                    NSRange(location: offset, length: 0), NSRange(location: offset, length: 1),
+                    NSRange(location: start, length: offset - start)
+                ] {
+                    XCTAssertNil(MarkdownBlockEditor.returnEdit(text: source, selectedRange: range))
+                    XCTAssertNil(MarkdownBlockEditor.hardLineBreakEdit(text: source, selectedRange: range))
+                    XCTAssertNil(MarkdownListItemCode.missingIndentation(before: range, typing: "x", in: text))
+                    XCTAssertNil(MarkdownListItemCode.pasted("a\nb", over: range, in: text))
+                    XCTAssertNil(MarkdownListItemCode.deletionEdit(of: range, caret: offset, in: text))
+                }
+            }
+            let whole = NSRange(location: start, length: character.utf16.count)
+            XCTAssertTrue(MarkdownBlockEditor.isValidSelectionRange(whole, in: text))
+            XCTAssertNotNil(MarkdownListItemCode.pasted("z", over: whole, in: text))
+        }
+    }
+
     func testReturnBehindTheOpeningFenceAddsTheClosingFenceInTheItem() {
         assertReturn("- ```^", gives: "- ```\n  ^\n  ```")
         assertReturn("10. ~~~~js^\n11. next", gives: "10. ~~~~js\n    ^\n    ~~~~\n11. next")
@@ -57,6 +99,12 @@ final class MarkdownListItemCodeEditTests: XCTestCase {
                        "- a\n  ```\n^\n  ```"] {
             assertMissingIndentation(source, nil)
         }
+    }
+
+    func testLeadingCombiningMarkDoesNotTakeTheLastIndentationSpaceWithIt() {
+        let (text, caret) = marked("- ~~~\n^\n  ~~~")
+        let prefix = MarkdownListItemCode.missingIndentation(before: caret, typing: "\u{301}", in: text as NSString)
+        XCTAssertEqual(prefix, "  ")
     }
 
     func testDeletingAtTheStartOfALineJoinsItToTheLineAbove() {

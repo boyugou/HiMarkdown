@@ -47,19 +47,22 @@ public extension MarkdownBlockEditor {
 
     /// Return in the places where it adds or leaves the closing fence: behind an opening fence that
     /// has none, on an empty last line of code, and behind the code that a list item starts with.
-    static func fencedCodeExitEdit(
+    internal static func fencedCodeExitEdit(
+        context: LiteralContext,
         source: NSString,
         selectedRange: NSRange,
         lineRange: NSRange,
         currentLine: String
     ) -> MarkdownBlockEdit? {
-        if let scaffold = fencedCodeScaffoldEdit(source: source, selectedRange: selectedRange, lineRange: lineRange) {
+        if let fence = context.fence, let scaffold = fencedCodeScaffoldEdit(
+            source: source, selectedRange: selectedRange, lineRange: lineRange, fence: fence
+        ) {
             return scaffold
         }
         let content = lineContentRange(in: source, lineRange: lineRange)
         guard selectedRange.location <= NSMaxRange(lineRange),
               currentLine.allSatisfy({ [" ", "\t", "`", "~"].contains($0) }),
-              let fence = MarkdownFenceScanner.openFence(in: source, before: lineRange.location) else { return nil }
+              let fence = context.fenceAbove else { return nil }
 
         guard currentLine.allSatisfy({ $0 == " " || $0 == "\t" }) else {
             // The caret behind the closing fence is at the end of the item.
@@ -111,26 +114,16 @@ public extension MarkdownBlockEditor {
         )
     }
 
-    /// The fence of the code that a caret at `location` is in. Return must not continue a list or
-    /// quote marker there: it is text of the code.
-    static func openFence(in source: NSString, around location: Int) -> MarkdownCodeFence? {
-        MarkdownFenceScanner.openFence(in: source, before: location).flatMap { $0.location < location ? $0 : nil }
-    }
-
-    static func isInsideOpenFence(source: NSString, before limit: Int) -> Bool {
-        openFence(in: source, around: limit) != nil
-    }
-
     private static func fencedCodeScaffoldEdit(
         source: NSString,
         selectedRange: NSRange,
-        lineRange: NSRange
+        lineRange: NSRange,
+        fence: MarkdownCodeFence
     ) -> MarkdownBlockEdit? {
         // A block that is closed already needs no second closing fence. It would end the block early
         // and turn the old one into an opening fence for the rest of the document.
         let end = NSMaxRange(lineContentRange(in: source, lineRange: lineRange))
         guard selectedRange.length == 0, selectedRange.location == end, end > lineRange.location,
-              let fence = MarkdownFenceScanner.openFence(in: source, before: end),
               fence.location >= lineRange.location,
               !fence.isClosed(in: source, below: NSMaxRange(lineRange)) else { return nil }
 

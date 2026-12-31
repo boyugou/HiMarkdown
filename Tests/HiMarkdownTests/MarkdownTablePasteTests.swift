@@ -3,6 +3,17 @@ import XCTest
 @testable import MarkdownRender
 
 final class MarkdownTablePasteTests: XCTestCase {
+    func testTablePasteCannotSplitASourceCharacterOrLineBreak() {
+        let source: NSString = "笔记 👩🏽‍💻\r\nMore"
+        let table = "| A | B |\n|---|---|\n| 1 | 2 |"
+        for token in ["👩🏽‍💻", "\r\n"] {
+            let range = source.range(of: token)
+            let middle = NSRange(location: range.location + 1, length: 0)
+            XCTAssertNil(MarkdownTablePaste.insertionEdit(table: table, in: source, selection: middle))
+            XCTAssertNotNil(MarkdownTablePaste.insertionEdit(table: table, in: source, selection: range))
+        }
+    }
+
     func testTabSeparatedRowsBecomeMarkdownTable() {
         let tsv = "Name\tScore\nAlpha\t10\nBeta\t200"
         let table = MarkdownTablePaste.tableMarkdown(fromPasteboardText: tsv)

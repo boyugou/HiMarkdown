@@ -9,8 +9,8 @@ public extension MarkdownBlockEditor {
     static func lineContentRange(in source: NSString, lineRange: NSRange) -> NSRange {
         var length = lineRange.length
         while length > 0 {
-            let character = source.substring(with: NSRange(location: lineRange.location + length - 1, length: 1))
-            if character == "\n" || character == "\r" {
+            let character = source.character(at: lineRange.location + length - 1)
+            if character == 0x0A || character == 0x0D {
                 length -= 1
             } else {
                 break
