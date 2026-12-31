@@ -50,6 +50,16 @@ extension MarkdownTextView {
         return storage.attribute(.hiMarkdownGeneratedBlockLine, at: index, effectiveRange: nil) != nil
     }
 
+    /// A concealed closing fence, like a rule, can leave no line to write on.
+    /// Only its outside edge gets a paragraph. A position on the marker still
+    /// belongs to the last code line, and an actual trailing newline stands alone.
+    func hasBlockWritingEdge(at location: Int) -> Bool {
+        guard let length = textStorage?.length, length > 0 else { return false }
+        if location == 0 { return hasGeneratedBlockLine(at: 0) }
+        guard location == length else { return false }
+        return hasGeneratedBlockLine(at: length - 1) || codeFenceEdge(at: length) == .closing
+    }
+
     private func editableCaret(
         beside line: NSRange,
         in source: NSString,
@@ -104,7 +114,7 @@ extension MarkdownTextView {
         // reverse direction and send typing back to the previous line.
         if isAdjustingCaretAcrossConcealedRuns {
             let edge = forward ? source.length : 0
-            if hasGeneratedBlockLine(at: forward ? edge - 1 : edge) || frozenTableBlock(containing: edge) != nil {
+            if hasBlockWritingEdge(at: edge) || frozenTableBlock(containing: edge) != nil {
                 return edge
             }
         }
@@ -273,8 +283,7 @@ extension MarkdownTextView {
         }
     }
 
-    /// Arrow keys can cross a panel edge in either direction. If the file
-    /// ends there, stay on the nearest editable row of code.
+    /// Cross a panel edge in either direction without editing the document.
     func skipCodeFenceLine(forward: Bool) {
         let caret = selectedRange().location
         guard let edge = codeFenceEdge(at: caret) else { return }
@@ -289,6 +298,11 @@ extension MarkdownTextView {
         if let target = outside ?? codeFenceContentRedirect(forCharacterIndex: caret)
             ?? editableCaret(beside: line, in: source, forward: forward) {
             settleCaret(at: target, forward: forward)
+        } else if edge == .opening, line.location == 0, codeFenceEdge(at: source.length) == .closing,
+                  NSMaxRange(line) == source.lineRange(for: NSRange(location: source.length - 1, length: 0)).location {
+            // Adjacent delimiters contain no editable row, unlike a panel
+            // with one empty line. Never strand the caret in its opener.
+            settleCaret(at: source.length)
         }
     }
 
@@ -361,12 +375,14 @@ extension MarkdownTextView {
     }
 
     override func moveUpAndModifySelection(_ sender: Any?) {
+        prepareForVerticalCodeMovement()
         let previousLength = selectedRange().length
         super.moveUpAndModifySelection(sender)
         expandSelectionEndpointPastFrozenMarkup(forward: false, previousLength: previousLength)
     }
 
     override func moveDownAndModifySelection(_ sender: Any?) {
+        prepareForVerticalCodeMovement()
         let previousLength = selectedRange().length
         super.moveDownAndModifySelection(sender)
         expandSelectionEndpointPastFrozenMarkup(forward: true, previousLength: previousLength)

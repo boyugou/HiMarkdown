@@ -1,6 +1,20 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    /// Pasting pixels, importing files and inserting references must all
+    /// respect the writing line outside a rendered block.
+    func insertImageMarkup(_ markup: String, replacing range: NSRange, actionName: String = "Insert Image") {
+        if range.length == 0, replaceFormattedSelection(
+            in: range, with: markup, actionName: actionName, revealSelection: true
+        ) { return }
+        apply(
+            replacementString: markup,
+            replacementRange: range,
+            selectedRangeAfterEdit: NSRange(location: range.location + markup.utf16.count, length: 0),
+            actionName: actionName
+        )
+    }
+
     func allowsImageInsertion(at range: NSRange) -> Bool {
         inlineCodeSpans(touching: clampedRange(range, in: textView.string)).isEmpty
     }
@@ -61,13 +75,7 @@ extension MarkdownTextViewContainer {
         }
 
         let markup = pieces.joined(separator: preferredInsertionLineEnding)
-        let insertedLength = (markup as NSString).length
-        apply(
-            replacementString: markup,
-            replacementRange: range,
-            selectedRangeAfterEdit: NSRange(location: range.location + insertedLength, length: 0),
-            actionName: pieces.count > 1 ? "Insert Images" : "Insert Image"
-        )
+        insertImageMarkup(markup, replacing: range, actionName: pieces.count > 1 ? "Insert Images" : "Insert Image")
         return true
     }
 
@@ -258,18 +266,7 @@ extension MarkdownTextViewContainer {
             documentURL: documentURL,
             altText: altText
         )
-        let insertionLocation = max(0, min(replacementRange.location, (textView.string as NSString).length))
-        let insertionLength = max(
-            0,
-            min(replacementRange.length, (textView.string as NSString).length - insertionLocation)
-        )
-        let insertionRange = NSRange(location: insertionLocation, length: insertionLength)
-        apply(
-            replacementString: markup,
-            replacementRange: insertionRange,
-            selectedRangeAfterEdit: NSRange(location: insertionLocation + (markup as NSString).length, length: 0),
-            actionName: "Insert Image"
-        )
+        insertImageMarkup(markup, replacing: clampedRange(replacementRange, in: textView.string))
         return true
     }
 }

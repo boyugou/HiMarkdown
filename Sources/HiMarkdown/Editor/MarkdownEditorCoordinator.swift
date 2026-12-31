@@ -96,6 +96,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if let editor = textView as? MarkdownTextView, !editor.isAdjustingCaretAcrossConcealedRuns,
+           container.navigatedBlockEdge != editor.selectedRange().location,
            editor.jumpOverGeneratedBlockIfInside(forward: true) {
             return
         }
@@ -178,7 +179,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         }
 
         if replacementString?.isEmpty == true,
-           container.deleteListItemCode(in: affectedCharRange)
+           container.selectBlockAtWritingEdge(deleting: affectedCharRange)
+           || container.deleteListItemCode(in: affectedCharRange)
            || container.deleteFormattedText(in: affectedCharRange) { return false }
         if let replacementString,
            container.replaceSelectedLines(in: affectedCharRange, with: replacementString) { return false }

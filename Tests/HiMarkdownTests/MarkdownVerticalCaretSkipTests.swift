@@ -146,7 +146,7 @@ final class MarkdownVerticalCaretSkipTests: XCTestCase {
         XCTAssertEqual(view.string, "A\n~~~\n7\n~~~\nB")
     }
 
-    func testDocumentEdgesKeepTheNearestCodePositionAndPreserveATrailingLine() throws {
+    func testArrowsFindCodeAtTheOpeningEdgeAndProseAfterTheClosingEdge() throws {
         let source = "~~~\n123\n~~~"
         let view = try laidOut(source)
         view.setSelectedRange(NSRange(location: 4, length: 0))
@@ -154,6 +154,9 @@ final class MarkdownVerticalCaretSkipTests: XCTestCase {
         XCTAssertEqual(view.selectedRange().location, 4)
         view.setSelectedRange(NSRange(location: 7, length: 0))
         view.moveRight(nil)
+        XCTAssertEqual(view.selectedRange().location, source.utf16.count)
+        XCTAssertEqual(view.string, source)
+        view.moveLeft(nil)
         XCTAssertEqual(view.selectedRange().location, 7)
         let next = try laidOut(source + "\n")
         next.setSelectedRange(NSRange(location: 7, length: 0))

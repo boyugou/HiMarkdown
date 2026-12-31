@@ -47,6 +47,7 @@ extension MarkdownTextViewContainer {
                 attributed.string.utf16.elementsEqual(snapshot.text.utf16),
                 "Renderer changed source text: a full-render apply would rewrite the document"
             )
+            textView.invalidateLeadingCodePanel(from: storage, to: attributed)
             withRenderingSpellCheckingSuppressed(when: true) {
                 assert(storage === sourceTextStorage)
                 sourceTextStorage.setRenderedContent(

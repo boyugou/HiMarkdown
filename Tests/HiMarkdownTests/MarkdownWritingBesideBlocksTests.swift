@@ -6,9 +6,9 @@ import XCTest
 @MainActor
 final class MarkdownWritingBesideBlocksTests: XCTestCase {
     private let grid = "|1|2|\n|---|---|\n|3|4|\n|5|6|"
-    private let here = NSRange(location: NSNotFound, length: 0)
+    let here = NSRange(location: NSNotFound, length: 0)
 
-    private func withEditor(
+    func withEditor(
         _ text: String, _ check: (MarkdownTextViewContainer, MarkdownEditorCoordinator) throws -> Void
     ) rethrows {
         let editor = makeMarkdownTextViewFocusedEditor()
@@ -384,6 +384,118 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
         }
     }
 
+    func testArrowOutOfTheLastCodeLineProvidesAPlaceToWriteWithoutChangingTheFile() {
+        enum Motion: CaseIterable { case horizontal, vertical, document }
+        for newline in ["\n", "\r\n"] {
+            for fence in ["~~~swift\nlet z = 3\n~~~", "1. ~~~\n   run\n   ~~~", "> ~~~\n> abc\n> ~~~", "~~~\n\n~~~"] {
+                let source = fence.replacingOccurrences(of: "\n", with: newline)
+                let last = (source as NSString).lineRange(for: NSRange(location: source.utf16.count, length: 0))
+                let endOfCode = NSRange(location: last.location - newline.utf16.count, length: 0)
+                let edge = NSRange(location: source.utf16.count, length: 0)
+                for key in Motion.allCases {
+                    withEditor(source) { container, coordinator in
+                        let view = container.textView
+                        view.setSelectedRange(endOfCode)
+                        switch key {
+                        case .horizontal: view.moveRight(nil)
+                        case .vertical: view.moveDown(nil)
+                        case .document: view.moveToEndOfDocument(nil)
+                        }
+                        let context = "\(source.debugDescription) \(key)"
+                        XCTAssertEqual(view.string, source, context)
+                        XCTAssertEqual(view.selectedRange(), edge, context)
+                        XCTAssertFalse(view.undoManager?.canUndo == true, context)
+                        view.insertText("9", replacementRange: here)
+                        XCTAssertEqual(view.string, source + newline + "9", context)
+                        XCTAssertEqual(coordinator.currentText, view.string, context)
+                        view.undoManager?.undo()
+                        XCTAssertEqual(view.string, source, context)
+                        XCTAssertEqual(view.selectedRange(), edge, context)
+                        view.moveLeft(nil)
+                        XCTAssertEqual(view.selectedRange(), endOfCode, context)
+                        view.insertText("!", replacementRange: here)
+                        let expected = (source as NSString).replacingCharacters(in: endOfCode, with: "!")
+                        XCTAssertEqual(view.string, expected, context)
+                    }
+                }
+            }
+        }
+    }
+
+    func testShiftLeftAtTheWritingLineSelectsThePanelAndReversesBackToProse() {
+        for block in ["~~~swift\nlet z = 3\n~~~", "~~~\r\n~~~", "> ~~~\n> 注\n> ~~~", "[toc]", "---", grid] {
+            let source = "# Plan\n\n" + block
+            withEditor(source) { container, _ in
+                let view = container.textView
+                view.moveToEndOfDocument(nil)
+                view.doCommand(by: #selector(NSResponder.moveLeftAndModifySelection(_:)))
+                XCTAssertEqual(view.selectedRange(), (source as NSString).range(of: block), source)
+                view.doCommand(by: #selector(NSResponder.moveRightAndModifySelection(_:)))
+                XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0), source)
+                XCTAssertEqual(view.string, source)
+                view.insertText("9", replacementRange: here)
+                let separator = block == grid ? "\n\n" : (block.contains("\r\n") ? "\r\n" : "\n")
+                XCTAssertEqual(view.string, source + separator + "9", source)
+            }
+        }
+    }
+
+    func testReversingShiftRightBeforeTheFirstBlockKeepsTheWritingLineAboveIt() {
+        for block in ["[toc]", "---", grid] {
+            let source = block + "\n\n# Plan"
+            withEditor(source) { container, _ in
+                let view = container.textView
+                view.moveToBeginningOfDocument(nil)
+                view.doCommand(by: #selector(NSResponder.moveRightAndModifySelection(_:)))
+                XCTAssertEqual(view.selectedRange(), (source as NSString).range(of: block), source)
+                view.doCommand(by: #selector(NSResponder.moveLeftAndModifySelection(_:)))
+                XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0), source)
+                view.insertText("9", replacementRange: here)
+                XCTAssertEqual(view.string, "9\n\n" + source)
+            }
+        }
+    }
+
+    func testMovingBackFromAFenceWithNoBodyNeverEditsADelimiter() {
+        for source in ["~~~\n~~~", "1. ~~~\n   ~~~", "~~~js\r\n~~~"] {
+            for vertical in [true, false] {
+                withEditor(source) { container, _ in
+                    let view = container.textView
+                    view.moveToEndOfDocument(nil)
+                    if vertical { view.moveUp(nil) } else { view.moveLeft(nil) }
+                    XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0), source)
+                    view.insertText("9", replacementRange: here)
+                    XCTAssertEqual(view.string, source + (source.contains("\r\n") ? "\r\n" : "\n") + "9", source)
+                }
+            }
+        }
+    }
+
+    func testDeleteBesideAProjectedWritingLineSelectsTheWholeBlockWithoutEditingItsSource() {
+        for block in ["[toc]", "---", grid, "~~~swift\nlet z = 3\n~~~", "> ~~~\n> x\n> ~~~"] {
+            for forward in [true, false] {
+                if forward, block.contains("~~~") { continue }
+                let source = forward ? block + "\n\n# Plan" : "# Plan\n\n" + block
+                withEditor(source) { container, coordinator in
+                    let view = container.textView
+                    if forward { view.moveToBeginningOfDocument(nil) } else { view.moveToEndOfDocument(nil) }
+                    let command = forward
+                        ? #selector(NSResponder.deleteForward(_:))
+                        : #selector(NSResponder.deleteBackward(_:))
+                    view.doCommand(by: command)
+                    XCTAssertEqual(view.string, source, source)
+                    XCTAssertEqual(view.selectedRange(), (source as NSString).range(of: block), source)
+                    XCTAssertFalse(view.undoManager?.canUndo == true, source)
+                    view.doCommand(by: command)
+                    XCTAssertEqual(view.string, "# Plan", source)
+                    XCTAssertEqual(coordinator.currentText, view.string)
+                    view.undoManager?.undo()
+                    XCTAssertEqual(view.string, source, source)
+                }
+            }
+        }
+    }
+
     func testCancellingACompositionBesideTheContentsListLeavesTheSameWritingPosition() {
         for source in ["# A\n\n[toc]", "Title\n\n---", "---"] {
             withEditor(source) { container, coordinator in
@@ -408,7 +520,10 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
     }
 
     func testTheCaretBelowTheLastGeneratedBlockStaysOnTheSameLineAsTheFirstLetter() throws {
-        for source in ["---", "Notes\n\n---", "# Plan\n\n[toc]", "## A\n\n### B\n[toc]"] {
+        for source in [
+            "---", "Notes\n\n---", "# Plan\n\n[toc]", "## A\n\n### B\n[toc]",
+            "~~~\n123\n~~~", "Notes\n\n~~~swift\nlet z = 3\n~~~", "1. ~~~\n   text\n   ~~~", "> ~~~\n> a\n> ~~~"
+        ] {
             try withEditor(source) { container, _ in
                 let view = container.textView
                 let layout = try XCTUnwrap(view.layoutManager)
@@ -418,6 +533,7 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
                     return try XCTUnwrap(
                         view.tableOfContentsRowDrawItems().last?.rect
                             ?? view.thematicBreakRules(in: view.bounds).last?.rect
+                            ?? view.codeBlockPanels().last?.rect
                     )
                 }
                 @MainActor func caret() -> NSRect {

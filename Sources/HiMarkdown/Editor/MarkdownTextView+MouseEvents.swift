@@ -22,6 +22,7 @@ extension MarkdownTextView {
         }
 
         let characterLocation = characterIndexForInsertion(at: point)
+        if isPlainPrimaryClick, placeCaretBelowLastBlock(at: point, characterLocation: characterLocation) { return }
 
         if event.modifierFlags.contains(.command),
            markdownContainer?.openLink(at: characterLocation) == true {
@@ -86,6 +87,31 @@ extension MarkdownTextView {
         if let marginCarrier, markdownContainer?.textVersion == textVersion {
             finishTableMarginClick(at: point, carrierLocation: marginCarrier, clickCount: event.clickCount)
         }
+    }
+
+    /// TextKit maps the space after the last drawing back to its carrier
+    /// (or to the closing fence). Use the drawing's lower edge to distinguish
+    /// its padding from the empty writing line below.
+    func placeCaretBelowLastBlock(at point: NSPoint, characterLocation: Int) -> Bool {
+        guard let storage = textStorage, storage.length > 0, isEditable, !hasMarkedText(),
+              markdownContainer?.sourceCodeMode == false else { return false }
+        let end = storage.length
+        let hit = min(characterLocation, end - 1)
+        guard hit >= 0, characterLocation <= end,
+              hasGeneratedBlockLine(at: hit) || codeFenceEdge(at: hit) == .closing else { return false }
+        prepareForBlockNavigation()
+        guard storage.length == end, hasBlockWritingEdge(at: end) else { return false }
+        let last = NSRange(location: end - 1, length: 1)
+        let bottom: CGFloat?
+        if hasGeneratedBlockLine(at: last.location) {
+            bottom = generatedBlockRect(at: last.location)?.maxY
+        } else {
+            bottom = pageDecorations?.codePanels(in: last).last?.rect.maxY
+        }
+        guard let bottom, point.y >= bottom else { return false }
+        window?.makeFirstResponder(self)
+        moveToEndOfDocument(nil)
+        return true
     }
 
     /// The gap between two blocks has no caret of its own. A click in it means the nearer line, at

@@ -119,7 +119,7 @@ extension MarkdownTextView {
         var layouts: [ContentsLayout] = []
         textStorage.enumerateAttribute(.hiMarkdownTableOfContents, in: scanRange) { value, charRange, _ in
             guard let glyph = value as? MarkdownTableOfContentsGlyph,
-                  let rect = tableOfContentsCarrierRect(carrierRange: charRange) else { return }
+                  let rect = generatedBlockRect(at: charRange.location) else { return }
             layouts.append(ContentsLayout(rect: rect, glyph: glyph, carrierRange: charRange))
         }
         return layouts
@@ -167,17 +167,12 @@ extension MarkdownTextView {
         return tableOfContentsLayouts(in: band).first { point.y >= $0.rect.minY && point.y < $0.rect.maxY }
     }
 
-    /// The reserved carrier-line rect (view coordinates) for a `[toc]` glyph,
-    /// as wide as the column and as tall as the reserved list.
-    private func tableOfContentsCarrierRect(carrierRange: NSRange) -> NSRect? {
+    /// The space reserved for a rule or a contents list in view coordinates.
+    func generatedBlockRect(at location: Int) -> NSRect? {
         guard let layoutManager,
-              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(
-                  location: carrierRange.location,
-                  length: 1
-              )) else { return nil }
-        let style = textStorage?.attribute(
-            .paragraphStyle, at: carrierRange.location, effectiveRange: nil
-        ) as? NSParagraphStyle
+              let glyphRange = renderableGlyphRange(forCharacterRange: NSRange(location: location, length: 1))
+        else { return nil }
+        let style = textStorage?.attribute(.paragraphStyle, at: location, effectiveRange: nil) as? NSParagraphStyle
         return MarkdownBlockMetrics.reservedBand(
             in: layoutManager.lineFragmentRect(forGlyphAt: glyphRange.location, effectiveRange: nil),
             style: style, allowsTrailingCaret: true

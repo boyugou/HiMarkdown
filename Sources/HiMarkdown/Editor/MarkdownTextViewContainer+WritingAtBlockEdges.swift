@@ -90,7 +90,7 @@ extension MarkdownTextViewContainer {
             return MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: table)
         }
         guard table != nil || (navigatedBlockEdge == range.location &&
-            textView.hasGeneratedBlockLine(at: min(range.location, length - 1))) else { return nil }
+            textView.hasBlockWritingEdge(at: range.location)) else { return nil }
         let newline = MarkdownLineEndingInference.inferredNewline(
             in: source, lineRange: source.lineRange(for: range), insertionLocation: range.location
         )

@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 /// The text view's single `NSLayoutManagerDelegate`, hosting the layout-time
 /// hooks that can't be expressed through attributes alone:
@@ -78,15 +79,26 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         if NSMaxRange(charRange) == textStorage.length {
             let last = textStorage.length - 1
             let generated = textStorage.attribute(.hiMarkdownGeneratedBlockLine, at: last, effectiveRange: nil) != nil
+            let closing = naturalUsed.height < 1
+                && textStorage.attribute(
+                    .hiMarkdownCodeFenceEdge,
+                    at: last,
+                    effectiveRange: nil
+                ) as? MarkdownCodeFenceEdge == .closing
             let collapsedGrid = naturalUsed.height < 1
                 && textStorage.attribute(.hiMarkdownRenderedTable, at: last, effectiveRange: nil) != nil
-            if generated || collapsedGrid, let (height, baseline, gap) = insertionMetrics(
-                in: textContainer, afterGeneratedBlock: generated, length: textStorage.length
+            if generated || closing || collapsedGrid, let (height, baseline, gap) = insertionMetrics(
+                in: textContainer, afterGeneratedBlock: generated || closing, length: textStorage.length
             ) {
                 // A table ends in a collapsed row. A rule or contents list
                 // uses the same fragment for the drawing and the caret.
                 let line = lineFragmentRect.pointee
-                let offset = (generated ? line.height : 0) + gap
+                let padding = closing
+                    ? (textStorage.attribute(
+                        .paragraphStyle, at: last, effectiveRange: nil
+                    ) as? NSParagraphStyle)?.paragraphSpacing ?? 0
+                    : 0
+                let offset = (generated ? line.height : 0) + gap + padding
                 lineFragmentUsedRect.pointee = NSRect(x: line.minX, y: line.minY + offset, width: 0, height: height)
                 lineFragmentRect.pointee.size.height = offset + height
                 baselineOffset.pointee = offset + baseline
