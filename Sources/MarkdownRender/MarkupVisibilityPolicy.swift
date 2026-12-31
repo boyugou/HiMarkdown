@@ -149,7 +149,29 @@ public struct MarkupVisibilityPolicy {
         isActive(range) ? .revealed : .concealed
     }
 
+    /// Inside a revealed expression the nested delimiters belong to the
+    /// source being edited. Only an edge beside ordinary prose stays folded.
+    func resolvingInlineCaret(in spans: [MarkdownSpan], using index: MarkdownSourceRangeIndex?) -> Self {
+        #if canImport(AppKit)
+        guard activeRanges.count == 1, let caret = activeRanges.first,
+              caret.length == 0, caret.location > 0 else { return self }
+        let candidates = index?.candidateIndices(touching: caret) ?? spans.indices
+        for i in candidates {
+            let span = spans[i]
+            if span.sourceRange.location >= caret.location { break }
+            if NSMaxRange(span.sourceRange) > caret.location, Self.hasEditableBody(span) {
+                var resolved = self
+                resolved.isEditingInlineSource = true
+                return resolved
+            }
+        }
+        #endif
+        return self
+    }
+
     #if canImport(AppKit)
+    private var isEditingInlineSource = false
+
     /// The two outside edges belong to the surrounding prose. Once inside,
     /// the user can edit the text and the literal delimiters. Empty pairs
     /// and graphics have no editable label to enter this way.
@@ -168,7 +190,7 @@ public struct MarkupVisibilityPolicy {
 
     public func visibility(for span: MarkdownSpan) -> MarkupVisibility {
         #if canImport(AppKit)
-        if Self.hasEditableBody(span) {
+        if !isEditingInlineSource, Self.hasEditableBody(span) {
             return isActive(span.sourceRange, includingUpperBoundCaret: false, includingLowerBoundCaret: false)
                 ? .revealed
                 : .concealed
@@ -192,7 +214,12 @@ public struct MarkupVisibilityPolicy {
             #if canImport(AppKit)
             // A link wrapped around an image has no visible label to step
             // into. Reveal its source at the edge, just like a bare image.
-            if case .link = span.kind, isActive(span.sourceRange), span.contentRange.length >= 2 {
+            if case .link = span.kind, span.contentRange.length >= 2,
+               activeRanges.contains(where: {
+                   $0
+                       .length == 0 &&
+                       ($0.location == span.sourceRange.location || $0.location == NSMaxRange(span.sourceRange))
+               }) {
                 let text = source as NSString
                 let start = span.contentRange.location
                 if start >= 0, start < text.length - 1,

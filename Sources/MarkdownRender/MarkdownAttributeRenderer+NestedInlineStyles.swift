@@ -51,11 +51,6 @@ public extension MarkdownAttributeRenderer {
             default: continue
             }
             attributed.enumerateAttributes(in: range, options: []) { attributes, subRange, _ in
-                guard let existing = attributes[.font] as? PlatformFont, !Self.isHidden(attributes) else { return }
-                let merged = existing.applying(traits)
-                if merged != existing {
-                    attributed.addAttribute(.font, value: merged, range: subRange)
-                }
                 #if canImport(AppKit)
                 // A code span inside an emphasized link was styled before
                 // the surrounding bold or italic words were recovered.
@@ -65,6 +60,11 @@ public extension MarkdownAttributeRenderer {
                     attributed.addAttribute(.proseAfterInline, value: prose, range: subRange)
                 }
                 #endif
+                guard let existing = attributes[.font] as? PlatformFont, !Self.isHidden(attributes) else { return }
+                let merged = existing.applying(traits)
+                if merged != existing {
+                    attributed.addAttribute(.font, value: merged, range: subRange)
+                }
             }
             if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: range) }
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
@@ -118,16 +118,16 @@ public extension MarkdownAttributeRenderer {
                 continue
             }
             attributed.enumerateAttributes(in: span.contentRange, options: []) { existing, shown, _ in
-                guard !Self.isHidden(existing) else { return }
-                attributed.addAttributes(attributes, range: shown)
                 #if canImport(AppKit)
                 if var prose = existing[.proseAfterInline] as? [NSAttributedString.Key: Any] {
                     prose[.foregroundColor] = attributes[.foregroundColor]
                     attributed.addAttribute(.proseAfterInline, value: prose, range: shown)
                 }
                 #endif
+                guard !Self.isHidden(existing) else { return }
+                attributed.addAttributes(attributes, range: shown)
             }
-            let visibility = visibilityPolicy.visibility(for: span)
+            let visibility = visibilityPolicy.visibility(for: span, in: document.source)
             #if canImport(AppKit)
             rememberEnclosingStyle(of: span, in: attributed, policy: visibilityPolicy)
             #endif

@@ -677,6 +677,8 @@ final class MarkdownAttributeRendererTests: XCTestCase {
         )
         // Caret inside the span: the `_` is shown (not concealed/clear) for editing.
         XCTAssertNotEqual(rendered.attribute(.foregroundColor, at: underscore, effectiveRange: nil) as? NSColor, .clear)
+        let font = rendered.attribute(.font, at: underscore, effectiveRange: nil) as? NSFont
+        XCTAssertGreaterThan(font?.pointSize ?? 0, 5)
     }
 
     func testConcealedAlertInstallsIconAndConcealsBrackets() {

@@ -111,12 +111,6 @@ public struct MarkdownAttributeRenderer {
         let attributed = segmented ?? NSMutableAttributedString(string: document.source)
         let fullRange = NSRange(location: 0, length: attributed.length)
         let activeRanges = sanitizedActiveRanges(activeRanges, sourceLength: fullRange.length)
-        let visibilityPolicy = MarkupVisibilityPolicy(
-            activeRanges: activeRanges,
-            revealsSimpleBlockMarkupOnFocus: settings
-                .revealsSimpleBlockMarkupOnFocus,
-            literalTableCaret: literalTableCaret
-        )
         let orderedBlocks = sourceOrderedBlocks ?? MarkdownReparseWindowPlanner.sourceOrderedBlocks(document.blocks)
         let orderedSpans = sourceOrderedSpans ?? MarkdownReparseWindowPlanner.sourceOrderedSpans(document.spans)
         // Host-provided indexes must describe these same ordered arrays. A host
@@ -127,6 +121,12 @@ public struct MarkdownAttributeRenderer {
         let spanIndex = restrictedTo.map { _ in
             sourceOrderedSpanIndex ?? MarkdownSourceRangeIndex(sourceOrderedRanges: orderedSpans.map(\.sourceRange))
         }
+
+        let visibilityPolicy = MarkupVisibilityPolicy(
+            activeRanges: activeRanges,
+            revealsSimpleBlockMarkupOnFocus: settings.revealsSimpleBlockMarkupOnFocus,
+            literalTableCaret: literalTableCaret
+        ).resolvingInlineCaret(in: orderedSpans, using: sourceOrderedSpanIndex ?? spanIndex)
 
         // On a partial render the caller only reads attributes inside
         // `restrictedTo`, so we only need to populate the base attributes there.
