@@ -42,6 +42,26 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         XCTAssertEqual(controller.source, before.replacingOccurrences(of: "Alpha", with: "Revised"))
     }
 
+    func testClosingAnUnchangedCellAppliesTheDeferredTextSize() throws {
+        let (controller, field) = try editor(row: 1, column: 0)
+        let source = controller.source
+        let storage = controller.textView.textStorage
+        let position = (source as NSString).range(of: "After.").location
+        func bodySize() throws -> CGFloat {
+            try XCTUnwrap(storage.attribute(.font, at: position, effectiveRange: nil) as? UIFont).pointSize
+        }
+        let before = try bodySize()
+        controller.updateRenderSettings(EditorRenderSettings(
+            bodyFontSize: 26, lineHeightMultiple: 1.4, palette: ThemePalette(theme: .sepia)
+        ))
+        XCTAssertTrue(controller.activeCellField === field)
+        XCTAssertEqual(try bodySize(), before)
+        controller.commitActiveCellEditor()
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(controller.source, source)
+        XCTAssertGreaterThan(try bodySize(), before)
+    }
+
     func testOpenCellStaysOnItsTableWhenTheWidthChanges() async throws {
         let text = "A paragraph with enough words for a second line on a screen of this width, and **bold** text.\n\n"
         for paragraphs in [2, 150] {
