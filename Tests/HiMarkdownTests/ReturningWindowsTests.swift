@@ -101,6 +101,29 @@ final class ReturningWindowsTests: HiddenWindowsTestCase {
         XCTAssertEqual(window.active?.displayName, "d.md")
     }
 
+    func testARecoveryDraftRespectsAnExplicitReturnToTheRestoredTab() async throws {
+        let (_, id, _, _) = try await twoSessions()
+        var recovered = MarkdownDocument.empty
+        recovered.text = "Last night's unsaved work"
+        try app.recovery.storeRecoveryDraft(for: recovered)
+        let other = try app.file("other.md", "Third")
+        app.disk.holdNextLoad(of: other)
+        defer { app.disk.letGo(other) }
+        PendingExternalOpenURLs.shared.enqueue([other])
+        let window = try app.returnWindow(id)
+        try await app.wait("both tabs are back") { window.names == ["b.md", "c.md"] }
+        app.command(.switchToPreviousHiMarkdownTab, in: window)
+        XCTAssertEqual(window.active?.displayName, "b.md")
+        app.command(.switchToNextHiMarkdownTab, in: window)
+        XCTAssertEqual(window.active?.displayName, "c.md")
+        app.disk.letGo(other)
+
+        try await waitForStart(of: [window])
+        XCTAssertEqual(window.active?.displayName, "c.md")
+        XCTAssertEqual(window.documents.count, 4)
+        XCTAssertTrue(window.texts.contains(recovered.text))
+    }
+
     func testAnEditInAReturningTabStillTakesPrecedenceAfterAutosave() async throws {
         let (id, _, a, _) = try await twoSessions()
         var recovered = MarkdownDocument.empty
