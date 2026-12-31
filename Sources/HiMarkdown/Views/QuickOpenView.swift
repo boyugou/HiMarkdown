@@ -22,6 +22,7 @@ struct QuickOpenView: View {
 
     var body: some View {
         let input = request
+        let indexed = index?.folder == input.folder ? input : nil
         let ready = selection.isShowing(input)
         let selected = ready ? selection.selectedURL : nil
         VStack(spacing: 0) {
@@ -85,7 +86,10 @@ struct QuickOpenView: View {
         }
         .frame(width: 540, height: 420)
         .onAppear { fieldFocused = true }
-        .task(id: input) { await update(input) }
+        .task(id: input.folder) { await prepareIndex(for: input.folder) }
+        .task(id: indexed) {
+            if let indexed, let index { await update(indexed, using: index) }
+        }
         .onKeyPress(.downArrow) { selection.move(1, for: request); return .handled }
         .onKeyPress(.upArrow) { selection.move(-1, for: request); return .handled }
         .onExitCommand {
@@ -94,19 +98,27 @@ struct QuickOpenView: View {
         }
     }
 
-    private func update(_ input: WorkspaceQuickOpen.Request) async {
-        selection.begin(input)
-        let worker = Task.detached(priority: .userInitiated) { [index] in
-            let current = index.flatMap { $0.folder == input.folder ? $0 : nil } ?? .init(input.folder)
-            return (current, current.sections(query: input.query))
+    /// A burst of typing must not restart the folder's file-system work.
+    private func prepareIndex(for folder: WorkspaceQuickOpen.Folder) async {
+        let worker = Task.detached(priority: .userInitiated) { WorkspaceQuickOpen.Index(folder) }
+        let prepared = await withTaskCancellationHandler {
+            await worker.value
+        } onCancel: {
+            worker.cancel()
         }
-        let (current, sections) = await withTaskCancellationHandler {
+        if !Task.isCancelled { index = prepared }
+    }
+
+    private func update(_ input: WorkspaceQuickOpen.Request, using index: WorkspaceQuickOpen.Index) async {
+        guard !Task.isCancelled else { return }
+        selection.begin(input)
+        let worker = Task.detached(priority: .userInitiated) { index.sections(query: input.query) }
+        let sections = await withTaskCancellationHandler {
             await worker.value
         } onCancel: {
             worker.cancel()
         }
         guard !Task.isCancelled, request == input else { return }
-        index = current
         if let url = selection.show(sections, for: input) { onOpen(url) }
     }
 

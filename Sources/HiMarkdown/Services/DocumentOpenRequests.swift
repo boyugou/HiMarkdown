@@ -69,6 +69,9 @@ final class DocumentOpenRequests {
         return { [weak self] in
             guard let self, let request = pending[id] else { return }
             request.operation.cancel()
+            // The canceled request will never supply this file. An earlier
+            // Finder selection must still be able to open its own copy.
+            if overlappingOpens.removeValue(forKey: id) != nil { pathRevision += 1 }
             _ = retire(id)
             if pending.isEmpty { resumeIdleWaiters() }
         }
@@ -169,7 +172,8 @@ final class DocumentOpenRequests {
             // A bookmark or coordinated read can lead to a different location.
             remember(results.flatMap(\.otherLocations), for: id)
         }
-        if id < lastIssued, checkedRevision != pathRevision, !results.isEmpty {
+        if id < lastIssued, checkedRevision != pathRevision, !results.isEmpty,
+           overlappingOpens.keys.contains(where: { $0 > id }) {
             // Two spellings of the same file must share a ticket. Resolving
             // links can touch a slow volume. Do it off the main thread, and
             // only when two requests have actually overlapped.

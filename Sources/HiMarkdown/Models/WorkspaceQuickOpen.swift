@@ -75,6 +75,15 @@ enum WorkspaceQuickOpen {
         let files: [WorkspaceFileNode]
         let recentPaths: [String]
         var root: URL?
+
+        // The sidebar refreshes dates after an autosave. Nothing displayed
+        // or ranked here depends on them. Keep the current keyboard choice.
+        static func == (lhs: Self, rhs: Self) -> Bool {
+            guard lhs.root == rhs.root, lhs.recentPaths == rhs.recentPaths else { return false }
+            return lhs.files == rhs.files || lhs.files.elementsEqual(rhs.files) {
+                $0.url == $1.url && $0.name == $1.name
+            }
+        }
     }
 
     /// Resolve aliases once for a folder snapshot. Moving the selection and

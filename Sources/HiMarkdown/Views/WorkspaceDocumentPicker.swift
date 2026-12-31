@@ -16,13 +16,22 @@ struct WorkspaceDocumentPicker: View {
     let open: (URL, WorkspaceSearchMatch?, @escaping @MainActor () -> Void) -> DocumentOpenRequests.Cancel?
 
     @Environment(\.dismiss) private var dismiss
+    @State private var dismissed = false
+    @State private var showsProgress = false
     @State private var opening: (url: URL, cancel: DocumentOpenRequests.Cancel)?
 
     var body: some View {
         results
             .disabled(opening != nil)
             .overlay(alignment: .bottom) {
-                if let opening { progress(for: opening.url) }
+                if let opening, showsProgress { progress(for: opening.url) }
+            }
+            .task(id: opening?.url) {
+                guard opening != nil else { return }
+                // The sheet protects typing immediately. Leave quick local opens
+                // free of a progress bar that would flash during dismissal.
+                try? await Task.sleep(for: .milliseconds(200))
+                if !Task.isCancelled, !dismissed { showsProgress = true }
             }
             .onExitCommand(perform: cancel)
             .onDisappear { opening?.cancel() }
@@ -51,10 +60,10 @@ struct WorkspaceDocumentPicker: View {
     }
 
     private func select(_ url: URL, match: WorkspaceSearchMatch?) {
-        guard opening == nil else { return }
-        guard let cancel = open(url, match, { dismiss() }) else {
+        guard opening == nil, !dismissed else { return }
+        guard let cancel = open(url, match, finish) else {
             // Already open, possibly in another window.
-            dismiss()
+            finish()
             return
         }
         opening = (url, cancel)
@@ -62,6 +71,12 @@ struct WorkspaceDocumentPicker: View {
 
     private func cancel() {
         opening?.cancel()
+        finish()
+    }
+
+    private func finish() {
+        guard !dismissed else { return }
+        dismissed = true
         dismiss()
     }
 
