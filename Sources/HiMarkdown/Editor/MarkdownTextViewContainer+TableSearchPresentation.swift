@@ -3,6 +3,7 @@ import AppKit
 /// Source entry and a search match can look identical. Only a row being
 /// typed can extend that presentation to the line below it.
 struct MarkdownTableSourceInput {
+    var isTyping = false
     var editEnd: Int?
     var rowEnd: Int?
     var navigationTarget: Int?
