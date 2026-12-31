@@ -257,7 +257,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         if commandSelector == #selector(NSResponder.deleteBackward(_:)) {
             return container.removeEmptyTableOfContentsContinuation()
                 || container.handleRenderedBlockDeletion(forward: false)
-                || container.moveAcrossSetextHeadingBoundary(forward: false)
+                || container.deleteSetextHeadingBoundary(forward: false)
                 || container.applyHardLineBreakBackwardDeletionEdit()
                 || container.applyEmptyMarkupPairDeletionEdit()
                 || container.applyListMarkerBackspaceEdit()
@@ -267,7 +267,7 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
 
         if commandSelector == #selector(NSResponder.deleteForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true)
-                || container.moveAcrossSetextHeadingBoundary(forward: true)
+                || container.deleteSetextHeadingBoundary(forward: true)
                 || container.applyEmptyMarkupPairForwardDeletionEdit()
                 || container.joinNextLine()
         }
@@ -285,14 +285,14 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         if commandSelector == #selector(NSResponder.deleteWordBackward(_:)) {
             return container.removeEmptyTableOfContentsContinuation()
                 || container.handleRenderedBlockDeletion(forward: false, crossesBlankLines: true)
-                || container.moveAcrossSetextHeadingBoundary(forward: false)
+                || container.deleteSetextHeadingBoundary(forward: false)
                 || container.removeBlockMarkerAtCaret()
                 || container.deleteDisplayedWord(forward: false)
         }
 
         if commandSelector == #selector(NSResponder.deleteWordForward(_:)) {
             return container.handleRenderedBlockDeletion(forward: true, crossesBlankLines: true)
-                || container.moveAcrossSetextHeadingBoundary(forward: true)
+                || container.deleteSetextHeadingBoundary(forward: true)
                 || container.joinNextLine(onlyAcrossMarkup: true)
                 || container.deleteDisplayedWord(forward: true)
         }

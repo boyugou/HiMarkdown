@@ -43,8 +43,8 @@ followed by the title content. The number of hashes is the heading level.
 ###### This is an H6
 ```
 
-Setext headings underline a single line of text with a run of `=` (level 1) or
-`-` (level 2):
+For a Setext heading, put a line of equal signs below the title for level 1
+or a line of hyphens for level 2. A title can span several lines.
 
 ```
 This is an H1
@@ -53,6 +53,10 @@ This is an H1
 This is an H2
 -------------
 ```
+
+In the visual editor, Return splits a title into a heading and a paragraph.
+Press Backspace at the start of the paragraph to join the text again. The
+underline stays with the heading.
 
 Type one to six `#` markers followed by a space to start an ATX heading.
 The line takes the size of the heading with the space. An empty heading keeps its

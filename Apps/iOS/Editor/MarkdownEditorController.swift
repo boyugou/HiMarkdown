@@ -535,6 +535,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         if text.isEmpty {
             setPendingInlineFormat(nil)
             if handleRenderedBlockDeletion(range, in: source as NSString) { return false }
+            if deleteSetextHeadingBoundary(in: range, source: source) { return false }
             if deleteListItemCode(in: range) { return false }
         } else if typeListItemCode(text, over: range) {
             return false

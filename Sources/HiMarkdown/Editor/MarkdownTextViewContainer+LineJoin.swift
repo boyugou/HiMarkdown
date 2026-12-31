@@ -34,7 +34,7 @@ extension MarkdownTextViewContainer {
               caret.location < sourceTextStorage.length, sourceTextStorage.isSourceLineBreak(at: caret.location)
         else { return false }
         return handleRenderedBlockDeletion(forward: true)
-            || moveAcrossSetextHeadingBoundary(forward: true)
+            || deleteSetextHeadingBoundary(forward: true)
             || joinNextLine()
     }
 
