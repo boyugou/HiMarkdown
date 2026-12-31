@@ -1,4 +1,6 @@
 import AppKit
+import MarkdownCore
+import MarkdownRender
 
 extension MarkdownTextViewContainer {
     func applyTableNewRowEdit() -> Bool {
@@ -16,32 +18,72 @@ extension MarkdownTextViewContainer {
               case .insertEdit(let blockEdit) = edit else {
             return false
         }
-        apply(blockEdit)
+        appendSourceRow(blockEdit)
         return true
     }
 
     func applyTableTabNavigation(isBackward: Bool) -> Bool {
-        // Parser-derived gate, mirroring applyTableNewRowEdit: a prose line
-        // that merely contains pipes must keep Tab as indentation — at line
-        // end the navigation would otherwise APPEND an orphan `|    |` row.
-        guard let selectedRange = singleSelectedRange(),
-              isTableContextAvailable(at: selectedRange.location),
-              let result = MarkdownTableEditor.tabNavigation(
-                  text: textView.string,
-                  selectedRange: selectedRange,
-                  isBackward: isBackward
-              ) else {
-            return false
+        guard let selectedRange = singleSelectedRange() else { return false }
+        let caret = selectedRange.location
+        if !sourceCodeMode, selectedRange.length == 0, !textView.hasMarkedText(),
+           !textView.hasCurrentRenderedSource, tableSourceInput.editEnd == caret,
+           (0...sourceTextStorage.length).contains(caret),
+           MarkdownBlockquote.markerRun(
+               atLineStart: sourceTextStorage.lineStart(containing: caret), in: textView.string as NSString
+           ).depth > 0 {
+            applyMarkdownRendering(preservingSelection: true)
+        }
+        // A rendered grid is one object in the document. Tab enters its
+        // native editor, never a hidden pipe offset under the carrier image.
+        if !sourceCodeMode, selectedRange.length == 0, !textView.hasMarkedText(),
+           textView.frozenTableBlock(containing: selectedRange.location) != nil {
+            if !textView.hasCurrentRenderedSource { applyMarkdownRendering(preservingSelection: true) }
+            if let table = textView.frozenTableBlock(containing: selectedRange.location) {
+                guard textView.isEditable, textView.activeTableCellField == nil,
+                      let grid = textView.renderedGrid(in: table),
+                      let layout = grid.glyph.tableLayout else { return true }
+                textView.moveCellEditor(
+                    toDisplayRow: isBackward ? layout.rowCount - 1 : 0,
+                    displayColumn: isBackward ? layout.columnCount - 1 : 0,
+                    carrierLocation: grid.carrierRange.location,
+                    caretAtStart: !isBackward
+                )
+                return true
+            }
+        }
+
+        let result: TabNavigationResult?
+        if !sourceCodeMode, selectedRange.length == 0, textView.hasCurrentRenderedSource,
+           let table = textView.tableBlock(containing: caret, markedBy: .hiMarkdownLiteralTable),
+           MarkdownBlockquote.markerRun(atLineStart: table.location, in: textView.string as NSString).depth > 0 {
+            result = MarkdownTableEditor.quotedTabNavigation(
+                text: textView.string, tableRange: table, caret: caret, isBackward: isBackward
+            )
+        } else {
+            // A pipe in prose must not turn indentation into an orphan row.
+            guard isTableContextAvailable(at: caret) else { return false }
+            result = MarkdownTableEditor.tabNavigation(
+                text: textView.string, selectedRange: selectedRange, isBackward: isBackward
+            )
         }
 
         switch result {
+        case nil: return false
         case .moveCursor(let range):
             textView.setSelectedRange(range)
             return true
         case .insertEdit(let edit):
-            apply(edit, actionName: "Insert Row")
+            appendSourceRow(edit, actionName: "Insert Row")
             return true
         }
+    }
+
+    private func appendSourceRow(_ edit: MarkdownBlockEdit, actionName: String? = nil) {
+        // Keep the caret inside the visible source row for the entire edit.
+        // The insertion ends after the last pipe, the caret in the first cell.
+        tableSourceInput.navigationTarget = edit.selectedRangeAfterEdit.location
+        defer { tableSourceInput.navigationTarget = nil }
+        apply(edit, actionName: actionName)
     }
 
     @objc func insertTableRowAbove(_ sender: Any? = nil) {

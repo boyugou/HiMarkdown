@@ -23,6 +23,186 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
         try check(container, coordinator)
     }
 
+    func testPipeRowsStayEditableUntilTheWriterLeavesTheTable() throws {
+        for rows in [
+            ["|A|B|", "|---|---|", "|猫|4|"],
+            ["Name | Value", ":--- | ---:", "West | 7"],
+            ["| --- | --- |", "| East | 3 |", "| North | 6 |"]
+        ] {
+            try withEditor("") { container, coordinator in
+                let view = container.textView
+                var typed = ""
+                for row in rows {
+                    for character in row {
+                        let value = String(character)
+                        view.insertText(value, replacementRange: here)
+                        typed += value
+                        container.applyMarkdownRendering(preservingSelection: true)
+                        XCTAssertEqual(view.string, typed)
+                        XCTAssertEqual(view.selectedRange(), NSRange(location: typed.utf16.count, length: 0))
+                        XCTAssertNil(view.frozenTableBlock(containing: 0), typed)
+                    }
+                    view.insertNewline(nil)
+                    typed += "\n"
+                    container.applyMarkdownRendering(preservingSelection: true)
+                    XCTAssertEqual(view.string, typed)
+                    XCTAssertNil(view.frozenTableBlock(containing: 0), typed)
+                }
+                view.insertNewline(nil)
+                view.insertText("Done", replacementRange: here)
+                container.applyMarkdownRendering(preservingSelection: true)
+                XCTAssertEqual(view.string, typed + "\nDone")
+                XCTAssertEqual(coordinator.currentText, view.string)
+                let range = try XCTUnwrap(view.frozenTableBlock(containing: 0))
+                XCTAssertEqual((view.string as NSString).substring(with: range), rows.joined(separator: "\n"))
+            }
+        }
+    }
+
+    func testPinyinReplacementAndBackspaceInABorderlessFirstCellKeepTheDraft() {
+        withEditor("") { container, _ in
+            let view = container.textView
+            for row in ["Name | Value", "--- | ---"] {
+                for character in row { view.insertText(String(character), replacementRange: here) }
+                container.applyMarkdownRendering(preservingSelection: true)
+                view.insertNewline(nil)
+                container.applyMarkdownRendering(preservingSelection: true)
+            }
+            let prefix = "Name | Value\n--- | ---\n"
+            XCTAssertEqual(view.string, prefix)
+            view.setMarkedText("shanghai", selectedRange: NSRange(location: 8, length: 0), replacementRange: here)
+            view.insertText("上海市", replacementRange: here)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(view.string, prefix + "上海市")
+            XCTAssertNil(view.frozenTableBlock(containing: 0))
+            view.deleteBackward(nil)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(view.string, prefix + "上海")
+            XCTAssertNil(view.frozenTableBlock(containing: 0))
+            view.setSelectedRange((view.string as NSString).range(of: "上海"))
+            view.insertText("广州", replacementRange: here)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(view.string, prefix + "广州")
+            XCTAssertNil(view.frozenTableBlock(containing: 0))
+            for character in " | 3" { view.insertText(String(character), replacementRange: here) }
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(view.string, prefix + "广州 | 3")
+            XCTAssertNil(view.frozenTableBlock(containing: 0))
+        }
+    }
+
+    func testTabInATypedSeparatorOrFinalRowNeverHidesTheInsertionLine() {
+        for last in ["", "\n|3|4|"] {
+            for renderEachKey in [false, true] {
+                withEditor("") { container, _ in
+                    let view = container.textView
+                    let markdown = "|A|B|\n|:-|-:|" + last
+                    for character in markdown {
+                        if character == "\n" { view.insertNewline(nil) }
+                        else { view.insertText(String(character), replacementRange: here) }
+                        if renderEachKey { container.applyMarkdownRendering(preservingSelection: true) }
+                    }
+                    view.insertTab(nil)
+                    container.applyMarkdownRendering(preservingSelection: true)
+                    XCTAssertEqual(view.string, markdown + "\n|    |    |")
+                    XCTAssertNil(view.frozenTableBlock(containing: 0))
+                    view.insertText("7", replacementRange: here)
+                    XCTAssertEqual(view.string, markdown + "\n| 7   |    |")
+                }
+            }
+        }
+    }
+
+    func testLeavingASearchMatchForTheNextBlankLineRestoresTheGrid() {
+        withEditor(grid + "\n\nAfter") { container, _ in
+            let view = container.textView
+            container.scrollToRange((grid as NSString).range(of: "5"), selectsRange: true)
+            XCTAssertNil(view.frozenTableBlock(containing: 0))
+            view.setSelectedRange(NSRange(location: grid.utf16.count + 1, length: 0))
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertNotNil(view.frozenTableBlock(containing: 0))
+        }
+    }
+
+    func testOnlyAPipeOutsideInlineSyntaxCanKeepReturnOnTheNextRow() {
+        for (line, lineBreak) in [
+            ("Run `cat x | head`", "\n\n"), ("See [[Page|Notes]]", "\n\n"),
+            ("An escaped \\| pipe", "\n\n"), ("Link [go](https://example.org/a|b)", "\n\n"),
+            ("Item | `cat x`", "\n"), ("[[Page|Notes]] | Count", "\n")
+        ] {
+            withEditor(line) { container, _ in
+                let view = container.textView
+                view.setSelectedRange(NSRange(location: line.utf16.count, length: 0))
+                view.insertNewline(nil)
+                XCTAssertEqual(view.string, line + lineBreak, line)
+            }
+        }
+    }
+
+    func testTabAfterAQuotedSeparatorPreservesQuoteDepthAndUsesVisibleSource() {
+        for prefix in ["> ", "> > "] {
+            for ending in ["\n", "\r\n"] {
+                let header = prefix + "|A|B|" + ending + prefix + "|---|---|"
+                withEditor(header) { container, _ in
+                    let view = container.textView
+                    container.scrollToRange((header as NSString).range(of: "B"), selectsRange: true)
+                    view.setSelectedRange(NSRange(location: header.utf16.count, length: 0))
+                    container.applyMarkdownRendering(preservingSelection: true)
+                    XCTAssertNil(view.frozenTableBlock(containing: 0))
+                    view.insertTab(nil)
+                    container.applyMarkdownRendering(preservingSelection: true)
+                    let expected = header + ending + prefix + "|    |    |"
+                    XCTAssertEqual(view.string, expected)
+                    let start = (header + ending + prefix + "| ").utf16.count
+                    XCTAssertEqual(view.selectedRange(), NSRange(location: start, length: 0))
+                    XCTAssertNil(view.frozenTableBlock(containing: 0))
+                    view.insertText("猫", replacementRange: here)
+                    container.applyMarkdownRendering(preservingSelection: true)
+                    view.insertBacktab(nil)
+                    XCTAssertEqual(view.selectedRange().location, (header as NSString).range(of: "B").location)
+                    XCTAssertEqual(view.string, header + ending + prefix + "| 猫   |    |")
+                }
+            }
+        }
+    }
+
+    func testPastingATableStillRendersTheGridAtOnce() {
+        withEditor("") { container, _ in
+            let view = container.textView
+            view.isPerformingPaste = true
+            view.insertText(grid, replacementRange: here)
+            view.isPerformingPaste = false
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertNotNil(view.frozenTableBlock(containing: 0))
+            XCTAssertEqual(view.string, grid)
+        }
+    }
+
+    func testTabEntersTheFirstCellAndBacktabEntersTheLastCell() throws {
+        for source in [grid, "|---|---|\n|1|2|\n|5|6|", "> |1|2|\n> |---|---|\n> |5|6|"] {
+            for backward in [false, true] {
+                try withEditor(source) { container, coordinator in
+                    let view = container.textView
+                    if backward {
+                        view.moveToEndOfDocument(nil)
+                        view.insertBacktab(nil)
+                    } else {
+                        view.moveToBeginningOfDocument(nil)
+                        view.insertTab(nil)
+                    }
+                    let editor = try XCTUnwrap(view.window?.firstResponder as? MarkdownTableNativeFieldEditor)
+                    XCTAssertEqual(editor.string, backward ? "6" : "1")
+                    editor.insertText("7", replacementRange: here)
+                    XCTAssertEqual(view.string, source)
+                    view.dismissTableCellEditor(commit: true)
+                    let expected = source.replacingOccurrences(of: backward ? "6" : "1", with: backward ? "67" : "71")
+                    XCTAssertEqual(view.string, expected)
+                    XCTAssertEqual(coordinator.currentText, expected)
+                }
+            }
+        }
+    }
+
     func testTypingAfterTheLastGridWritesProseAndUndoLeavesTheOriginalFile() throws {
         for newline in ["\n", "\r\n", "\r"] {
             let source = "Notes" + newline + newline + grid.replacingOccurrences(of: "\n", with: newline)

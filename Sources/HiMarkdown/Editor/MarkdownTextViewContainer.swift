@@ -49,6 +49,7 @@ final class MarkdownTextViewContainer: NSView {
     var sourceCodeMode: Bool = false {
         didSet {
             guard sourceCodeMode != oldValue else { return }
+            tableSourceInput = .init()
             navigatedBlockEdge = nil
             writingViewportAnchor = nil
             applyRenderingPreservingViewportAnchor()
@@ -208,6 +209,7 @@ final class MarkdownTextViewContainer: NSView {
         }
     }
 
+    var tableSourceInput = MarkdownTableSourceInput()
     var lastRenderedTextVersion: Int = -1
     var taskContextParse: (version: Int, syntax: MarkdownSyntaxOptions, document: ParsedMarkdown)?
     var textStorageEditTracker: MarkdownTextStorageEditTracker?

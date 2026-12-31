@@ -203,7 +203,10 @@ extension MarkdownTextView {
         let emojiPrefix = (EditorPreferences.emojiAutocomplete() && !caretIsInLiteralContext(at: caret))
             ? EmojiShortcodeCompletion.context(in: string, caretLocation: caret)?.prefix
             : nil
-        if fencePrefix?.isEmpty == false || emojiPrefix?.isEmpty == false {
+        // ":-" starts a left-aligned table separator. AppKit previews
+        // ":-1:" by inserting the suffix into the live document.
+        if fencePrefix?
+            .isEmpty == false || (emojiPrefix?.isEmpty == false && emojiPrefix != "-" && emojiPrefix != "+") {
             complete(nil)
         }
     }

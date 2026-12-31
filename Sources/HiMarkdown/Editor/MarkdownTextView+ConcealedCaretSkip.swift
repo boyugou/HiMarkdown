@@ -173,20 +173,24 @@ extension MarkdownTextView {
     /// Source shown as one grid. The renderer marks both ordinary and quoted
     /// tables, so repeated arrow keys never reparse rows to find the carrier.
     func frozenTableBlock(containing location: Int) -> NSRange? {
+        tableBlock(containing: location, markedBy: .hiMarkdownRenderedTable)
+    }
+
+    func tableBlock(containing location: Int, markedBy attribute: NSAttributedString.Key) -> NSRange? {
         guard let storage = textStorage, (0...storage.length).contains(location) else { return nil }
         let probe: Int
         if location < storage.length,
-           storage.attribute(.hiMarkdownRenderedTable, at: location, effectiveRange: nil) != nil {
+           storage.attribute(attribute, at: location, effectiveRange: nil) != nil {
             probe = location
         } else if location > 0,
-                  storage.attribute(.hiMarkdownRenderedTable, at: location - 1, effectiveRange: nil) != nil {
+                  storage.attribute(attribute, at: location - 1, effectiveRange: nil) != nil {
             probe = location - 1
         } else {
             return nil
         }
         var range = NSRange(location: 0, length: 0)
         _ = storage.attribute(
-            .hiMarkdownRenderedTable,
+            attribute,
             at: probe,
             longestEffectiveRange: &range,
             in: NSRange(location: 0, length: storage.length)
