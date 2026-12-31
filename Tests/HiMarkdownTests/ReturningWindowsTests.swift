@@ -135,7 +135,7 @@ final class ReturningWindowsTests: HiddenWindowsTestCase {
         defer { app.disk.letGo(other) }
         PendingExternalOpenURLs.shared.enqueue([other])
         let window = try app.returnWindow(id)
-        try await app.wait("the restored file is editable") { try self.app.editor(in: window).string == "First" }
+        try await app.wait("the restored file is editable") { window.positions.editor?.textView.string == "First" }
         try app.type(" continued", in: window)
         try await app.waitUntilSaved("First continued", at: a, by: window)
         app.disk.letGo(other)
@@ -154,7 +154,7 @@ final class ReturningWindowsTests: HiddenWindowsTestCase {
         defer { app.disk.letGo(other) }
         PendingExternalOpenURLs.shared.enqueue([other])
         let window = try app.returnWindow(id)
-        try await app.wait("the restored file is editable") { try self.app.editor(in: window).string == "First" }
+        try await app.wait("the restored file is editable") { window.positions.editor?.textView.string == "First" }
         try app.compose("ni", in: window)
         app.disk.letGo(other)
 
