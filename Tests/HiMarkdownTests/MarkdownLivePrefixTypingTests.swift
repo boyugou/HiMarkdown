@@ -6,6 +6,27 @@ import XCTest
 
 @MainActor
 final class MarkdownLivePrefixTypingTests: XCTestCase {
+    func testTypingATaskOrLinkWithAutoPairedBrackets() throws {
+        overridePreference(EditorPreferences.autoPairDelimitersKey, with: true)
+        for input in ["- [x] 今日", "- [ ] Plan", "- [x](url)"] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            defer { withExtendedLifetime(host) {} }
+            let container = host.container
+            let view = container.textView
+            let storage = try XCTUnwrap(view.textStorage)
+            let here = NSRange(location: NSNotFound, length: 0)
+            for (index, character) in input.enumerated() {
+                view.insertText(String(character), replacementRange: here)
+                container.applyMarkdownRendering(preservingSelection: true)
+                let visible = storage.length > 2 &&
+                    storage.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) != nil
+                XCTAssertEqual(visible, index >= 5 && !input.contains("("), "\(input) at \(index)")
+                XCTAssertEqual(view.selectedRange().location, index + 1, input)
+            }
+            XCTAssertEqual(view.string, input)
+        }
+    }
+
     func testMarkerRemainsEditableUntilFirstContentAndReturnsAfterBackspace() throws {
         for prefix in ["# ", "## ", "###### ", "> ", "> > "] {
             let editor = makeMarkdownTextViewFocusedEditor()

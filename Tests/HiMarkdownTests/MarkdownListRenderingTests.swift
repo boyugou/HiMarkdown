@@ -424,6 +424,36 @@ final class MarkdownListRenderingTests: XCTestCase {
         XCTAssertTrue(rendered.attribute(.hiMarkdownCheckboxGlyph, at: 2, effectiveRange: nil) is MarkdownCheckboxGlyph)
     }
 
+    func testUnfinishedCheckboxKeepsTheBracketsAndTheSurroundingListVisible() throws {
+        let renderer = MarkdownAttributeRenderer()
+        for prefix in ["- ", "1. ", "  - ", "> - ", "> 2. "] {
+            for state in [" ", "x", "X"] {
+                let source = prefix + "[" + state + "]"
+                let bracket = prefix.utf16.count
+                let end = source.utf16.count
+                for selection in [
+                    NSRange(location: end - 1, length: 0), NSRange(location: end, length: 0),
+                    NSRange(location: bracket + 1, length: 1)
+                ] {
+                    let rendered = renderer.render(source, width: 600, activeRanges: [selection])
+                    XCTAssertNil(rendered.attribute(.hiMarkdownCheckboxGlyph, at: bracket, effectiveRange: nil), source)
+                    for i in bracket..<end {
+                        let font = try XCTUnwrap(rendered.attribute(.font, at: i, effectiveRange: nil) as? NSFont)
+                        XCTAssertGreaterThan(font.pointSize, 1, source)
+                        XCTAssertNil(
+                            rendered.attribute(.hiMarkdownFrozenBlockMarkup, at: i, effectiveRange: nil),
+                            source
+                        )
+                    }
+                }
+                let committed = renderer.render(
+                    source + " ", width: 600, activeRanges: [NSRange(location: end + 1, length: 0)]
+                )
+                XCTAssertNotNil(committed.attribute(.hiMarkdownCheckboxGlyph, at: bracket, effectiveRange: nil), source)
+            }
+        }
+    }
+
     func testInactiveEmptyTaskShowsUncheckedGlyph() {
         let source = "- [ ]\nPlain"
         let plain = (source as NSString).range(of: "Plain").location
