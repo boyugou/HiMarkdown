@@ -121,6 +121,23 @@ final class MarkdownTextFillTests: XCTestCase {
         for key in NSAttributedString.Key.hiMarkdownTextFills { XCTAssertEqual(try fills(key, in: view), []) }
     }
 
+    func testTheRestyledLineAlreadyRedrawsItsWrappedFills() throws {
+        let words = Array(repeating: "一起看 tide pools", count: 9).joined(separator: " ")
+        let source = "Notes\n\n==\(words)== `go()` <kbd>⇧</kbd>\n\nMore."
+        let view = try layOut(source)
+        let paragraph = (source as NSString).paragraphRange(for: (source as NSString).range(of: words))
+        let dirty = try XCTUnwrap(view.partialRenderInvalidationRect(forCharacterRange: paragraph))
+        for key in NSAttributedString.Key.hiMarkdownTextFills {
+            let rectangles = try fills(key, in: view)
+            XCTAssertFalse(rectangles.isEmpty)
+            if key == .hiMarkdownHighlight { XCTAssertGreaterThan(rectangles.count, 1) }
+            for rect in rectangles {
+                let fill = rect.offsetBy(dx: view.textContainerOrigin.x, dy: view.textContainerOrigin.y)
+                XCTAssertTrue(dirty.contains(fill), "\(dirty) misses \(key) at \(fill)")
+            }
+        }
+    }
+
     func testTheColorIsDrawnBehindTheWords() throws {
         let view = try layOut("Plain and ==marked== text.\n")
         view.appearance = NSAppearance(named: .aqua)
