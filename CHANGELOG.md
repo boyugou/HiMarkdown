@@ -6,6 +6,16 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- On Mac, switching tabs during an autosave keeps the latest edit or undo. Hi Markdown also checks for line endings changed by other editors before saving.
+- A window with many tabs reopens more smoothly. Opening a file again through a different path keeps the version you’re already editing.
+- Fixed a Mac freeze when editing a mix of left-to-right and right-to-left text, emoji and inline formatting.
+- You can type above or below a table, divider or table of contents at either end of a Mac document. Undo removes the first character and its new line together.
+- Split a heading underlined with `===` or `---`, then press Backspace to rejoin it. The underline stays with the title.
+- Typing the closing backticks of a code block uses the closing line the editor already added. On Mac, the arrow keys skip hidden backticks and list indentation when moving into code.
+- Looking up a note with `[[` is faster in folders with thousands of matching names.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

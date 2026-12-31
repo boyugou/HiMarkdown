@@ -48,11 +48,13 @@ current scope.
 
 ## Branches
 
-`main` is the newest version that people can download. `next` holds the finished
-work for the version after it. Start a branch from `next` and send the pull
-request there. Only a correction that cannot wait for the next version, as the
-[distribution guide](docs/distribution.md#when-to-release) defines it, starts from
-`main`, and is then merged into `next` as well.
+Start a branch from `next` and send the pull request there. We merge tested
+changes into `main` in batches. Both branches can be ahead of the app you
+download. To build a published Mac version, check out the tag on its
+[release](https://github.com/boyugou/HiMarkdown/releases).
+
+Only an [urgent correction](docs/distribution.md#when-to-release) goes to
+`main` first. Merge it back into `next` as well.
 
 ## Development workflow
 
