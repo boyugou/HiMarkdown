@@ -26,6 +26,20 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
     /// thread, so the unchecked annotation is safe.
     nonisolated(unsafe) var exclusionIndex: MarkdownCodeRangeIndex?
 
+    private func tableInsertionMetrics(in container: NSTextContainer)
+        -> (height: CGFloat, baseline: CGFloat, gap: CGFloat)? {
+        guard Thread.isMainThread, let view = container.textView as? MarkdownTextView else { return nil }
+        return MainActor.assumeIsolated {
+            guard let layout = view.layoutManager, let renderer = view.markdownContainer?.renderer,
+                  let font = renderer.bodyTypingAttributes[.font] as? NSFont else { return nil }
+            return (
+                layout.defaultLineHeight(for: font) * CGFloat(renderer.settings.lineHeightMultiple),
+                layout.defaultBaselineOffset(for: font),
+                renderer.gapAfterPanel
+            )
+        }
+    }
+
     func layoutManager(
         _ layoutManager: NSLayoutManager,
         shouldUseTemporaryAttributes attrs: [NSAttributedString.Key: Any] = [:],
@@ -56,6 +70,21 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
         // AppKit uses the *used* rect for its native insertion indicator and
         // input-method geometry, including at the end of a concealed directive.
         let naturalUsed = lineFragmentUsedRect.pointee
+        // A grid ending at EOF has no extra line fragment for the insertion
+        // point. Give its final collapsed row the same room a new paragraph
+        // will take, without inserting any characters into the file.
+        if naturalUsed.height < 1, NSMaxRange(charRange) == textStorage.length,
+           textStorage.attribute(.hiMarkdownRenderedTable, at: textStorage.length - 1, effectiveRange: nil) != nil,
+           let (height, baseline, gap) = tableInsertionMetrics(in: textContainer) {
+            var used = naturalUsed
+            used.origin.y += gap
+            used.size.height = height
+            used.size.width = 0
+            lineFragmentUsedRect.pointee = used
+            lineFragmentRect.pointee.size.height = gap + height
+            baselineOffset.pointee = gap + baseline
+            return true
+        }
         if naturalUsed.height > 30 || textStorage.attribute(
             .hiMarkdownFrozenBlockMarkup,
             at: charRange.location,

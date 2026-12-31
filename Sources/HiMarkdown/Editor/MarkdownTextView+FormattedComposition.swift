@@ -5,15 +5,45 @@ struct MarkdownFormattedComposition {
     let originalSource: String
     let originalSelection: NSRange
     let originalText: String
-    let formatting: MarkdownFormattedSelection
+    let formatting: MarkdownWritingTarget
     var textVersion: Int
+
+    var provisionalRange: NSRange {
+        if case .paragraph(let paragraph) = formatting { return paragraph.selectedRangeAfterEdit }
+        return originalSelection
+    }
+
+    var addedLength: Int {
+        if case .paragraph(let paragraph) = formatting { return paragraph.replacementString.utf16.count }
+        return 0
+    }
+
+    /// An input method can convert a single syllable, leaving the rest of
+    /// the draft outside its new marked range. The whole draft still belongs
+    /// to this one replacement and must disappear on Undo.
+    func resolved(
+        _ replacement: String?, replacing range: NSRange, marked: NSRange, in storage: NSTextStorage
+    ) -> (draft: NSRange, text: String)? {
+        let length = storage.length - (originalSource.utf16.count - originalSelection.length) - addedLength
+        let draft = NSRange(location: provisionalRange.location, length: length)
+        let target = range.location == NSNotFound ? marked : range
+        guard MarkdownSelectionRangeValidator.isValid(draft, sourceLength: storage.length),
+              MarkdownSelectionRangeValidator.isValid(target, sourceLength: storage.length),
+              marked.location >= draft.location, NSMaxRange(marked) <= NSMaxRange(draft),
+              target.location >= draft.location, NSMaxRange(target) <= NSMaxRange(draft)
+        else { return nil }
+        if target == draft { return (draft, replacement ?? originalText) }
+        let value = (storage.string as NSString).substring(with: draft)
+        let local = NSRange(location: target.location - draft.location, length: target.length)
+        guard let slice = Range(local, in: value) else { return nil }
+        return (draft, value.replacingCharacters(in: slice, with: replacement ?? ""))
+    }
 }
 
 extension MarkdownTextView {
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
         let candidate = string as? String ?? (string as? NSAttributedString)?.string
-        if candidate == "", let state = formattedComposition,
-           commitFormattedComposition(with: state.originalText, replacing: replacementRange) {
+        if candidate == "", commitFormattedComposition(with: nil, replacing: replacementRange) {
             return
         }
         if !hasMarkedText(), let container = markdownContainer {
@@ -21,7 +51,7 @@ extension MarkdownTextView {
             if replacementRange.location == NSNotFound { container.indentListItemCode(forTyping: string) }
             let selection = replacementRange.location == NSNotFound ? self.selectedRange() : replacementRange
             if let candidate, !candidate.isEmpty, selection == self.selectedRange(),
-               let formatting = container.formattedSelection(in: selection),
+               let formatting = container.writingTarget(in: selection),
                let proposal = formatting.replacing(with: candidate) {
                 switch proposal {
                 case .select(let expanded):
@@ -42,15 +72,31 @@ extension MarkdownTextView {
         let manager = undoManager
         let restoreUndoRegistration = formattedComposition != nil && manager?.isUndoRegistrationEnabled == true
         if restoreUndoRegistration { manager?.disableUndoRegistration() }
-        if !hasMarkedText() { sourceBeforeComposition = self.string }
+        var replacement = replacementRange
+        if !hasMarkedText() {
+            sourceBeforeComposition = self.string
+            if case .paragraph(let paragraph) = formattedComposition?.formatting,
+               let container = markdownContainer {
+                // Give the input method its own row, leaving the line breaks
+                // outside the marked range. Neither is published or undoable.
+                let breaks = container.renderer.provisionalParagraphBreaks(
+                    paragraph.replacementString, beforePanel: paragraph.replacementRange.location == 0
+                )
+                textStorage?.insert(breaks, at: paragraph.replacementRange.location)
+                setSelectedRange(paragraph.selectedRangeAfterEdit)
+                replacement = paragraph.selectedRangeAfterEdit
+            }
+        }
         let previous = typingAttributes
         let range = hasMarkedText()
             ? markedRange()
-            : (replacementRange.location == NSNotFound ? self.selectedRange() : replacementRange)
-        if let candidate, !candidate.isEmpty, let style = compositionStyle(for: range) {
+            : (replacement.location == NSNotFound ? self.selectedRange() : replacement)
+        if case .paragraph = formattedComposition?.formatting, let container = markdownContainer {
+            typingAttributes = container.renderer.bodyTypingAttributes
+        } else if let candidate, !candidate.isEmpty, let style = compositionStyle(for: range) {
             typingAttributes = style
         }
-        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacement)
         typingAttributes = previous
         if restoreUndoRegistration { manager?.enableUndoRegistration() }
         if let container = markdownContainer { formattedComposition?.textVersion = container.textVersion }
@@ -94,16 +140,14 @@ extension MarkdownTextView {
         inputContext?.discardMarkedText()
     }
 
-    func commitFormattedComposition(with committed: String, replacing range: NSRange) -> Bool {
+    func commitFormattedComposition(with replacement: String?, replacing range: NSRange) -> Bool {
         guard let state = formattedComposition else { return false }
         formattedComposition = nil
         guard let container = markdownContainer, let storage = textStorage, hasMarkedText(),
               container.textVersion == state.textVersion else { return false }
-        let marked = markedRange()
-        guard range.location == NSNotFound || range == marked,
-              marked.location == state.originalSelection.location,
-              storage.length == state.originalSource.utf16.count - state.originalSelection.length + marked.length
-        else { return false }
+        guard let (draft, committed) = state.resolved(
+            replacement, replacing: range, marked: markedRange(), in: storage
+        ) else { return false }
 
         // AppKit's provisional replacement has already used the raw source
         // range. Restore the source before registering the one semantic edit
@@ -113,7 +157,11 @@ extension MarkdownTextView {
             let restoreUndoRegistration = manager?.isUndoRegistrationEnabled == true
             if restoreUndoRegistration { manager?.disableUndoRegistration() }
             super.unmarkText()
-            storage.replaceCharacters(in: marked, with: state.originalText)
+            let temporary = NSRange(
+                location: state.originalSelection.location,
+                length: draft.length + state.addedLength
+            )
+            storage.replaceCharacters(in: temporary, with: state.originalText)
             didChangeText()
             setSelectedRange(state.originalSelection)
             if restoreUndoRegistration { manager?.enableUndoRegistration() }
@@ -130,8 +178,20 @@ extension MarkdownTextView {
             case nil:
                 container.applyStructuredReplacements(
                     [(range: state.originalSelection, replacement: committed)],
-                    selectedRangeAfterEdit: NSRange(location: marked.location + committed.utf16.count, length: 0)
+                    selectedRangeAfterEdit: NSRange(
+                        location: state.originalSelection.location + committed.utf16.count,
+                        length: 0
+                    )
                 )
+            }
+        }
+        if state.addedLength > 0 {
+            container.applyMarkdownRendering(preservingSelection: true)
+            // Cancelling at EOF removes the writing line. The insertion rect
+            // now depends on the height at the first row of this same grid.
+            if committed.isEmpty, state.originalSelection.location == storage.length,
+               let grid = frozenTableBlock(containing: storage.length) {
+                layoutManager?.ensureLayout(forCharacterRange: grid)
             }
         }
         return true

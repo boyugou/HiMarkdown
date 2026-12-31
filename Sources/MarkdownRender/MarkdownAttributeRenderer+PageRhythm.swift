@@ -78,6 +78,27 @@ extension MarkdownAttributeRenderer {
         return bodyTypingAttributes.merging([.paragraphStyle: paragraph]) { $1 }
     }
 
+    public var gapAfterPanel: CGFloat {
+        MarkdownPageRhythm(metrics: metrics).gap(from: .panel, to: .text(inItem: false), acrossEmptyLine: true)
+    }
+
+    /// Match the eventual paragraph while an input method owns the draft.
+    /// There is no parse of the provisional text to style the blank line.
+    public func provisionalParagraphBreaks(_ breaks: String, beforePanel: Bool) -> NSAttributedString {
+        let result = NSMutableAttributedString(string: breaks, attributes: bodyTypingAttributes)
+        let source = breaks as NSString
+        let firstLine = source.lineRange(for: NSRange(location: 0, length: 0))
+        if firstLine.length < source.length {
+            let gap = beforePanel
+                ? MarkdownPageRhythm(metrics: metrics)
+                    .gap(from: .text(inItem: false), to: .panel, acrossEmptyLine: true)
+                : gapAfterPanel
+            let blank = NSRange(location: firstLine.length, length: source.length - firstLine.length)
+            result.addAttributes(emptyLineAttributes(height: gap), range: blank)
+        }
+        return result
+    }
+
     /// An empty line that is the gap between two blocks. It has no caret of its own.
     func emptyLineAttributes(height: CGFloat) -> [NSAttributedString.Key: Any] {
         let paragraph = NSMutableParagraphStyle()
