@@ -1,5 +1,6 @@
 import AppKit
 import MarkdownExport
+import PlatformKit
 import UniformTypeIdentifiers
 
 /// Copies image files into a sibling `assets/` folder next to a Markdown
@@ -56,7 +57,8 @@ enum MarkdownImageImporter {
             // while its scope is held. Harmless for a plain drag URL, whose access
             // the drag already grants (startAccessing returns false, no stop).
             let didCopy = fileAccess.withAccess(to: sourceImageURL) {
-                (try? FileManager.default.copyItem(at: sourceImageURL, to: destination)) != nil
+                guard !sourceImageURL.isKnownNonregularFile else { return false }
+                return (try? FileManager.default.copyItem(at: sourceImageURL, to: destination)) != nil
             }
             guard didCopy else {
                 return nil
@@ -190,7 +192,7 @@ enum MarkdownImageImporter {
     /// unknown data URL would be stripped by export sanitization).
     static func base64DataURL(for url: URL) -> String? {
         guard let mime = exportSafeRasterMimeType(forExtension: url.pathExtension),
-              let data = try? Data(contentsOf: url),
+              let data = try? Data(regularFileAt: url),
               !data.isEmpty else {
             return nil
         }

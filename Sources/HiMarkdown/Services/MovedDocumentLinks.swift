@@ -84,7 +84,7 @@ struct MovedDocumentLinks {
     /// network, and for a link to a file elsewhere.
     static func text(of file: URL) -> String? {
         let isLink = try? file.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink
-        guard isLink == false, !file.isOnlyInCloud, let bytes = try? Data(contentsOf: file) else { return nil }
+        guard isLink == false, !file.isOnlyInCloud, let bytes = try? Data(regularFileAt: file) else { return nil }
         return (try? TextEncoding.decode(bytes).text) ?? MarkdownFileService.rawText(bytes)
     }
 

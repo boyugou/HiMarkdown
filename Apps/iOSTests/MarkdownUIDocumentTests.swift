@@ -49,6 +49,13 @@ final class MarkdownUIDocumentTests: XCTestCase {
         XCTAssertEqual(doc.source, "")
     }
 
+    func testANonFileCannotReplaceTheDocumentWithEmptyText() {
+        let doc = document()
+        doc.source = "Draft"
+        XCTAssertThrowsError(try doc.load(fromContents: FileWrapper(directoryWithFileWrappers: [:]), ofType: nil))
+        XCTAssertEqual(doc.source, "Draft")
+    }
+
     func testInvalidUTF8FailsClosedRatherThanCorrupting() {
         let doc = document()
         // A lone 0xFF is not valid UTF-8: load must throw, not lossily decode to

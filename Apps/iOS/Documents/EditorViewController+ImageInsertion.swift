@@ -1,5 +1,6 @@
 import MarkdownExport
 import PhotosUI
+import PlatformKit
 import UIKit
 import UniformTypeIdentifiers
 
@@ -31,7 +32,7 @@ extension EditorViewController: PHPickerViewControllerDelegate {
             // The temporary URL is valid only inside this callback; read the bytes
             // here and choose an extension, then hop to the main actor to write
             // beside the document and insert the reference.
-            guard let url, let data = try? Data(contentsOf: url) else { return }
+            guard let url, let data = try? Data(regularFileAt: url) else { return }
             let ext = url.pathExtension.isEmpty ? "png" : url.pathExtension.lowercased()
             DispatchQueue.main.async {
                 self?.writeAndInsertImage(data: data, fileExtension: ext)
