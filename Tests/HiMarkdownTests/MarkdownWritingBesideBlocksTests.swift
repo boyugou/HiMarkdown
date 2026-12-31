@@ -251,6 +251,15 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
                 let local = view.convert(window.convertFromScreen(start), from: nil)
                 XCTAssertGreaterThan(local.minY, original.maxY)
                 XCTAssertEqual(local.minX, view.textContainerOrigin.x, accuracy: 1)
+                for syllable in ["n", "ni", ""] {
+                    view.setMarkedText(
+                        syllable, selectedRange: NSRange(location: syllable.utf16.count, length: 0),
+                        replacementRange: here
+                    )
+                    XCTAssertEqual(caret().maxY, start.maxY, accuracy: 1, source)
+                    XCTAssertEqual(caret().height, start.height, accuracy: 1, source)
+                }
+                XCTAssertEqual(view.string, source)
                 view.insertText("9", replacementRange: here)
                 XCTAssertEqual(view.string, source + "\n9")
                 XCTAssertEqual(try drawing().maxY, original.maxY, accuracy: 1, source)

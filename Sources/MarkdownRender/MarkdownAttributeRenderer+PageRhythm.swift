@@ -72,18 +72,18 @@ extension MarkdownAttributeRenderer {
     /// `blocks`. That line has no character that could hold a style.
     public func lastLineTypingAttributes(after blocks: [MarkdownBlock], in source: NSString)
         -> [NSAttributedString.Key: Any] {
-        let paragraph = bodyParagraphStyle()
-        paragraph.paragraphSpacingBefore = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
+        let gap = MarkdownPageReader(blocks: blocks, source: source, renderer: self)
             .gapAboveLastLine(rhythm: MarkdownPageRhythm(metrics: metrics))
-        return bodyTypingAttributes.merging([.paragraphStyle: paragraph]) { $1 }
+        return paragraphTypingAttributes(gap: gap)
     }
 
     public var gapAfterPanel: CGFloat {
         MarkdownPageRhythm(metrics: metrics).gap(from: .panel, to: .text(inItem: false), acrossEmptyLine: true)
     }
 
-    public func gapAfterGeneratedBlock(isRule: Bool) -> CGFloat {
-        guard isRule else { return 0 }
+    public func gapAfterGeneratedBlock(in text: NSAttributedString, endingAt end: Int) -> CGFloat {
+        guard end > 0, end <= text.length,
+              text.attribute(.hiMarkdownThematicBreakLine, at: end - 1, effectiveRange: nil) != nil else { return 0 }
         return MarkdownPageRhythm(metrics: metrics).gap(from: .rule, to: .text(inItem: false), acrossEmptyLine: false)
     }
 

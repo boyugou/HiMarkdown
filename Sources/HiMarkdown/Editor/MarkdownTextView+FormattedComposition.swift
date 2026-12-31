@@ -131,8 +131,11 @@ extension MarkdownTextView {
         let range = hasMarkedText()
             ? markedRange()
             : (replacement.location == NSNotFound ? self.selectedRange() : replacement)
-        if case .paragraph = formattedComposition?.formatting, let container = markdownContainer {
-            typingAttributes = container.renderer.bodyTypingAttributes
+        if case .paragraph(let paragraph) = formattedComposition?.formatting, let container = markdownContainer {
+            let gap = container.renderer.gapAfterGeneratedBlock(
+                in: container.sourceTextStorage, endingAt: paragraph.replacementRange.location
+            )
+            typingAttributes = container.renderer.paragraphTypingAttributes(gap: gap)
         } else if let candidate, !candidate.isEmpty, let style = compositionStyle(for: range) {
             typingAttributes = style
         }
@@ -242,11 +245,14 @@ extension MarkdownTextView {
         }
         if state.addedLength > 0 {
             container.applyMarkdownRendering(preservingSelection: true)
-            // Cancelling at EOF removes the writing line. The insertion rect
-            // now depends on the height at the first row of this same grid.
+            // Cancellation removes a provisional line. With noncontiguous
+            // layout, asking for the last glyph alone can return an estimated
+            // Y above the table or contents list. Settle only the viewport.
             if committed.isEmpty, state.originalSelection.location == storage.length,
-               let grid = frozenTableBlock(containing: storage.length) {
-                layoutManager?.ensureLayout(forCharacterRange: grid)
+               let textContainer, !visibleRect.isEmpty {
+                layoutManager?.ensureLayout(
+                    forBoundingRect: container.visibleTextContainerRect(for: visibleRect), in: textContainer
+                )
             }
         }
         return true

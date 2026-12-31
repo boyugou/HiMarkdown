@@ -35,11 +35,7 @@ final class MarkdownSpellCheckLayoutDelegate: NSObject, NSLayoutManagerDelegate 
             let renderer = editor.renderer
             guard let font = renderer.bodyTypingAttributes[.font] as? NSFont else { return nil }
             let gap = afterGeneratedBlock
-                ? renderer.gapAfterGeneratedBlock(
-                    isRule: editor.sourceTextStorage.attribute(
-                        .hiMarkdownThematicBreakLine, at: length - 1, effectiveRange: nil
-                    ) != nil
-                )
+                ? renderer.gapAfterGeneratedBlock(in: editor.sourceTextStorage, endingAt: length)
                 : renderer.gapAfterPanel
             return (
                 layout.defaultLineHeight(for: font) * CGFloat(renderer.settings.lineHeightMultiple),

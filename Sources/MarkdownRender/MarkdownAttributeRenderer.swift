@@ -252,10 +252,16 @@ public struct MarkdownAttributeRenderer {
     }
 
     public var bodyTypingAttributes: [NSAttributedString.Key: Any] {
+        paragraphTypingAttributes(gap: 0)
+    }
+
+    public func paragraphTypingAttributes(gap: CGFloat) -> [NSAttributedString.Key: Any] {
+        let paragraph = bodyParagraphStyle()
+        paragraph.paragraphSpacingBefore = gap
         return [
             .font: bodyFont(ofSize: CGFloat(settings.bodyFontSize)),
             .foregroundColor: settings.palette.color(.text),
-            .paragraphStyle: bodyParagraphStyle()
+            .paragraphStyle: paragraph
         ]
     }
 
