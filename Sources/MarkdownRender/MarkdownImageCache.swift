@@ -87,7 +87,7 @@ public final class MarkdownImageCache {
         do {
             let signature = try fileSignature(for: url)
             guard signature != previousSignature else { return .unchanged }
-            let bytes = try Data(contentsOf: url)
+            let bytes = try Data(regularFileAt: url)
             guard let image = PlatformImage(data: bytes), image.size.width > 0, image.size.height > 0 else {
                 return .resolved(.notAPicture, signature: signature)
             }

@@ -51,7 +51,6 @@ struct ContentView: View {
 
     let documentAccessService: DocumentAccessService
     let prompts: DocumentPrompts
-    let documentRevertPrompt = DocumentRevertPrompt()
     let openDocumentPanelPresenter = OpenDocumentPanelPresenter()
     let workspaceFolderService = WorkspaceFolderService()
     let crashRecoveryStore: CrashRecoveryStore
