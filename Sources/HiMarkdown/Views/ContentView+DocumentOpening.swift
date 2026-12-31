@@ -10,8 +10,8 @@ extension ContentView {
         documentOpenRequests.open(here) { results, mayActivate in
             // An untouched window has nothing that the file could push aside.
             let activate = mayActivate && (hostingWindow.isExternalOpenTarget || initial.isLoneEmptyDefault)
-                && (isUnchanged(since: initial) || showsOnlyReturnedDocuments(since: initial))
-                && !pendingTableCellChanges
+                && (isUnchanged(since: initial) || (initial.isLoneEmptyDefault && isShowingUntouchedRestoredTab))
+                && !hasPendingEditorInput
             if activate, results.contains(where: { $0.document != nil }) { finishEditingActiveTab() }
 
             var appliedFile = false
@@ -19,7 +19,7 @@ extension ContentView {
                 guard let opened = result.document else { continue }
                 // Another window can have opened the file while it was being read.
                 if let owner = opened.fileURL.flatMap(ownerInOtherWindow) {
-                    if mayActivate,
+                    if activate,
                        result.requestedURL == last { documentWindows.show(owner.session, in: owner.window) }
                     continue
                 }
@@ -53,13 +53,6 @@ extension ContentView {
     private func isUnchanged(since initial: MarkdownDocumentWorkspace) -> Bool {
         workspace.activeDocumentID == initial.activeDocumentID
             && workspace.activeDocument.text.isLiterallyEqual(to: initial.activeDocument.text)
-    }
-
-    /// The tabs of the last run took the place of the empty document while the
-    /// file was being read, and nobody has used the window yet.
-    private func showsOnlyReturnedDocuments(since initial: MarkdownDocumentWorkspace) -> Bool {
-        initial.isLoneEmptyDefault && workspace.activeDocumentID == documentWindow.reopenedDocument
-            && !workspace.activeDocument.isDirty
     }
 
     func ownerInOtherWindow(of url: URL) -> (window: DocumentWindow, session: UUID)? {

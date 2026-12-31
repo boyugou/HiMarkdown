@@ -249,6 +249,7 @@ extension ContentView {
             if !reopened.isEmpty {
                 // A file from the Finder that is still being read comes in front of them later.
                 let isUntouched = workspace.isLoneEmptyDefault && !documentSessionState.hasEnteredEditor
+                    && !hasPendingEditorInput
                 workspace.addReopened(reopened, active: active, replacingPlaceholder: isUntouched)
                 if isUntouched { documentWindow.reopenedDocument = workspace.activeDocumentID }
                 documentSessionState.markEnteredEditor()
