@@ -179,7 +179,12 @@ final class MarkdownCaretSettlingTests: XCTestCase {
                 renderAndLayOut(view)
                 XCTAssertFalse(view.isConcealedMarkup(at: 4))
                 XCTAssertFalse(view.isConcealedMarkup(at: 4 + item.utf16.count - 1))
-                XCTAssertNil(view.inlineBody(beside: caret, forward: caret == 4))
+                XCTAssertNil(view.foldedSpan(beside: caret, forward: caret == 4))
+                let select = caret == 4
+                    ? #selector(NSResponder.moveRightAndModifySelection(_:))
+                    : #selector(NSResponder.moveLeftAndModifySelection(_:))
+                view.doCommand(by: select)
+                XCTAssertEqual((view.string as NSString).substring(with: view.selectedRange()), caret == 4 ? "[" : ")")
             }
         }
     }
