@@ -12,32 +12,19 @@ extension ContentView {
     func openWorkspaceDocument(_ url: URL, destination: WorkspaceDestination?, opensHere: Bool) -> Bool {
         guard !url.hasDirectoryPath, WorkspaceFolderTree.isMarkdown(url) else { return false }
         let url = url.standardizedFileURL
-        let tab = workspace.documents.first { $0.fileURL?.isSameDocument(as: url) == true }
-        if tab == nil, let owner = ownerInOtherWindow(of: url) {
-            documentWindows.show(owner.session, in: owner.window, destination: destination)
-            return true
-        }
         let folder = workspaceFolder.flatMap { url.path(below: $0.url) == nil ? nil : $0 }
-        // Keep the system's ordinary file-opener flow for an unqualified
-        // link outside the workspace. A heading link needs a Markdown editor.
-        guard tab != nil || folder != nil || destination != nil || opensHere else { return false }
-
-        workspaceReveal?.cancel()
-        let sessionID: UUID?
-        if let tab {
-            activateDocument(id: tab.sessionID)
-            sessionID = tab.sessionID
-        } else if let folder {
-            sessionID = workspaceFolderService.withFolderAccess(folder) {
-                openDocument(at: url)
-            }
-        } else {
-            sessionID = openDocument(at: url)
+        // Keep the system's ordinary file opener for an unqualified link
+        // outside the workspace, unless a window already has its live text.
+        guard opensHere || folder != nil || destination != nil || documentWindows.owner(of: url) != nil else {
+            return false
         }
 
-        workspaceReveal = sessionID.flatMap { sessionID in
-            destination.map { WorkspaceRevealRequest(sessionID: sessionID, destination: $0) }
+        var read = DocumentOpenRequests.WorkspaceRead(folder: folder?.url)
+        if case .search = destination {
+            // The file might have grown after the results appeared.
+            read.maxBytes = WorkspaceFolderService.searchFileLimit
         }
+        requestDocumentOpen([url], workspaceRead: read, destination: destination)
         return true
     }
 

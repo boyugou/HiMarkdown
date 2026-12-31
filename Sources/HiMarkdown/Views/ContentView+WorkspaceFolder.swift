@@ -29,7 +29,7 @@ extension ContentView {
             },
             openDocumentInNewWindow: openInNewWindow(sessionID:),
             newDocument: { addDocument() },
-            openFiles: { $0.forEach(openFileFromWorkspaceFolder) },
+            openFiles: openFilesFromWorkspaceFolder,
             openFileInNewWindow: { openInNewWindow($0) },
             newFile: newFileInWorkspaceFolder,
             newFolder: newFolderInWorkspaceFolder,
@@ -102,18 +102,9 @@ extension ContentView {
         }
     }
 
-    /// Opens a file selected in the folder browser. The open runs while holding
-    /// the folder's security scope so a sandboxed read of a file reached only
-    /// through the folder bookmark succeeds (and a per-file bookmark is minted
-    /// for future independent saves).
-    func openFileFromWorkspaceFolder(_ fileURL: URL) {
-        guard let folder = workspaceFolder else {
-            openDocument(at: fileURL)
-            return
-        }
-        _ = workspaceFolderService.withFolderAccess(folder) {
-            openDocument(at: fileURL)
-        }
+    /// Submit a whole selection together to preserve the order of its tabs.
+    func openFilesFromWorkspaceFolder(_ urls: [URL]) {
+        requestDocumentOpen(urls, workspaceRead: .init(folder: workspaceFolder?.url))
     }
 
     /// Closes the browsed folder and stops restoring it on next launch.
@@ -169,7 +160,7 @@ extension ContentView {
                 try WorkspaceFileCreation.createMarkdownFile(in: directory, isTaken: { documentWindows.isTaken($0) })
             }
             refreshWorkspaceFolder()
-            openFileFromWorkspaceFolder(url)
+            openFilesFromWorkspaceFolder([url])
         } catch {
             presentFileOperationFailure(.createFile, url: directory, error: error)
         }
@@ -279,7 +270,7 @@ extension ContentView {
                 return try WorkspaceFileCreation.createMarkdownFile(in: newFolder)
             }
             refreshWorkspaceFolder()
-            openFileFromWorkspaceFolder(fileURL)
+            openFilesFromWorkspaceFolder([fileURL])
         } catch {
             presentFileOperationFailure(.createFolder, url: directory, error: error)
         }

@@ -112,10 +112,6 @@ struct ContentView: View {
         SavedDocumentCleanupController(crashRecoveryStore: crashRecoveryStore)
     }
 
-    var documentOpenController: DocumentOpenController {
-        DocumentOpenController(loadDocument: documentAccessService.loadAtPath)
-    }
-
     var body: some View {
         let coreView = workspaceSplitView
             .alert(alertState.title, isPresented: errorBinding) {
@@ -144,7 +140,7 @@ struct ContentView: View {
                     recentURLs: RecentDocumentsStore.shared.urls,
                     onOpen: { url in
                         quickOpenPresented = false
-                        openFileFromWorkspaceFolder(url)
+                        openFilesFromWorkspaceFolder([url])
                     },
                     onCancel: { quickOpenPresented = false }
                 )

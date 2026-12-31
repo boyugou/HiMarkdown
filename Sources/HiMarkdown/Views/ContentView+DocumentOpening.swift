@@ -3,14 +3,28 @@ import SwiftUI
 extension ContentView {
     /// Opens files in tabs of this window. One that another window has open
     /// stays there; it comes forward if it is the one asked for last.
-    func requestDocumentOpen(_ urls: [URL]) {
+    func requestDocumentOpen(
+        _ urls: [URL], workspaceRead: DocumentOpenRequests.WorkspaceRead? = nil,
+        destination: WorkspaceDestination? = nil
+    ) {
         guard let last = urls.last else { return }
-        let here = urls.filter { ownerInOtherWindow(of: $0) == nil }
+        var lastOwner: (window: DocumentWindow, session: UUID)?
+        let here = urls.filter { url in
+            guard let owner = documentWindows.owner(of: url) else { return true }
+            // An explicit re-open in Finder can refresh a clean tab. Navigating
+            // through the folder or a link always uses the tab's live buffer.
+            if owner.window === documentWindow, workspaceRead == nil { return true }
+            if url == last { lastOwner = owner }
+            return false
+        }
+        // A Command-click in an inactive window follows the link there
+        // without bringing that window forward.
+        let localBackgroundOpen = workspaceRead != nil && !hostingWindow.isExternalOpenTarget
         let initial = workspace
-        documentOpenRequests.open(here) { results, mayActivate in
+        documentOpenRequests.open(here, workspace: workspaceRead) { results, mayActivate in
             // An untouched window has nothing that the file could push aside.
             let isTarget = hostingWindow.isExternalOpenTarget
-            let activate = mayActivate && (isTarget || initial.isLoneEmptyDefault)
+            let activate = mayActivate && (isTarget || initial.isLoneEmptyDefault || localBackgroundOpen)
                 && (isUnchanged(since: initial) || (initial.isLoneEmptyDefault && isShowingUntouchedRestoredTab))
                 && !hasPendingEditorInput
             if activate, results.contains(where: { $0.document != nil }) { finishEditingActiveTab() }
@@ -23,12 +37,15 @@ extension ContentView {
                     // Even an empty window can no longer redirect a request
                     // once the user has begun working in another window.
                     if activate, isTarget, result.requestedURL == last {
-                        documentWindows.show(owner.session, in: owner.window)
+                        documentWindows.show(owner.session, in: owner.window, destination: destination)
                     }
                     continue
                 }
                 guard workspace.applyDocumentOpen(opened, startedFrom: initial, activate: activate) else { continue }
                 appliedFile = true
+                if activate, result.requestedURL == last {
+                    reveal(destination, in: workspace.activeDocumentID)
+                }
                 if let recent = result.recentLocation {
                     RecentDocumentsStore.shared.recordResolvedPath(recent.normalizedPath, promote: activate)
                     if activate {
@@ -48,9 +65,12 @@ extension ContentView {
             }
             alertState.reportDocumentOpenErrors(results.compactMap(\.alert))
         }
-        if let owner = ownerInOtherWindow(of: last) {
+        guard let lastOwner else { return }
+        if lastOwner.window === documentWindow {
+            showDocument(id: lastOwner.session, destination: destination)
+        } else {
             preserveCurrentTab()
-            documentWindows.show(owner.session, in: owner.window)
+            documentWindows.show(lastOwner.session, in: lastOwner.window, destination: destination)
         }
     }
 

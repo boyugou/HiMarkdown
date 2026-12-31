@@ -34,7 +34,7 @@ extension ContentView {
             if folder == nil {
                 requestDocumentOpen(urls)
             } else {
-                urls.forEach(openFileFromWorkspaceFolder)
+                openFilesFromWorkspaceFolder(urls)
             }
         case .folder(let url):
             openWorkspaceFolder(at: url)
@@ -102,8 +102,12 @@ extension ContentView {
         showWelcomeWhenEmpty()
     }
 
-    private func showDocument(id: UUID, destination: WorkspaceDestination?) {
+    func showDocument(id: UUID, destination: WorkspaceDestination?) {
         activateDocument(id: id)
+        reveal(destination, in: id)
+    }
+
+    func reveal(_ destination: WorkspaceDestination?, in id: UUID) {
         workspaceReveal?.cancel()
         workspaceReveal = destination.map { WorkspaceRevealRequest(sessionID: id, destination: $0) }
     }

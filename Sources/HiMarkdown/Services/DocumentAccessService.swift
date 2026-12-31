@@ -84,12 +84,6 @@ struct DocumentAccessService {
         try fileLoader.load(url, didOpen: recordRecentDocument(_:))
     }
 
-    /// Workspace rows and Markdown links name a path. Recent documents
-    /// and restored sessions can instead follow an individual file’s bookmark.
-    func loadAtPath(_ url: URL) throws -> MarkdownDocument {
-        try fileLoader.load(url, requiresRequestedPath: true, didOpen: recordRecentDocument(_:))
-    }
-
     /// Read the bytes and metadata together under the scope for this path.
     func reopen(_ document: MarkdownDocument, as encoding: ManualTextEncoding) throws -> MarkdownDocument? {
         guard let url = document.fileURL else { throw CocoaError(.fileNoSuchFile) }

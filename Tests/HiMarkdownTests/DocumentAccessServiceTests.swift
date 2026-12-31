@@ -26,12 +26,21 @@ final class DocumentAccessServiceTests: XCTestCase {
         let requestedURL = URL(fileURLWithPath: "/tmp/Notes/Note.md")
         let movedURL = URL(fileURLWithPath: "/tmp/Archive/Note.md")
         let recorder = DocumentAccessRecorder()
-        let service = makeService(recorder: recorder) { url in
+        let access = SecurityScopedFileAccess(
+            startAccessing: recorder.startSecurityScopedAccess, stopAccessing: recorder.stopSecurityScopedAccess
+        )
+        let bookmarks = SecurityScopedSaveAccess(fileAccess: access, resolveBookmark: { url in
             XCTAssertEqual(url, requestedURL)
             return ResolvedSecurityScopedBookmark(url: movedURL, isStale: false)
-        }
+        }, forgetBookmark: recorder.forgetBookmark)
+        let loader = DocumentFileLoader(
+            fileAccess: access, bookmarkAccess: bookmarks, loadFile: recorder.load,
+            rememberBookmark: recorder.rememberBookmark
+        )
 
-        let document = try service.loadAtPath(requestedURL)
+        let document = try loader.load(
+            requestedURL, requiresRequestedPath: true, didOpen: recorder.rememberRecentDocument
+        )
 
         XCTAssertEqual(document.fileURL, requestedURL)
         XCTAssertEqual(recorder.loadedURLs, [requestedURL])

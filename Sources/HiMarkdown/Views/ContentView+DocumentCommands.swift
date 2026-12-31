@@ -9,34 +9,6 @@ extension ContentView {
         requestDocumentOpen([url])
     }
 
-    /// Returns the tab of this window that shows the file, or nil when it could
-    /// not be read or another window has it.
-    @discardableResult
-    func openDocument(at url: URL) -> UUID? {
-        preserveCurrentTab()
-        if let owner = ownerInOtherWindow(of: url) {
-            documentWindows.show(owner.session, in: owner.window)
-            return nil
-        }
-        let result = documentOpenController.open(url)
-        if let openedDocument = result.document {
-            finishEditingActiveTab()
-            // Open in a new tab (or focus the existing one if the same file is
-            // already open). The workspace replaces its lone empty default
-            // when the user opens their first file from the welcome state.
-            workspace.addOrActivate(openedDocument)
-            autoShowSidebarIfMultipleDocuments()
-            documentSessionState.markEnteredEditor()
-            externalChangeWarningState.update(for: workspace.activeDocument)
-            checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
-            return workspace.activeDocumentID
-        }
-        if let alert = result.alert {
-            alertState.present(alert)
-        }
-        return nil
-    }
-
     func reopenLastClosedDocument() {
         guard !workspace.recentlyClosedDocuments.isEmpty else { return }
         preserveCurrentTab()

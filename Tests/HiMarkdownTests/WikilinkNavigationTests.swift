@@ -14,15 +14,38 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         _ = try app.file("root/work/budget.md", "# Budget\n\n## Food\n")
         let window = try await app.open(.files([index], folder: app.folder(app.url("root"))), showing: ["Index.md"])
         try app.follow("Budget#Food", in: window)
-        XCTAssertEqual(window.documents.map(\.displayName), ["Index.md", "budget.md"])
+        try await app.wait("Budget is open") { window.names == ["Index.md", "budget.md"] }
+        try await app.wait("the first heading is skipped") {
+            let editor = try self.app.editor(in: window)
+            let heading = (editor.string as NSString).range(of: "## Food")
+            return NSLocationInRange(editor.selectedRange().location, heading)
+        }
         XCTAssertFalse(app.exists(app.url("root/travel/Budget.md")))
+    }
+
+    func testFollowingALinkLeavesTheCurrentEditorAvailableDuringASlowRead() async throws {
+        let source = "[[Plan#Time]]"
+        let index = try app.file("root/Index.md", source)
+        let plan = try app.file("root/Plan.md", "## Time\n\nNoon")
+        let window = try await app.open(.files([index], folder: app.folder(app.url("root"))), showing: ["Index.md"])
+        app.disk.holdNextLoad(of: plan)
+        defer { app.disk.letGo(plan) }
+        try app.follow("Plan#Time", in: window)
+        try await app.wait("the link is being read") { self.app.disk.isWaiting(for: plan) }
+        try app.type(" tomorrow", in: window)
+        app.disk.letGo(plan)
+        try await app.wait("Plan is open in another tab") { window.names == ["Index.md", "Plan.md"] }
+        XCTAssertEqual(window.active?.text, source + " tomorrow")
+        let editor = try app.editor(in: window)
+        XCTAssertEqual(editor.string, source + " tomorrow")
+        XCTAssertEqual(editor.selectedRange().location, editor.string.utf16.count)
     }
 
     func testANewPageIsMadeBesideTheDocumentOnce() async throws {
         let index = try app.file("root/travel/Index.md", "[[Version 2.1]]")
         let window = try await app.open(.files([index], folder: app.folder(app.url("root"))), showing: ["Index.md"])
         try app.follow("Version 2.1", in: window)
-        XCTAssertEqual(window.names, ["Index.md", "Version 2.1.md"])
+        try await app.wait("the new tab opens") { window.names == ["Index.md", "Version 2.1.md"] }
         XCTAssertEqual(app.text(of: app.url("root/travel/Version 2.1.md")), "")
         try app.follow("plans/Next", in: window)
         XCTAssertEqual(app.text(of: app.url("root/travel/plans/Next.md")), "")
@@ -35,7 +58,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         let window = try await app.open(.files([index], folder: app.folder(app.url("root"))), showing: ["Index.md"])
         _ = try app.file("root/New.md", "From another app")
         try app.follow("New", in: window)
-        XCTAssertEqual(window.active?.text, "From another app")
+        try await app.wait("the existing page appears") { window.active?.text == "From another app" }
         XCTAssertEqual(app.text(of: app.url("root/New.md")), "From another app")
     }
 
@@ -51,7 +74,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
             ("Issue#Part", "Issue")
         ] {
             try app.follow(link, in: window)
-            XCTAssertEqual(window.active?.text, page, link)
+            try await app.wait("the page for \(link)") { window.active?.text == page }
         }
         XCTAssertEqual(try files(in: "root/travel"), ["Index.md"])
         try app.follow("Plan: May", in: window)
@@ -68,7 +91,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         try app.follow("Ideas", in: window)
         XCTAssertTrue(app.exists(app.url("root/Ideas.md")))
         try app.follow("Projects", in: window)
-        XCTAssertEqual(window.active?.text, "All projects")
+        try await app.wait("the file inside the folder opens") { window.active?.text == "All projects" }
     }
 
     func testANewPageGoesIntoAnEmptyFolderAtTheTop() async throws {
@@ -88,7 +111,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         let two = try await app.open(.files([second], folder: app.folder(app.url("two"))), showing: ["Index.md"])
         app.use(two)
         try app.follow("Plan", in: one)
-        XCTAssertEqual(one.active?.text, "First")
+        try await app.wait("the originating window follows its link") { one.active?.text == "First" }
         XCTAssertEqual(two.names, ["Index.md"])
     }
 
@@ -99,7 +122,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         XCTAssertFalse(app.exists(app.url("root/New.md")))
         XCTAssertEqual(app.reports.count, 1)
         try app.follow("Other", in: window)
-        XCTAssertEqual(window.active?.fileURL?.path, other.path)
+        try await app.wait("the existing file opens") { window.active?.fileURL?.path == other.path }
         try app.follow("map.png", in: window)
         XCTAssertEqual(app.reports.count, 2, "a missing picture")
         XCTAssertFalse(app.exists(app.url("root/map.png")))

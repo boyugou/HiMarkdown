@@ -70,7 +70,7 @@ extension ContentView {
             try MarkdownFileService().copy(url, containing: text, isTaken: { documentWindows.isTaken($0) })
         }
         if let copy = try? folder.map({ try workspaceFolderService.withFolderAccess($0, makeFile) }) ?? makeFile() {
-            if folder == nil { openDocument(at: copy) } else { openFileFromWorkspaceFolder(copy) }
+            requestDocumentOpen([copy], workspaceRead: .init(folder: folder?.url))
             refreshWorkspaceFolder()
             return
         }

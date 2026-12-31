@@ -20,15 +20,16 @@ struct DocumentFileLoader {
         self.rememberBookmark = rememberBookmark
     }
 
-    init() {
+    init(maxBytes: Int = .max) {
         let fileAccess = SecurityScopedFileAccess()
         let bookmarks = SecurityScopedBookmarkStore()
+        let files = MarkdownFileService(fileAccess: fileAccess)
         self.init(
             fileAccess: fileAccess,
             bookmarkAccess: SecurityScopedSaveAccess(
                 fileAccess: fileAccess, resolveBookmark: bookmarks.resolveBookmark, forgetBookmark: { _ in }
             ),
-            loadFile: MarkdownFileService(fileAccess: fileAccess).load,
+            loadFile: { try files.load($0, maxBytes: maxBytes) },
             rememberBookmark: bookmarks.remember
         )
     }

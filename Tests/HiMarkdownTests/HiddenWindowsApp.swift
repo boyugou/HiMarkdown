@@ -433,7 +433,7 @@ final class HeldDisk: @unchecked Sendable {
 
     /// The same parts as the loader of `DocumentOpenRequests`.
     @Sendable
-    func open(_ url: URL) -> DocumentOpenResult {
+    func open(_ url: URL, workspace: DocumentOpenRequests.WorkspaceRead?) -> DocumentOpenResult {
         let loader = DocumentFileLoader(
             fileAccess: access,
             bookmarkAccess: SecurityScopedSaveAccess(
@@ -441,7 +441,9 @@ final class HeldDisk: @unchecked Sendable {
             ),
             loadFile: load, rememberBookmark: bookmarks.remember
         )
-        return DocumentOpenController(loadDocument: { try loader.load($0) }).open(url)
+        return access.withAccess(to: workspace?.folder.map { [$0] } ?? []) {
+            DocumentOpenController { try loader.load($0, requiresRequestedPath: workspace != nil) }.open(url)
+        }
     }
 
     func load(_ url: URL) throws -> MarkdownDocument {
@@ -451,7 +453,13 @@ final class HeldDisk: @unchecked Sendable {
             if let hold { waiting[name] = hold }
             return hold
         }
-        hold?.wait()
+        if let hold {
+            guard !Thread.isMainThread else {
+                XCTFail("Waiting for a disk read on the main thread would hang the window")
+                throw CocoaError(.fileReadUnknown)
+            }
+            hold.wait()
+        }
         try check(url, .fileReadNoPermission)
         return try MarkdownFileService().load(url)
     }

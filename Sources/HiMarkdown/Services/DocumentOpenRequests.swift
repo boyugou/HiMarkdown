@@ -16,7 +16,15 @@ final class DocumentOpenRequests {
     // A completed read must not queue behind four unrelated slow file reads.
     private static let pathQueue = DispatchQueue(label: "com.himarkdown.open-paths", qos: .userInitiated)
 
+    /// A workspace row targets this exact path. Hold its folder grant for
+    /// the actual read, even when a move has caused the request to restart.
+    struct WorkspaceRead: Sendable {
+        let folder: URL?
+        var maxBytes: Int = .max
+    }
+
     private struct Request {
+        let workspace: WorkspaceRead?
         let operation: BlockOperation
         let complete: ([DocumentOpenResult], Bool) -> Void
         /// The files as they were asked for.
@@ -25,7 +33,7 @@ final class DocumentOpenRequests {
         let urls: [URL]
     }
 
-    private let load: @Sendable (URL) -> DocumentOpenResult
+    private let load: @Sendable (URL, WorkspaceRead?) -> DocumentOpenResult
     private var pending: [Int: Request] = [:]
     private var idleWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
     /// Keep the intent of a newer open until every older read has finished.
@@ -41,17 +49,19 @@ final class DocumentOpenRequests {
         self.init(load: Self.loadFile)
     }
 
-    init(load: @escaping @Sendable (URL) -> DocumentOpenResult) {
+    init(load: @escaping @Sendable (URL, WorkspaceRead?) -> DocumentOpenResult) {
         self.load = load
     }
 
-    func open(_ urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void) {
+    func open(
+        _ urls: [URL], workspace: WorkspaceRead? = nil, complete: @escaping ([DocumentOpenResult], Bool) -> Void
+    ) {
         guard !urls.isEmpty else { return }
         hasRequestedDocuments = true
         lastIssued += 1
         let id = lastIssued
         activationRequest = id
-        read(id, requested: urls, at: urls, complete: complete)
+        read(id, requested: urls, at: urls, workspace: workspace, complete: complete)
     }
 
     private func remember(_ urls: [URL], for id: Int) {
@@ -61,7 +71,8 @@ final class DocumentOpenRequests {
     }
 
     private func read(
-        _ id: Int, requested: [URL], at urls: [URL], complete: @escaping ([DocumentOpenResult], Bool) -> Void
+        _ id: Int, requested: [URL], at urls: [URL], workspace: WorkspaceRead?,
+        complete: @escaping ([DocumentOpenResult], Bool) -> Void
     ) {
         remember(urls, for: id)
         let operation = BlockOperation()
@@ -69,7 +80,7 @@ final class DocumentOpenRequests {
             var results: [DocumentOpenResult] = []
             for (url, requested) in zip(urls, requested) {
                 guard operation?.isCancelled == false else { return }
-                var result = load(url)
+                var result = load(url, workspace)
                 result.requestedURL = requested
                 results.append(result)
             }
@@ -80,7 +91,13 @@ final class DocumentOpenRequests {
                 self?.finish(id, results: completed)
             }
         }
-        pending[id] = Request(operation: operation, complete: complete, requested: requested, urls: urls)
+        pending[id] = Request(
+            workspace: workspace,
+            operation: operation,
+            complete: complete,
+            requested: requested,
+            urls: urls
+        )
         Self.ioQueue.addOperation(operation)
     }
 
@@ -96,7 +113,13 @@ final class DocumentOpenRequests {
                 let urls = zip(request.urls, paths).map { url, path in
                     path.map(new.appendingPath(below:)) ?? url
                 }
-                read(id, requested: request.requested, at: urls, complete: request.complete)
+                read(
+                    id,
+                    requested: request.requested,
+                    at: urls,
+                    workspace: request.workspace,
+                    complete: request.complete
+                )
             }
         }
     }
@@ -183,17 +206,17 @@ final class DocumentOpenRequests {
         for waiter in waiters.values { waiter.resume() }
     }
 
-    nonisolated private static func loadFile(_ url: URL) -> DocumentOpenResult {
-        let loader = DocumentFileLoader()
+    nonisolated private static func loadFile(_ url: URL, workspace: WorkspaceRead?) -> DocumentOpenResult {
+        let loader = DocumentFileLoader(maxBytes: workspace?.maxBytes ?? .max)
         var recentLocation: DocumentOpenResult.RecentLocation?
         let controller = DocumentOpenController { url in
-            try loader.load(url) { accessURL in
+            try loader.load(url, requiresRequestedPath: workspace != nil) { accessURL in
                 recentLocation = .init(
                     accessURL: accessURL, normalizedPath: accessURL.resolvingSymlinksInPath().standardizedFileURL.path
                 )
             }
         }
-        var result = controller.open(url)
+        var result = loader.fileAccess.withAccess(to: workspace?.folder.map { [$0] } ?? []) { controller.open(url) }
         result.requestedURL = url
         if result.document != nil {
             result.recentLocation = recentLocation

@@ -33,14 +33,20 @@ struct MarkdownFileService {
     }
 
     func load(_ url: URL) throws -> MarkdownDocument {
+        try load(url, maxBytes: .max)
+    }
+
+    func load(_ url: URL, maxBytes: Int) throws -> MarkdownDocument {
         try fileAccess.withReadAccess(to: url) { coordinatedURL in
             let attributes = try FileManager.default.attributesOfItem(atPath: coordinatedURL.path)
-            return try loadContents(at: coordinatedURL, attributes: attributes)
+            return try loadContents(at: coordinatedURL, attributes: attributes, maxBytes: maxBytes)
         }
     }
 
-    private func loadContents(at url: URL, attributes: [FileAttributeKey: Any]) throws -> MarkdownDocument {
-        let decoded = try TextEncoding.decode(Data(regularFileAt: url))
+    private func loadContents(
+        at url: URL, attributes: [FileAttributeKey: Any], maxBytes: Int = .max
+    ) throws -> MarkdownDocument {
+        let decoded = try TextEncoding.decode(Data(regularFileAt: url, maxBytes: maxBytes))
         var document = MarkdownDocument(
             displayName: url.lastPathComponent,
             text: decoded.text,

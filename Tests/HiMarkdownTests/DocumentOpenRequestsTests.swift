@@ -4,6 +4,27 @@ import XCTest
 
 @MainActor
 final class DocumentOpenRequestsTests: XCTestCase {
+    func testOpeningAChangedSearchResultRechecksTheReadLimit() async throws {
+        let root = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("Field.md")
+        try Data("Sea".utf8).write(to: file)
+        let files = WorkspaceSearchInput(accessURL: root, files: [file], openTexts: [:])
+        let match = try XCTUnwrap(WorkspaceSearch.search(query: "Sea", input: files).first?.matches.first)
+        try Data("Sea and sky".utf8).write(to: file)
+        let requests = DocumentOpenRequests()
+        var result: DocumentOpenResult?
+        requests.open([match.fileURL], workspace: .init(folder: root, maxBytes: 3)) { results, _ in
+            result = results.first
+        }
+        await requests.waitUntilIdle()
+        let response = try XCTUnwrap(result)
+        XCTAssertNotNil(response.alert)
+        XCTAssertNil(response.document)
+        XCTAssertNil(response.recentLocation)
+        XCTAssertEqual(try Data(contentsOf: file), Data("Sea and sky".utf8))
+    }
+
     func testSlowReadLeavesTheMainThreadAvailableAndCannotOverrideANewerOpen() async {
         let slowURL = URL(fileURLWithPath: "/tmp/Slow.md")
         let fastURL = URL(fileURLWithPath: "/tmp/Fast.md")
@@ -11,7 +32,7 @@ final class DocumentOpenRequestsTests: XCTestCase {
         let slowFinished = expectation(description: "Slow file completed")
         let fastFinished = expectation(description: "Fast file completed independently")
         let release = DispatchSemaphore(value: 0)
-        let requests = DocumentOpenRequests { url in
+        let requests = DocumentOpenRequests { url, _ in
             XCTAssertFalse(Thread.isMainThread)
             if url == slowURL {
                 started.fulfill()
@@ -42,7 +63,7 @@ final class DocumentOpenRequestsTests: XCTestCase {
         let missing = URL(fileURLWithPath: "/tmp/Missing.md")
         let second = URL(fileURLWithPath: "/tmp/Second.md")
         let finished = expectation(description: "Batch completed")
-        let requests = DocumentOpenRequests { url in
+        let requests = DocumentOpenRequests { url, _ in
             if url == missing {
                 return DocumentOpenResult(document: nil, alert: .documentError("Missing.md"))
             }
@@ -94,7 +115,7 @@ final class DocumentOpenRequestsTests: XCTestCase {
         let delivered = expectation(description: "Closed window did not receive the result")
         delivered.isInverted = true
         let release = DispatchSemaphore(value: 0)
-        let requests = DocumentOpenRequests { url in
+        let requests = DocumentOpenRequests { url, _ in
             started.fulfill()
             _ = release.wait(timeout: .now() + 5)
             released.fulfill()
@@ -122,7 +143,7 @@ final class DocumentOpenRequestsTests: XCTestCase {
         let releaseOlder = DispatchSemaphore(value: 0)
         let releaseNewer = DispatchSemaphore(value: 0)
         let reads = OSAllocatedUnfairLock(initialState: 0)
-        let requests = DocumentOpenRequests { url in
+        let requests = DocumentOpenRequests { url, _ in
             if url == slow {
                 olderWaiting.fulfill()
                 _ = releaseOlder.wait(timeout: .now() + 5)

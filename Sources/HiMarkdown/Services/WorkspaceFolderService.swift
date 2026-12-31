@@ -217,11 +217,13 @@ struct WorkspaceFolderService {
         (try? resolveBookmark(folderURL))?.url ?? folderURL
     }
 
+    nonisolated static let searchFileLimit = 2_000_000
+
     /// Visit in sidebar order. Stop as soon as the search has enough matches.
     /// Open buffers always take precedence, even beyond the disk read budget.
     nonisolated static func visitSearchFiles(
         in input: WorkspaceSearchInput,
-        maxBytes: Int = 2_000_000,
+        maxBytes: Int = searchFileLimit,
         maxFiles: Int = 5_000,
         maxTotalBytes: Int = 64_000_000,
         visit: (URL, String) -> Bool
