@@ -85,14 +85,14 @@ final class MarkdownSpellCheckExclusionTests: XCTestCase {
         XCTAssertTrue(covers(ranges, "[^x]", in: source), "footnote reference should be excluded; got \(ranges)")
     }
 
-    func testBracketedLinkTextStaysChecked() {
-        let source = "See [teh docs](https://example.com) here"
-        let document = parse(source)
-        let ranges = MarkdownSpellCheckExclusion.ranges(in: source.isEmpty ? document : document)
-        XCTAssertFalse(
-            covers(ranges, "teh docs", in: source),
-            "prose inside a bracketed link must stay spell-checked; got \(ranges)"
-        )
+    func testPathsAndReferenceKeysStayUncheckedWhileTheVisibleLabelRemainsProse() {
+        let source = "See [teh docs](./trip.md) and [路线][qingshan].\r\n\r\n[qingshan]: hike.md"
+        let ranges = MarkdownSpellCheckExclusion.ranges(in: parse(source))
+        XCTAssertFalse(covers(ranges, "teh docs", in: source))
+        XCTAssertFalse(covers(ranges, "路线", in: source))
+        XCTAssertTrue(covers(ranges, "./trip.md", in: source))
+        XCTAssertTrue(covers(ranges, "qingshan", in: source))
+        XCTAssertFalse(covers(ranges, "and", in: source))
     }
 
     func testBareUrlAutolinkIsExcluded() {

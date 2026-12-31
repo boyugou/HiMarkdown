@@ -11,7 +11,10 @@ extension MarkdownTextViewContainer {
 
     func beginStructuredEdit() -> Bool {
         guard structuredEditStart == nil else { return false }
-        structuredEditStart = (textVersion, textView.selectedRanges)
+        // The incoming binding may already have a newer external edit.
+        // Use the installed source, which the storage caches between edits.
+        let source = textView.sourceBeforeComposition ?? sourceTextStorage.string
+        structuredEditStart = (textVersion, textView.selectedRanges, source)
         return true
     }
 
@@ -23,6 +26,11 @@ extension MarkdownTextViewContainer {
             renderAfterSelectionChange()
         }
         structuredEditStart = nil
+        defer {
+            let change = pendingTabChange
+            pendingTabChange = nil
+            change?()
+        }
         let textChanged = start.version != textVersion
         guard textChanged || start.selection != textView.selectedRanges else { return }
         (textView.delegate as? MarkdownEditorCoordinator)?.structuredEditDidFinish(

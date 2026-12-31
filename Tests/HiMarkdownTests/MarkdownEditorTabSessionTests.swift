@@ -125,6 +125,57 @@ final class MarkdownEditorTabSessionTests: XCTestCase {
     }
 
     @MainActor
+    func testTabSwitchDuringACommandKeepsBothReplacementsAndUndoInTheOutgoingDocument() throws {
+        let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
+        tabs.activate(tabs.alpha)
+        let history = try XCTUnwrap(tabs.view.undoManager)
+        tabs.host.container.withStructuredEdit {
+            tabs.append("1")
+            tabs.refresh(tabs.beta)
+            tabs.append("2")
+        }
+
+        XCTAssertEqual(tabs.text, [tabs.alpha: "Alpha12", tabs.beta: "Beta"])
+        XCTAssertEqual(tabs.view.string, "Beta")
+        XCTAssertFalse(try XCTUnwrap(tabs.view.undoManager).canUndo)
+        tabs.refresh(tabs.alpha)
+        XCTAssertTrue(history === tabs.view.undoManager)
+        history.undo()
+        XCTAssertEqual(tabs.view.string, "Alpha")
+        XCTAssertEqual(tabs.text[tabs.beta], "Beta")
+        history.redo()
+        XCTAssertEqual(tabs.view.string, "Alpha12")
+    }
+
+    @MainActor
+    func testLastTabRequestWinsWhenTheWorkspaceChangesDuringACommand() {
+        let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
+        tabs.activate(tabs.alpha)
+        tabs.host.container.withStructuredEdit {
+            tabs.append("1")
+            tabs.refresh(tabs.beta)
+            tabs.refresh(tabs.alpha)
+        }
+        XCTAssertEqual(tabs.view.string, "Alpha1")
+        XCTAssertEqual(tabs.text, [tabs.alpha: "Alpha1", tabs.beta: "Beta"])
+        tabs.host.container.withStructuredEdit { tabs.refresh(tabs.beta) }
+        XCTAssertEqual(tabs.view.string, "Beta")
+    }
+
+    @MainActor
+    func testClosingATabDuringACommandCannotReopenItOrWriteIntoItsNeighbor() {
+        let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
+        tabs.activate(tabs.alpha)
+        tabs.host.container.withStructuredEdit {
+            tabs.append("1")
+            tabs.close(tabs.alpha, showing: tabs.beta)
+            tabs.append("2")
+        }
+        XCTAssertEqual(tabs.text, [tabs.beta: "Beta"])
+        XCTAssertEqual(tabs.view.string, "Beta")
+    }
+
+    @MainActor
     func testDocumentHistoriesSurviveSwitchingAndNeverShareUndo() throws {
         let tabs = EditorTabs(alpha: "Alpha", beta: "Beta")
         tabs.activate(tabs.alpha)
@@ -278,6 +329,11 @@ private final class EditorTabs {
     func close(_ id: UUID, showing next: UUID) {
         text[id] = nil
         MarkdownEditorView(text: binding(for: next), documentSessionID: next, openDocumentSessionIDs: [next])
+            .updateEditor(host.container, coordinator: coordinator)
+    }
+
+    func refresh(_ id: UUID) {
+        MarkdownEditorView(text: binding(for: id), documentSessionID: id, openDocumentSessionIDs: Set(text.keys))
             .updateEditor(host.container, coordinator: coordinator)
     }
 

@@ -8,6 +8,7 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
     let draftStyler = MarkdownTableDraftStyler()
     private var draftUpdateScheduled = false
     private var isSettingMarkedText = false
+    private var replacement: MarkdownMarkedReplacement?
 
     // A short cell may clamp the visible caret. Keep the original column for
     // successive arrow moves until the user repositions the caret or types.
@@ -78,17 +79,80 @@ final class MarkdownTableNativeFieldEditor: NSTextView {
     }
 
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        let candidate = string as? String ?? (string as? NSAttributedString)?.string
+        if candidate == "", finishCellReplacement(with: nil, replacing: replacementRange) { return }
+        if !hasMarkedText() {
+            replacement = nil
+            let selection = self.selectedRange()
+            let range = replacementRange.location == NSNotFound ? selection : replacementRange
+            if range.length > 0, let candidate, !candidate.isEmpty,
+               Range(range, in: self.string) != nil {
+                breakUndoCoalescing()
+                replacement = MarkdownMarkedReplacement(
+                    source: self.string, selection: selection, replacing: range
+                )
+            }
+        } else if let textStorage, replacement?.include(replacementRange, in: textStorage) == false {
+            _ = finishCellReplacement(with: nil, replacing: markedRange())
+            return
+        }
         isSettingMarkedText = true
-        super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        if replacement != nil {
+            withoutCompositionUndo {
+                super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+            }
+        } else {
+            super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        }
         isSettingMarkedText = false
         revealDraftInsertionLine()
         scheduleDraftUpdate()
     }
 
+    override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        if let candidate = insertString as? String ?? (insertString as? NSAttributedString)?.string,
+           finishCellReplacement(with: candidate, replacing: replacementRange) { return }
+        super.insertText(insertString, replacementRange: replacementRange)
+    }
+
     override func unmarkText() {
+        if replacement != nil, hasMarkedText(), !isSettingMarkedText {
+            let marked = markedRange()
+            let candidate = (string as NSString).substring(with: marked)
+            if finishCellReplacement(with: candidate, replacing: marked) { return }
+        }
         super.unmarkText()
         draftStyler.invalidate()
         scheduleDraftUpdate()
+    }
+
+    private func finishCellReplacement(with candidate: String?, replacing range: NSRange) -> Bool {
+        guard !isSettingMarkedText, var state = replacement else { return false }
+        replacement = nil
+        guard hasMarkedText(), let textStorage else { return false }
+        let valid = state.include(range, in: textStorage)
+        guard let (draft, committed) = state.resolved(
+            valid ? candidate : nil, replacing: valid ? range : markedRange(), marked: markedRange(), in: textStorage
+        ) else { return false }
+
+        let original = state.originalText
+        withoutCompositionUndo {
+            super.unmarkText()
+            state.restore(original, over: draft, in: self, storage: textStorage)
+        }
+        if !committed.isLiterallyEqual(to: original) {
+            super.insertText(committed, replacementRange: state.originalRange)
+            breakUndoCoalescing()
+        } else if valid, let candidate, !candidate.isEmpty {
+            setSelectedRange(NSRange(location: NSMaxRange(state.originalRange), length: 0))
+        }
+        draftStyler.invalidate()
+        scheduleDraftUpdate()
+        return true
+    }
+
+    func cancelReplacementForHistory() {
+        if replacement != nil { discardReplacementForHistory() }
     }
 
     override func didChangeText() {

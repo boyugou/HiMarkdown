@@ -18,8 +18,8 @@ import PlatformKit
 ///   output) are not natural-language prose.
 /// - Non-prose inline tokens: hashtags, wikilink targets/labels, emoji
 ///   shortcodes, and footnote references.
-/// - Bare / angle-bracket URL autolinks, whose visible text is a URL full of
-///   non-words. Bracketed `[text](url)` links keep their prose text checked.
+/// - Bare URLs and link destinations. The visible label of a bracketed link
+///   remains ordinary prose.
 ///
 /// Ranges are returned in document order as a disjoint cover so callers can
 /// apply them directly to AppKit spell-check state after each render pass.
@@ -91,12 +91,15 @@ public enum MarkdownSpellCheckExclusion {
                     result.append(range)
                 }
             case .link:
-                // A bare or angle-bracket autolink renders its URL as visible
-                // text; exclude it. A bracketed `[text](url)` link (whose source
-                // starts with `[`) keeps its prose text spell-checked.
-                if let range = sanitized(span.sourceRange, sourceLength: sourceLength),
-                   !source.substring(with: range).hasPrefix("[") {
-                    result.append(range)
+                guard let link = sanitized(span.sourceRange, sourceLength: sourceLength) else { continue }
+                if source.character(at: link.location) == 0x5B {
+                    // The hidden destination can still receive a red underline
+                    // from AppKit. Never autocorrect a path or reference ID.
+                    if let tail = sanitized(span.closingMarkupRange, sourceLength: sourceLength) {
+                        result.append(tail)
+                    }
+                } else {
+                    result.append(link)
                 }
             default:
                 break
