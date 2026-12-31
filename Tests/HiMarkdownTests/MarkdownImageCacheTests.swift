@@ -188,6 +188,30 @@ final class MarkdownImageCacheTests: XCTestCase {
         XCTAssertFalse(cache.dataURLImage(first) === left)
     }
 
+    @MainActor
+    func testClosingAnotherTabPreservesAPictureBeforeTheReturningPageRenders() throws {
+        let view = MarkdownTextViewContainer()
+        let cache = view.renderer.imageCache
+        let data = try makePNGImage(size: NSSize(width: 20, height: 10), color: .blue)
+        let url = "data:image/png;base64," + data.base64EncodedString()
+        let first = UUID(), second = UUID(), third = UUID()
+        view.installDocumentSession(first)
+        let picture = try XCTUnwrap(cache.dataURLImage(url))
+        view.refreshRenderer()
+        XCTAssertTrue(view.renderer.imageCache === cache)
+        view.installDocumentSession(second)
+        view.installDocumentSession(third)
+        view.discardClosedDocumentSessions(keeping: [first, third])
+        XCTAssertEqual(cache.currentPixelCost, 200, "the background tab is still open")
+
+        view.installDocumentSession(first)
+        view.discardClosedDocumentSessions(keeping: [first])
+        XCTAssertTrue(cache.dataURLImage(url) === picture)
+        view.installDocumentSession(nil)
+        view.discardClosedDocumentSessions(keeping: [])
+        XCTAssertEqual(cache.currentPixelCost, 0)
+    }
+
     func testTheEmbeddedKeyLimitKeepsRecentlyUsedPictures() throws {
         let data = try makePNGImage(size: NSSize(width: 10, height: 10), color: .green)
         let urls = (0...16).map { "data:image/png;id=\($0);base64," + data.base64EncodedString() }

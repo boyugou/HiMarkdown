@@ -40,6 +40,7 @@ public final class MarkdownImageCache {
     private final class Embedded {
         weak var displayed: PlatformImage?
         var retained: PlatformImage?
+        var documents: Set<UUID> = []
         let pixelCost: Int
         var lastAccess: UInt64
 
@@ -53,7 +54,7 @@ public final class MarkdownImageCache {
     private var embedded: [String: Embedded] = [:]
     private let maxPixelCost: Int
     private var accessCounter: UInt64 = 0
-    private var documentStart: UInt64 = 0
+    private var documentID: UUID?
     private(set) var currentPixelCost = 0
 
     public init(maxPixelCost: Int = 48_000_000) {
@@ -127,6 +128,7 @@ public final class MarkdownImageCache {
         if let entry = embedded[dataURL], let image = entry.displayed {
             accessCounter += 1
             entry.lastAccess = accessCounter
+            if let documentID { entry.documents.insert(documentID) }
             return image
         }
         guard let commaIndex = dataURL.firstIndex(of: ",") else { return nil }
@@ -142,6 +144,7 @@ public final class MarkdownImageCache {
         accessCounter += 1
         let cost = imagePixelCost(image)
         let entry = Embedded(image, pixelCost: cost, lastAccess: accessCounter)
+        if let documentID { entry.documents.insert(documentID) }
         embedded[dataURL] = entry
         // Also bound the number of base64 strings, including weak entries.
         if embedded.count > 16, let oldest = embedded.min(by: { $0.value.lastAccess < $1.value.lastAccess }) {
@@ -156,14 +159,16 @@ public final class MarkdownImageCache {
         return image
     }
 
-    /// Switching tabs can reuse previews. Closing one should release its
-    /// base64 strings and images without redecoding the page still in view.
-    public func beginDocument() {
-        documentStart = accessCounter
+    /// A tab may return before its first layout. An access timestamp cannot
+    /// tell that apart from closing the tab or leaving it in the background.
+    public func beginDocument(_ id: UUID?) {
+        documentID = id
     }
 
-    public func discardInactiveEmbeddedImages() {
-        for (url, entry) in embedded where entry.lastAccess <= documentStart {
+    public func discardEmbeddedImages(keeping openIDs: Set<UUID>) {
+        for (url, entry) in embedded {
+            entry.documents.formIntersection(openIDs)
+            guard entry.documents.isEmpty else { continue }
             relinquish(entry)
             embedded.removeValue(forKey: url)
         }
