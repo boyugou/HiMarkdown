@@ -99,7 +99,7 @@ extension MarkdownTextViewContainer {
         guard !sourceCodeMode, let selection = singleSelectedRange() else { return false }
         let source = sourceTextStorage.string as NSString
         let presentation = MarkdownRenderedBlockDeletion.Presentation(
-            fencedBlock: { self.currentFencedBlock(at: $0, matching: $1 ? .opening : .closing, source: source) },
+            fencedBlock: { self.currentFencedBlock(at: $0, matching: $1, source: source) },
             renderedBlock: { self.currentRenderedBlock(at: $0, selection: selection) },
             image: { self.currentDrawnImage(at: $0, selection: selection) }
         )
