@@ -36,10 +36,12 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     var pendingInlineFormat: (format: MarkdownPendingInlineFormat, revision: UInt64, sourceLength: Int)?
 
     var parseCache: MarkdownEditorParseCache { textView.parseCache }
-    /// Inputs that decide whether the last applied presentation can be reused.
-    private var lastRender: (revision: UInt64, width: CGFloat, dark: Bool, imageBaseURL: URL?, revealsSelection: Bool)?
+    // A picture or theme change invalidates the next paint, not the source
+    // offsets in the visible grid. A cell draft can defer that paint.
+    private var paintedRevision: UInt64?
+    private var lastPresentation: (width: CGFloat, dark: Bool, imageBaseURL: URL?, revealsSelection: Bool)?
     var hasCurrentRenderedSource: Bool {
-        lastRender?.revision == parseCache.characterRevision && !textView.textStorage.editedMask
+        paintedRevision == parseCache.characterRevision && !textView.textStorage.editedMask
             .contains(.editedCharacters)
     }
 
@@ -301,7 +303,8 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // the cell edit (do NOT commit it) and end composition first.
         cancelActiveCellEditor()
         if textView.markedTextRange != nil { textView.unmarkText() }
-        lastRender = nil
+        paintedRevision = nil
+        lastPresentation = nil
         // With no prior characters or selection to preserve, the initial
         // storage transaction can install the fully styled document at once.
         if textView.textStorage.length == 0, canRender, textView.textStorage.editedMask.isEmpty {
@@ -360,9 +363,9 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
         // debounce firings, repeated selection notifications).
         let revision = parseCache.characterRevision
         let imageBaseURL = linkDocumentURL?.deletingLastPathComponent()
-        let samePresentation = lastRender?.width == width && lastRender?.dark == dark && lastRender?
+        let samePresentation = lastPresentation?.width == width && lastPresentation?.dark == dark && lastPresentation?
             .imageBaseURL == imageBaseURL
-        if samePresentation, lastRender?.revision == revision, lastRender?.revealsSelection == revealsSelection,
+        if samePresentation, paintedRevision == revision, lastPresentation?.revealsSelection == revealsSelection,
            parseCache.paintedSelection == selectedRange {
             return
         }
@@ -422,7 +425,6 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
                 }
             }
         }
-        let paintedRevision: UInt64
         if let initialDocument, let index {
             // An enclosing transaction may defer the notification, or an
             // observer may edit again while installing the document.
@@ -436,7 +438,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
             paintedRevision = revision
         }
         parseCache.didPaint(selection: selectedRange)
-        lastRender = (paintedRevision, width, dark, imageBaseURL, revealsSelection)
+        lastPresentation = (width, dark, imageBaseURL, revealsSelection)
         editingControls.refresh()
         textView.renderedIndex = parseCache.renderIndex
         textView.palette = renderSettings.palette
@@ -729,7 +731,7 @@ final class MarkdownEditorController: NSObject, UITextViewDelegate {
     /// Draws the page although its text, width and appearance are the same as
     /// before. Without this, the check for equal input would skip the pass.
     func renderAgain() {
-        lastRender = nil
+        lastPresentation = nil
         applyRendering(preservingSelection: true)
     }
 

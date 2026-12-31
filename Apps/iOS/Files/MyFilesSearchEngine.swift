@@ -107,8 +107,8 @@ struct MyFilesSearchEngine {
         guard results.count < limit else { return results }
         for item in candidates.sorted(by: byName) {
             if isCancelled() { return [] }
-            guard let bytes = try? Data(contentsOf: item.url, options: .mappedIfSafe),
-                  bytes.count <= maxContentBytes, let decoded = MarkdownFileEncoding.decode(bytes) else { continue }
+            guard let bytes = try? Data(regularFileAt: item.url, maxBytes: maxContentBytes),
+                  let decoded = MarkdownFileEncoding.decode(bytes) else { continue }
             let text = LineEnding.lf.normalizedTextForSaving(decoded.text)
             guard let range = Self.match(trimmed, in: text) else { continue }
             let hit = MyFilesSearchResult.ContentMatch(query: trimmed, snippet: Self.snippet(in: text, range: range))

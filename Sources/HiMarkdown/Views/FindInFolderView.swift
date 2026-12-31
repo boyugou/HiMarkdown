@@ -37,23 +37,16 @@ struct FindInFolderView: View {
         return []
     }
 
-    /// Every match across every file, flattened in display order, so ↑/↓ can move
-    /// a single selection across file-section boundaries and Return can open it.
-    private var flatMatches: [WorkspaceSearchMatch] {
-        results.flatMap(\.matches)
+    private var selectedMatch: WorkspaceSearchMatch? {
+        var index = selectedIndex
+        for group in results {
+            if group.matches.indices.contains(index) { return group.matches[index] }
+            index -= group.matches.count
+        }
+        return nil
     }
 
-    /// `selectedIndex` clamped to the current matches.
-    private var selection: Int {
-        flatMatches.isEmpty ? 0 : min(max(0, selectedIndex), flatMatches.count - 1)
-    }
-
-    private var selectedMatchID: WorkspaceSearchMatch.ID? {
-        flatMatches.indices.contains(selection) ? flatMatches[selection].id : nil
-    }
-
-    /// True when the regex toggle is on but the field holds a malformed pattern,
-    /// so the palette can say so instead of silently showing no matches.
+    /// Validate before searching so a broken pattern has its own message.
     private var queryIsInvalidRegex: Bool {
         !query.isEmpty && options.regex && !WorkspaceSearch.isValidQuery(query, options: options)
     }
@@ -127,8 +120,8 @@ struct FindInFolderView: View {
     /// (the query was edited since the last search, or nothing has run yet) it
     /// runs the search.
     private func handleSubmit() {
-        if !flatMatches.isEmpty {
-            openSelected()
+        if let match = selectedMatch {
+            openMatch(match)
         } else if case .searching = currentPresentation {
             return
         } else {
@@ -137,18 +130,14 @@ struct FindInFolderView: View {
     }
 
     private func moveSelection(_ delta: Int) {
-        guard !flatMatches.isEmpty else { return }
-        selectedIndex = min(max(0, selection + delta), flatMatches.count - 1)
-    }
-
-    private func openSelected() {
-        guard flatMatches.indices.contains(selection) else { return }
-        openMatch(flatMatches[selection])
+        let count = matchCount
+        guard count > 0 else { return }
+        selectedIndex = min(max(0, selectedIndex + delta), count - 1)
     }
 
     private func openMatch(_ match: WorkspaceSearchMatch) {
         // A click can be delivered while SwiftUI is removing the old rows.
-        guard flatMatches.contains(where: { $0.id == match.id }) else { return }
+        guard results.contains(where: { $0.matches.contains { $0.id == match.id } }) else { return }
         onOpenMatch(match)
     }
 
@@ -216,6 +205,7 @@ struct FindInFolderView: View {
             }
             .padding(.horizontal, Spacing.xLarge).padding(.vertical, Spacing.small)
 
+            let selectedMatchID = selectedMatch?.id
             ScrollViewReader { proxy in
                 List {
                     ForEach(results) { fileResult in
@@ -229,6 +219,7 @@ struct FindInFolderView: View {
                                     matchRow(match, isSelected: match.id == selectedMatchID)
                                 }
                                 .buttonStyle(.plain)
+                                .accessibilityAddTraits(match.id == selectedMatchID ? .isSelected : [])
                                 .id(match.id)
                             }
                         } header: {
@@ -241,8 +232,8 @@ struct FindInFolderView: View {
                     }
                 }
                 .listStyle(.sidebar)
-                .onChange(of: selection) { _, sel in
-                    if flatMatches.indices.contains(sel) { proxy.scrollTo(flatMatches[sel].id) }
+                .onChange(of: selectedMatchID) { _, id in
+                    if let id { proxy.scrollTo(id) }
                 }
             }
         }
@@ -284,12 +275,12 @@ struct FindInFolderView: View {
         )
     }
 
-    /// The matched line with the hit range emphasized.
+    /// Keep matches legible against both the selected row and the sheet.
     private func highlighted(_ match: WorkspaceSearchMatch) -> AttributedString {
         var attributed = AttributedString(match.lineText)
         if let swiftRange = Range(match.range, in: match.lineText),
            let attrRange = Range(swiftRange, in: attributed) {
-            attributed[attrRange].foregroundColor = .accentColor
+            attributed[attrRange].backgroundColor = Color.yellow.opacity(0.45)
             attributed[attrRange].font = .body.bold()
         }
         return attributed
