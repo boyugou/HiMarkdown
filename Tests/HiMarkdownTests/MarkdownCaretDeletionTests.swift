@@ -168,8 +168,20 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         ])
     }
 
+    func testDeletingAWordInARevealedWikiTargetKeepsEditingThatTarget() {
+        assertDeletions(Self.wordBack, [
+            ("See [[New York^|sky]] today", "See [[New ^|sky]] today")
+        ])
+        assertDeletions(Self.wordForward, [
+            ("See [[New ^York|sky]] today", "See [[New ^|sky]] today")
+        ])
+    }
+
     func testWordDeletionSelectsAnIndivisibleItemRatherThanTearingOffOneEnd() {
-        for item in ["<https://example.org/path>", "[blue [sky]](notes/day.md)", "![blue sky](image.png)"] {
+        for item in [
+            "<https://example.org/path>", "[blue [sky]](notes/day.md)",
+            "![blue sky](image.png)", "[![blue sky](image.png)](notes/day.md)"
+        ] {
             for (command, marked) in [
                 (Self.wordBack, "See \(item)^ today"),
                 (Self.wordForward, "See ^\(item) today")

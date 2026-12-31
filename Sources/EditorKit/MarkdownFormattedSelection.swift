@@ -79,11 +79,18 @@ public struct MarkdownFormattedSelection {
                 return .edit(Self.plainDeletion(of: gone), format: nil)
             }
         } else if emptied.isEmpty {
+            // AppKit can treat an image address and its closing bracket as
+            // the previous word. From outside, that isn't a source selection.
+            if let span = explicitMarkupSpan, Boundaries.isLiteral(span),
+               caret == span.sourceRange.location || caret == NSMaxRange(span.sourceRange),
+               !Boundaries.canReopen(span, in: source, reopensLiterals: true) {
+                return .select(span.sourceRange)
+            }
             let forward = caret == selection.location
             // Markers that can close again at another place are repaired below, together with the
             // spaces beside them. The caret steps across the others, and across markers alone.
             let text = Boundaries.pastMarkup(from: caret, forward: forward, in: spans, source: source, enters: {
-                isExplicitMarkupSelection || !Boundaries.canReopen($0, in: source)
+                explicitMarkupSpan != nil || !Boundaries.canReopen($0, in: source)
             })
             if text != caret {
                 let start = forward ? text : selection.location
@@ -126,7 +133,7 @@ public struct MarkdownFormattedSelection {
     }
 
     public func clipboardFragment() -> Fragment? {
-        guard !isExplicitMarkupSelection else { return nil }
+        guard explicitMarkupSpan == nil else { return nil }
         if spans.contains(where: { isPartiallySelectedLiteral($0) }) { return .plainText }
         let start = Boundaries.boundary(
             selection.location,
@@ -176,7 +183,7 @@ public struct MarkdownFormattedSelection {
     }
 
     public func replacing(with text: String) -> Replacement? {
-        guard !isExplicitMarkupSelection else { return nil }
+        guard explicitMarkupSpan == nil else { return nil }
         var expanded = selection
         for span in spans where isPartiallySelectedLiteral(span)
             &&
@@ -327,9 +334,9 @@ public struct MarkdownFormattedSelection {
         return intersection.length > 0 && intersection != span.sourceRange
     }
 
-    private var isExplicitMarkupSelection: Bool {
-        spans.contains { span in
-            NSIntersectionRange(span.openingMarkupRange, selection) == selection
+    private var explicitMarkupSpan: MarkdownSpan? {
+        spans.first { span in
+            NSIntersectionRange(span.concealedOpeningRange, selection) == selection
                 || NSIntersectionRange(span.closingMarkupRange, selection) == selection
         }
     }
