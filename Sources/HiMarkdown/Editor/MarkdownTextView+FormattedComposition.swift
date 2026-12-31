@@ -76,6 +76,9 @@ struct MarkdownFormattedComposition {
 
 extension MarkdownTextView {
     override func setMarkedText(_ string: Any, selectedRange: NSRange, replacementRange: NSRange) {
+        if replacementRange.location == NSNotFound, deliverToPendingTableCell({
+            $0.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacementRange)
+        }) { return }
         defer { if !hasMarkedText() { sourceBeforeComposition = nil } }
         let candidate = string as? String ?? (string as? NSAttributedString)?.string
         if candidate == "", commitFormattedComposition(with: nil, replacing: replacementRange) {

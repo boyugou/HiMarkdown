@@ -47,6 +47,11 @@ final class MarkdownTextViewContainer: NSView {
     }
 
     var sourceCodeMode: Bool = false {
+        willSet {
+            // The source selection must come from the cell just clicked,
+            // while its grid and editing coordinates still exist.
+            if newValue, !sourceCodeMode { textView.openPendingTableCell() }
+        }
         didSet {
             guard sourceCodeMode != oldValue else { return }
             navigatedBlockEdge = nil

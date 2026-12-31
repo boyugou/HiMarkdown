@@ -246,7 +246,9 @@ final class MarkdownTableCellFieldCell: NSTextFieldCell {
     // AppKit's shared field editor otherwise records keystrokes on the window's
     // document undo manager. Those ranges become invalid when the field closes.
     private lazy var cellEditor: MarkdownTableNativeFieldEditor = {
-        let editor = MarkdownTableNativeFieldEditor(frame: .zero)
+        // The draft styler needs NSLayoutManager. Migrating on first use
+        // can commit the first marked syllable before the IME replaces it.
+        let editor = MarkdownTableNativeFieldEditor(usingTextLayoutManager: false)
         editor.isFieldEditor = true
         editor.isRichText = false
         editor.allowsUndo = true
