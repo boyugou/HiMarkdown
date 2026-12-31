@@ -144,6 +144,7 @@ extension MarkdownTextView {
            caret.location == 0 || caret.location == length,
            hasGeneratedBlockLine(at: min(caret.location, length - 1)), !hasMarkedText() {
             markdownContainer?.navigatedBlockEdge = caret.location
+            scrollRangeToVisible(caret)
         }
     }
 

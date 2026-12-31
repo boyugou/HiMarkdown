@@ -184,7 +184,18 @@ final class MarkdownTextViewContainer: NSView {
     /// An arrow can put the caret outside a rule or contents list. Typing
     /// the final marker can put it at the same offset, still inside the line
     /// (e.g. the first three stars of ***bold italic***).
-    var navigatedBlockEdge: Int?
+    var navigatedBlockEdge: Int? {
+        didSet {
+            let length = sourceTextStorage.length
+            guard length > 0, oldValue != navigatedBlockEdge, oldValue == length || navigatedBlockEdge == length,
+                  !sourceCodeMode, !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit,
+                  textView.hasCurrentRenderedSource, textView.hasGeneratedBlockLine(at: length - 1) else { return }
+            // Only the last fragment changes. No source edit is necessary
+            // to place a native caret on the line below the drawn object.
+            let last = NSRange(location: length - 1, length: 1)
+            textView.layoutManager?.invalidateLayout(forCharacterRange: last, actualCharacterRange: nil)
+        }
+    }
 
     /// Monotonic counter bumped by `textStorageEditTracker` on every
     /// character edit (typing/undo/redo/cut/paste/programmatic). Compared

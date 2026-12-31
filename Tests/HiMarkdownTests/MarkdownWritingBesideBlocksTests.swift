@@ -227,6 +227,43 @@ final class MarkdownWritingBesideBlocksTests: XCTestCase {
         }
     }
 
+    func testTheCaretBelowTheLastGeneratedBlockStaysOnTheSameLineAsTheFirstLetter() throws {
+        for source in ["---", "Notes\n\n---", "# Plan\n\n[toc]", "## A\n\n### B\n[toc]"] {
+            try withEditor(source) { container, _ in
+                let view = container.textView
+                let layout = try XCTUnwrap(view.layoutManager)
+                let textContainer = try XCTUnwrap(view.textContainer)
+                @MainActor func drawing() throws -> NSRect {
+                    layout.ensureLayout(for: textContainer)
+                    return try XCTUnwrap(
+                        view.tableOfContentsRowDrawItems().last?.rect
+                            ?? view.thematicBreakRules(in: view.bounds).last?.rect
+                    )
+                }
+                @MainActor func caret() -> NSRect {
+                    view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+                }
+                let original = try drawing()
+                view.moveToEndOfDocument(nil)
+                XCTAssertEqual(try drawing().maxY, original.maxY, accuracy: 1, source)
+                let start = caret()
+                let window = try XCTUnwrap(view.window)
+                let local = view.convert(window.convertFromScreen(start), from: nil)
+                XCTAssertGreaterThan(local.minY, original.maxY)
+                XCTAssertEqual(local.minX, view.textContainerOrigin.x, accuracy: 1)
+                view.insertText("9", replacementRange: here)
+                XCTAssertEqual(view.string, source + "\n9")
+                XCTAssertEqual(try drawing().maxY, original.maxY, accuracy: 1, source)
+                XCTAssertEqual(caret().maxY, start.maxY, accuracy: 1, source)
+                XCTAssertEqual(caret().height, start.height, accuracy: 1, source)
+                view.undoManager?.undo()
+                container.applyMarkdownRendering(preservingSelection: true)
+                XCTAssertEqual(try drawing().maxY, original.maxY, accuracy: 1, source)
+                XCTAssertEqual(caret().maxY, start.maxY, accuracy: 1, source)
+            }
+        }
+    }
+
     func testLeavingTheEdgeReleasesTheWritingPosition() {
         let source = "# Plan\n\n[toc]"
         withEditor(source) { container, _ in

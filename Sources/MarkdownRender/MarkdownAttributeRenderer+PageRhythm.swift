@@ -82,6 +82,11 @@ extension MarkdownAttributeRenderer {
         MarkdownPageRhythm(metrics: metrics).gap(from: .panel, to: .text(inItem: false), acrossEmptyLine: true)
     }
 
+    public func gapAfterGeneratedBlock(isRule: Bool) -> CGFloat {
+        guard isRule else { return 0 }
+        return MarkdownPageRhythm(metrics: metrics).gap(from: .rule, to: .text(inItem: false), acrossEmptyLine: false)
+    }
+
     /// Match the eventual paragraph while an input method owns the draft.
     /// There is no parse of the provisional text to style the blank line.
     public func provisionalParagraphBreaks(_ breaks: String, beforePanel: Bool) -> NSAttributedString {

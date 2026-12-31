@@ -60,7 +60,7 @@ public struct MarkdownPageDecorations {
     private static let overrun: CGFloat = 40
 
     /// The place of the text in a line, without the space above and below it.
-    private func band(ofLineAt location: Int) -> (top: CGFloat, bottom: CGFloat)? {
+    private func band(ofLineAt location: Int, allowsTrailingCaret: Bool = false) -> (top: CGFloat, bottom: CGFloat)? {
         let line = source.lineRange(for: NSRange(location: location, length: 0))
         guard line.length > 0 else { return nil }
         let first = layoutManager.glyphIndexForCharacter(at: line.location)
@@ -72,7 +72,8 @@ public struct MarkdownPageDecorations {
         // A line that is as high as a drawing in it: its used rect is only as high as the caret.
         if let style, style.minimumLineHeight > 0 {
             top = MarkdownBlockMetrics.reservedBand(
-                in: layoutManager.lineFragmentRect(forGlyphAt: first, effectiveRange: nil), style: style
+                in: layoutManager.lineFragmentRect(forGlyphAt: first, effectiveRange: nil),
+                style: style, allowsTrailingCaret: allowsTrailingCaret
             )
             bottom = top
         } else {
@@ -100,7 +101,8 @@ public struct MarkdownPageDecorations {
 
     /// The rule for the thematic break in `range`. It starts where the line would.
     public func rule(at range: NSRange) -> CGRect? {
-        guard range.location < text.length, let band = band(ofLineAt: range.location) else { return nil }
+        guard range.location < text.length, let band = band(ofLineAt: range.location, allowsTrailingCaret: true)
+        else { return nil }
         let style = text.attribute(.paragraphStyle, at: range.location, effectiveRange: nil) as? NSParagraphStyle
         let leading = style?.firstLineHeadIndent ?? 0
         let top = ((band.top + band.bottom - metrics.ruleWidth) / 2).rounded()
