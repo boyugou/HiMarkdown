@@ -227,8 +227,7 @@ final class WorkspaceFolderServiceTests: XCTestCase {
     func testFileContentsReadsTextAndSkipsUnreadable() throws {
         try "hello".write(to: fixture.root.appendingPathComponent("note.md"), atomically: true, encoding: .utf8)
         let missing = fixture.root.appendingPathComponent("ghost.md")
-        let contents = makeService().fileContents(
-            in: fixture.root,
+        let contents = read(
             files: [fixture.root.appendingPathComponent("note.md"), missing]
         )
         XCTAssertEqual(contents.count, 1)
@@ -242,7 +241,7 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             try "content \(i)".write(to: u, atomically: true, encoding: .utf8)
             urls.append(u)
         }
-        let read = makeService().fileContents(in: fixture.root, files: urls, maxFiles: 3)
+        let read = self.read(files: urls, maxFiles: 3)
         XCTAssertEqual(read.count, 3, "reads at most maxFiles")
     }
 
@@ -253,16 +252,62 @@ final class WorkspaceFolderServiceTests: XCTestCase {
             try String(repeating: "x", count: 100).write(to: u, atomically: true, encoding: .utf8)
             urls.append(u)
         }
-        // Budget allows ~2 files of 100 bytes before the next read is skipped.
-        let read = makeService().fileContents(in: fixture.root, files: urls, maxTotalBytes: 150)
-        XCTAssertLessThanOrEqual(read.count, 2)
+        let read = self.read(files: urls, maxTotalBytes: 150)
+        XCTAssertEqual(read.map(\.url), [urls[0]])
     }
 
     func testFileContentsSkipsOversizedFiles() throws {
         let big = fixture.root.appendingPathComponent("big.md")
         try String(repeating: "a", count: 50).write(to: big, atomically: true, encoding: .utf8)
-        let contents = makeService().fileContents(in: fixture.root, files: [big], maxBytes: 10)
+        let contents = read(files: [big], maxBytes: 10)
         XCTAssertTrue(contents.isEmpty)
+    }
+
+    func testOpenDraftsStayInOrderAfterTheDiskBudgetRunsOut() throws {
+        let urls = (0..<4).map { fixture.root.appendingPathComponent("\($0).md") }
+        for url in urls {
+            try "猫".write(to: url, atomically: true, encoding: .utf8)
+        }
+        let read = self.read(files: urls, maxFiles: 2, maxTotalBytes: 3, drafts: [
+            urls[0].standardizedFileURL.path: "First draft",
+            urls[3].standardizedFileURL.path: "Last draft"
+        ])
+        XCTAssertEqual(read.map(\.url), [urls[0], urls[1], urls[3]])
+        XCTAssertEqual(read.map(\.text), ["First draft", "猫", "Last draft"])
+    }
+
+    func testSearchSkipsIncompleteFilesAndCanStopAtTheFirstResult() throws {
+        let names = ["large.md", "binary.md", "first.md", "second.md"]
+        let files = names.map { fixture.root.appendingPathComponent($0) }
+        try Data(repeating: 97, count: 13).write(to: files[0])
+        try Data([0xFF]).write(to: files[1])
+        try Data("One".utf8).write(to: files[2])
+        try Data("Two".utf8).write(to: files[3])
+        let entries = read(files: files, maxBytes: 12, maxTotalBytes: 6)
+        XCTAssertEqual(entries.map(\.text), ["One"])
+        let input = WorkspaceSearchInput(accessURL: fixture.root, files: Array(files.suffix(2)), openTexts: [:])
+        var visited: [String] = []
+        WorkspaceFolderService.visitSearchFiles(in: input) { _, text in
+            visited.append(text)
+            return false
+        }
+        XCTAssertEqual(visited, ["One"])
+    }
+
+    private func read(
+        files: [URL], maxBytes: Int = 1024, maxFiles: Int = 100, maxTotalBytes: Int = 8192,
+        drafts: [String: String] = [:]
+    ) -> [(url: URL, text: String)] {
+        let root = makeService().resolvedAccessURL(for: fixture.root)
+        let input = WorkspaceSearchInput(accessURL: root, files: files, openTexts: drafts)
+        var entries: [(URL, String)] = []
+        WorkspaceFolderService.visitSearchFiles(
+            in: input, maxBytes: maxBytes, maxFiles: maxFiles, maxTotalBytes: maxTotalBytes
+        ) { url, text in
+            entries.append((url, text))
+            return true
+        }
+        return entries
     }
 
     func testRefreshPicksUpNewFile() throws {

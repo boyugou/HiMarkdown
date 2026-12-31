@@ -300,11 +300,8 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         return false
     }
 
-    /// Strips spelling, grammar, and correction matches that land inside a
-    /// Markdown code span, fenced/indented code block, or math block. NSTextView
-    /// calls this after the system spell checker reports results; returning a
-    /// filtered list suppresses the red underlines on identifiers, function
-    /// names, and other non-prose tokens.
+    /// Filter matches against the same ranges used when drawing underlines.
+    /// AppKit can deliver separate results for many small pieces of one page.
     func textView(
         _ view: NSTextView,
         didCheckTextIn range: NSRange,
@@ -314,12 +311,11 @@ final class MarkdownEditorCoordinator: NSObject, NSTextViewDelegate {
         orthography: NSOrthography,
         wordCount: Int
     ) -> [NSTextCheckingResult] {
-        guard let container = view.hiMarkdownContainer,
-              let document = container.lastRenderedDocument else {
+        guard !results.isEmpty,
+              let codeRanges = view.hiMarkdownContainer?.spellCheckLayoutDelegate.exclusionIndex else {
             return results
         }
         let suppress: NSTextCheckingResult.CheckingType = [.spelling, .grammar, .correction]
-        let codeRanges = MarkdownCodeRangeIndex(document: document)
         return results.filter { result in
             // Keep non-spelling matches (dashes, links, quotes…) untouched.
             guard suppress.contains(result.resultType) else { return true }

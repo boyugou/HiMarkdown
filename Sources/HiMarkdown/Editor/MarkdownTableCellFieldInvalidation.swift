@@ -6,22 +6,46 @@ enum TableCellSaveOption {
 
 extension MarkdownTextView {
     func cancelPendingTableCellOpen() {
-        pendingTableCellOpen?.cancel()
         pendingTableCellOpen = nil
     }
 
-    /// Only the most recent click or keyboard move may take focus after layout.
+    /// Keep the host in the responder chain while AppKit releases the previous
+    /// field. An already queued key can arrive before the dispatch callback.
     func scheduleTableCellOpen(_ open: @escaping (MarkdownTextView) -> Void) {
-        cancelPendingTableCellOpen()
-        let work = DispatchWorkItem { [weak self] in
-            guard let self, self.window != nil else { return }
-            self.pendingTableCellOpen = nil
-            self.isOpeningTableCell = true
-            defer { self.isOpeningTableCell = false }
-            open(self)
+        let scheduled = pendingTableCellOpen != nil
+        pendingTableCellOpen = open
+        if let window, window.firstResponder !== self, !window.makeFirstResponder(self) {
+            cancelPendingTableCellOpen()
+            return
         }
-        pendingTableCellOpen = work
-        DispatchQueue.main.async(execute: work)
+        if !scheduled {
+            DispatchQueue.main.async { [weak self] in self?.openPendingTableCell() }
+        }
+    }
+
+    /// The first key and the next run loop turn consume the same request.
+    /// A newer click replaces it and a foreign edit or focus change cancels it.
+    @discardableResult
+    func openPendingTableCell() -> MarkdownTableNativeFieldEditor? {
+        guard let open = pendingTableCellOpen else { return nil }
+        pendingTableCellOpen = nil
+        guard window?.firstResponder === self else { return nil }
+        isOpeningTableCell = true
+        defer { isOpeningTableCell = false }
+        open(self)
+        guard let editor = activeTableCellField?.currentEditor() as? MarkdownTableNativeFieldEditor,
+              window?.firstResponder === editor else { return nil }
+        return editor
+    }
+
+    /// A key may reach the responder before the dispatch callback. Text input
+    /// services can also send a new insertion or composition without a key.
+    /// Never redirect an explicit document range to an unrelated cell offset.
+    func deliverToPendingTableCell(_ input: (MarkdownTableNativeFieldEditor) -> Void) -> Bool {
+        guard pendingTableCellOpen != nil else { return false }
+        if let editor = openPendingTableCell() { input(editor) }
+        // Even if the grid disappeared, leave the previous document selection intact.
+        return true
     }
 }
 

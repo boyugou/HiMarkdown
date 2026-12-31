@@ -138,9 +138,9 @@ struct MarkdownQuotedRow {
         }
         switch source.character(at: content.location) {
         case 0x20, 0x09, 0x23:
-            if let heading = renderer.parser.parseATXHeadingLine(source.substring(with: content)),
-               case .heading(let level) = heading.kind {
-                return heading.isEmptyHeading ? .text(inItem: false) : .heading(level: level)
+            let text = source.substring(with: content)
+            if let heading = renderer.parser.parseATXHeadingLine(text), case .heading(let level) = heading.kind {
+                return heading.hasHeadingSize(in: text as NSString) ? .heading(level: level) : .text(inItem: false)
             }
         default: break
         }

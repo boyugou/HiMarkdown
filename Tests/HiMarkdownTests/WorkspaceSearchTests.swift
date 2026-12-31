@@ -47,6 +47,53 @@ final class WorkspaceSearchTests: XCTestCase {
         XCTAssertEqual(matches[1].range, NSRange(location: 11, length: 4))
     }
 
+    func testExcerptsKeepDistantHitsVisibleAndNavigateToOriginalOffsets() throws {
+        let start = "Intro 🌕\r\n"
+        let prefix = String(repeating: "潮汐观测记录", count: 35) + "👩🏽‍🔬" + String(repeating: "水", count: 20)
+        let first = start + prefix
+        let second = first + "Lagoon" + String(repeating: " near the coast", count: 30)
+        let text = second + "lagoon at sunset"
+        let found = WorkspaceSearch.search(query: "lagoon", in: [(url("a.md"), text)])
+        let matches = try XCTUnwrap(found.first?.matches)
+        XCTAssertEqual(matches.map(\.lineNumber), [2, 2])
+        XCTAssertEqual(matches.map(\.documentRange.location), [first.utf16.count, second.utf16.count])
+        for hit in matches {
+            let highlight = try XCTUnwrap(Range(hit.range, in: hit.lineText))
+            let original = try XCTUnwrap(Range(hit.documentRange, in: text))
+            XCTAssertEqual(hit.lineText[highlight], text[original])
+            XCTAssertLessThan(hit.range.location, 35)
+            XCTAssertLessThan(hit.lineText.utf16.count, 160)
+            XCTAssertFalse(hit.lineText.contains("�"))
+        }
+        XCTAssertTrue(matches[0].lineText.hasPrefix("…👩🏽‍🔬"))
+        XCTAssertTrue(matches[1].lineText.hasSuffix("at sunset"))
+    }
+
+    func testSearchIndentationAndLongRegexOnlyAffectThePreview() throws {
+        let indent = "\t\t\t  \t\t"
+        let body = String(repeating: "rolling hills ", count: 70)
+        let result = WorkspaceSearch.search(
+            query: "rolling.*", in: [(url("a.md"), indent + body)], options: .init(regex: true)
+        )
+        let hit = try XCTUnwrap(result.first?.matches.first)
+        XCTAssertEqual(hit.documentRange, NSRange(location: indent.utf16.count, length: body.utf16.count))
+        XCTAssertTrue(hit.lineText.hasPrefix("rolling hills"))
+        XCTAssertTrue(hit.lineText.hasSuffix("…"))
+        let highlight = try XCTUnwrap(Range(hit.range, in: hit.lineText))
+        XCTAssertEqual(hit.lineText[highlight], hit.lineText.dropLast())
+    }
+
+    func testRegexLimitFallsInsideALineAndSkipsZeroLengthMatches() throws {
+        let total = WorkspaceSearch.matchLimit
+        let body = String(repeating: "1.", count: total * 5)
+        let results = WorkspaceSearch.search(
+            query: "[0-9]|(?=\\.)", in: [(url("a.md"), "0"), (url("b.md"), body)], options: .init(regex: true)
+        )
+        let last = try XCTUnwrap(results.last?.matches)
+        XCTAssertEqual(last.count, total - 1)
+        XCTAssertEqual(last.last?.documentRange, NSRange(location: (total - 2) * 2, length: 1))
+    }
+
     func testSameNameResultsCarryDistinctWorkspacePaths() {
         let folders = ["North", "South"]
         let contents = folders.map { (url("\($0)/Reports/Detail note.md"), "Same tide observation") }

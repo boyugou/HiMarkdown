@@ -16,6 +16,7 @@ extension MarkdownTextView {
     override func resignFirstResponder() -> Bool {
         let resigned = super.resignFirstResponder()
         if resigned {
+            cancelPendingTableCellOpen()
             markdownContainer?.pendingEmphasisPair = nil
             wikilinkNames.completion.close()
             markdownContainer?.editorFocusChanged?(.elsewhere)

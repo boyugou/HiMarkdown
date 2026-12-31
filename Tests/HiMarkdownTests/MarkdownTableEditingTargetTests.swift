@@ -69,6 +69,74 @@ final class MarkdownTableEditingTargetTests: XCTestCase {
         )
     }
 
+    func testBindingUpdateBetweenAppendingARowAndPublishingCannotRollBackTheEdit() async throws {
+        let original = "| A | B |\n| :- | -: |\n\n"
+        var model = original
+        let session = UUID()
+        let editor = MarkdownEditorView(
+            text: Binding(get: { model }, set: { model = $0 }),
+            documentSessionID: session,
+            openDocumentSessionIDs: [session]
+        )
+        let host = makeMarkdownTextViewFocusedEditor()
+        let container = host.container
+        let view = container.textView
+        let coordinator = editor.makeCoordinator()
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        editor.updateEditor(container, coordinator: coordinator)
+        container.applyMarkdownRendering(preservingSelection: true)
+        container.ensureFullDocumentLayout()
+
+        XCTAssertTrue(view.openTableCellEditor(carrierLocation: 0, displayRow: 0, displayColumn: 1))
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        let input = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
+        input.selectAll(nil)
+        input.insertText("你好", replacementRange: input.selectedRange())
+        // Focus changes can update the representable before the outer command
+        // has delivered its final text to the binding.
+        let expected = "| A | 你好 |\n| :- | -: |\n|    |    |\n\n"
+        container.withStructuredEdit {
+            input.doCommand(by: #selector(NSResponder.insertTab(_:)))
+            XCTAssertEqual(model, original)
+            XCTAssertEqual(view.string, expected)
+            editor.updateEditor(container, coordinator: coordinator)
+            XCTAssertEqual(view.string, expected)
+        }
+        XCTAssertEqual(model, expected)
+        let next = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
+        XCTAssertEqual(next.owningCell?.editContext?.displayRow, 1)
+        XCTAssertEqual(next.owningCell?.editContext?.column, 0)
+        next.undoDraft(nil)
+        XCTAssertEqual(model, original)
+        XCTAssertEqual(view.string, original)
+        let restored = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
+        restored.redoDraft(nil)
+        XCTAssertEqual(model, expected)
+        XCTAssertEqual(view.string, expected)
+    }
+
+    func testDifferentSourceDuringACommandIsStillAnExternalReplacement() {
+        for modelChangedFirst in [false, true] {
+            var model = "Old"
+            let host = makeMarkdownTextViewFocusedEditor()
+            let container = host.container
+            let view = container.textView
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { model }, set: { model = $0 }))
+            view.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            container.updateText(model)
+            if modelChangedFirst { model = "Changed externally" }
+            container.withStructuredEdit {
+                view.insertText("!", replacementRange: NSRange(location: 3, length: 0))
+                if !modelChangedFirst { model = "Changed externally" }
+                container.updateTextDeferringRender(model)
+            }
+            XCTAssertEqual(view.string, "Changed externally")
+            XCTAssertEqual(model, "Changed externally")
+        }
+    }
+
     func testUndoAfterTabAndEscapeRestoresTheEditedCellForTyping() async throws {
         let intro = "Paragraph before the grid.\n\n"
         let table = "| Station | Observation | Count |\n| --- | --- | --- |\n| North pool | Checked | 8 |\n| Outer ledge | Pending | 17 |"
