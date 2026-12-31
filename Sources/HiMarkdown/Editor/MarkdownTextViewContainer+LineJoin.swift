@@ -47,8 +47,14 @@ extension MarkdownTextViewContainer {
     /// Deletes or types over a selection of several lines. No marker of the line behind it stays
     /// in the text, and numbered items are numbered again.
     func replaceSelectedLines(in range: NSRange, with text: String, actionName: String? = nil) -> Bool {
-        guard !isApplyingStructuredEdit, textView.isEditable, !textView.hasMarkedText(),
-              textView.formattedComposition == nil, !sourceCodeMode, !textView.isPerformingDrop,
+        guard !isApplyingStructuredEdit, textView.formattedComposition == nil else { return false }
+        return joinSelectedLines(in: range, with: text, actionName: actionName)
+    }
+
+    /// Native typing and a committed input-method replacement both start
+    /// from the original lines, before the selection was temporarily hidden.
+    func joinSelectedLines(in range: NSRange, with text: String, actionName: String? = nil) -> Bool {
+        guard textView.isEditable, !textView.hasMarkedText(), !sourceCodeMode, !textView.isPerformingDrop,
               textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true,
               singleSelectedRange() == range, text.last?.isNewline != true else { return false }
         let source = textView.string

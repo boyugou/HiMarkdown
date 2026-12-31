@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -8,6 +9,171 @@ import XCTest
 /// must accept that composition first; otherwise the input context and the
 /// storage disagree about what is still being composed.
 final class MarkdownTextViewContainerCompositionTests: XCTestCase {
+    @MainActor
+    func testCancellingConversionRestoresTheSelectionWithoutDeletingOrPublishingIt() throws {
+        for (text, selected, sourceMode) in [
+            ("**Moon**", "**Moon**", false), ("**Moon**", "Moon", false),
+            ("你好", "你好", false), ("**Moon**", "**Moon**", true),
+            ("One\n\n👩🏽‍🚀 two", "\n\n👩🏽‍🚀", true), ("Note 👩🏽‍🚀!", "👩🏽‍🚀", false)
+        ] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            let container = editor.container
+            let view = container.textView
+            container.sourceCodeMode = sourceMode
+            container.updateText(text)
+            let selection = (text as NSString).range(of: selected)
+            view.setSelectedRange(selection)
+            let undo = try XCTUnwrap(view.undoManager)
+            undo.removeAllActions()
+            var changes: [String] = []
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { text }, set: { changes.append($0) }))
+            view.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            let here = NSRange(location: NSNotFound, length: 0)
+            for cancelWithInsert in [false, true] {
+                view.setMarkedText("n", selectedRange: NSRange(location: 1, length: 0), replacementRange: here)
+                view.setMarkedText(
+                    "ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: view.markedRange()
+                )
+                container.updateTextDeferringRender(text)
+                XCTAssertTrue(view.hasMarkedText())
+                if cancelWithInsert {
+                    view.insertText("", replacementRange: view.markedRange())
+                } else {
+                    view.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: here)
+                }
+                XCTAssertFalse(view.hasMarkedText())
+                XCTAssertNil(view.sourceBeforeComposition)
+                XCTAssertEqual(view.string, text)
+                XCTAssertEqual(view.selectedRange(), selection)
+                XCTAssertFalse(undo.canUndo)
+                XCTAssertTrue(changes.allSatisfy { $0 == text }, "Autosave saw \(changes)")
+            }
+        }
+    }
+
+    @MainActor
+    func testCancellingAfterAPartialConversionDiscardsUnmarkedSyllablesToo() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        let text = "**Moon**"
+        editor.container.updateText(text)
+        let selection = (text as NSString).range(of: "Moon")
+        view.setSelectedRange(selection)
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.removeAllActions()
+        let here = NSRange(location: NSNotFound, length: 0)
+        view.setMarkedText("nihao", selectedRange: NSRange(location: 5, length: 0), replacementRange: here)
+        let first = NSRange(location: selection.location, length: 2)
+        view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0), replacementRange: first)
+        XCTAssertEqual(view.string, "**你hao**")
+        view.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: here)
+        XCTAssertEqual(view.string, text)
+        XCTAssertEqual(view.selectedRange(), selection)
+        XCTAssertFalse(undo.canUndo)
+    }
+
+    @MainActor
+    func testAcceptedConversionJoinsListItemsJustLikeTypingOverTheSameLines() throws {
+        for (original, sourceMode, expected) in [
+            ("- a\n- b\n- c", false, "- a\n- 你c"),
+            ("1. a\n2. b\n3. c\n4. d", false, "1. a\n2. 你c\n3. d"),
+            ("- a\n- b\n- c", true, "- a\n- 你- c")
+        ] {
+            let editor = makeMarkdownTextViewFocusedEditor()
+            let container = editor.container
+            let view = container.textView
+            container.sourceCodeMode = sourceMode
+            container.updateText(original)
+            let selection = (original as NSString).range(of: "b\n")
+            view.setSelectedRange(selection)
+            let undo = try XCTUnwrap(view.undoManager)
+            undo.removeAllActions()
+            let here = NSRange(location: NSNotFound, length: 0)
+            view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: here)
+            view.insertText("你", replacementRange: here)
+            XCTAssertEqual(view.string, expected)
+            undo.undo()
+            XCTAssertEqual(view.string, original)
+            XCTAssertEqual(view.selectedRange(), selection)
+            XCTAssertFalse(undo.canUndo)
+            undo.redo()
+            XCTAssertEqual(view.string, expected)
+        }
+    }
+
+    @MainActor
+    func testReconversionCanIncludeANeighborWithoutLosingTheOriginalSelection() throws {
+        for (range, expected) in [
+            (NSRange(location: 1, length: 3), "A你EF"), (NSRange(location: 0, length: 3), "你DEF"),
+            (NSRange(location: 0, length: 4), "你EF")
+        ] {
+            for cancel in [true, false] {
+                let editor = makeMarkdownTextViewFocusedEditor()
+                let original = "ABCDEF"
+                let view = editor.container.textView
+                let selection = NSRange(location: 1, length: 2)
+                editor.container.updateText(original)
+                view.setSelectedRange(selection)
+                let undo = try XCTUnwrap(view.undoManager)
+                undo.removeAllActions()
+                let here = NSRange(location: NSNotFound, length: 0)
+                view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: here)
+                view.setMarkedText("你", selectedRange: NSRange(location: 1, length: 0), replacementRange: range)
+                XCTAssertEqual(view.string, expected)
+                if cancel {
+                    view.setMarkedText("", selectedRange: NSRange(location: 0, length: 0), replacementRange: here)
+                } else {
+                    view.unmarkText()
+                    XCTAssertEqual(view.string, expected)
+                    undo.undo()
+                }
+                XCTAssertEqual(view.string, original)
+                XCTAssertEqual(view.selectedRange(), selection)
+                XCTAssertFalse(undo.canUndo)
+            }
+        }
+    }
+
+    @MainActor
+    func testAcceptingTheSameTextLeavesTheCaretAfterItWithoutAddingUndo() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        editor.container.updateText("你好！")
+        view.setSelectedRange(NSRange(location: 0, length: 2))
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.removeAllActions()
+        let here = NSRange(location: NSNotFound, length: 0)
+        view.setMarkedText("nihao", selectedRange: NSRange(location: 5, length: 0), replacementRange: here)
+        view.insertText("你好", replacementRange: here)
+        XCTAssertEqual(view.string, "你好！")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 2, length: 0))
+        XCTAssertFalse(undo.canUndo)
+    }
+
+    @MainActor
+    func testAcceptingAReplacementInsideBoldIsOneEditAndUndoRestoresTheSelection() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let view = editor.container.textView
+        let text = "**Moon**"
+        editor.container.updateText(text)
+        let selection = (text as NSString).range(of: "Moon")
+        view.setSelectedRange(selection)
+        let undo = try XCTUnwrap(view.undoManager)
+        undo.removeAllActions()
+        let here = NSRange(location: NSNotFound, length: 0)
+        view.setMarkedText("yue", selectedRange: NSRange(location: 3, length: 0), replacementRange: here)
+        view.insertText("月", replacementRange: here)
+        XCTAssertEqual(view.string, "**月**")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: 3, length: 0))
+        undo.undo()
+        XCTAssertEqual(view.string, text)
+        XCTAssertEqual(view.selectedRange(), selection)
+        XCTAssertFalse(undo.canUndo)
+        undo.redo()
+        XCTAssertEqual(view.string, "**月**")
+    }
+
     @MainActor
     func testPinyinUsesTheSizeOfTheTextBeingEditedBeforeCommit() throws {
         for (marked, sourceMode) in [
@@ -48,6 +214,7 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
             view.insertText("你好", replacementRange: here)
             container.applyMarkdownRendering(preservingSelection: true)
             XCTAssertFalse(view.hasMarkedText())
+            XCTAssertNil(view.sourceBeforeComposition, marked)
             XCTAssertEqual(view.string, marked.replacingOccurrences(of: "‸", with: "你好"))
             XCTAssertEqual(try size(at: start), expectedSize, accuracy: 0.1, marked)
             view.undoManager?.undo()

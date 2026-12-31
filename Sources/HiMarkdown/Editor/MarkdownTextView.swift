@@ -85,10 +85,12 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
 
     override func didChangeText() {
         super.didChangeText()
+        if sourceBeforeComposition != nil, !hasMarkedText() { sourceBeforeComposition = nil }
         invalidateSourceLineNumbers()
     }
 
     override func unmarkText() {
+        defer { sourceBeforeComposition = nil }
         if formattedComposition != nil, hasMarkedText() {
             let marked = markedRange()
             let candidate = (string as NSString).substring(with: marked)
