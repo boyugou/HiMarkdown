@@ -149,8 +149,32 @@ public struct MarkupVisibilityPolicy {
         isActive(range) ? .revealed : .concealed
     }
 
+    #if canImport(AppKit)
+    /// The two outside edges belong to the surrounding prose. Once inside,
+    /// the user can edit the text and the literal delimiters. Empty pairs
+    /// and graphics have no editable label to enter this way.
+    public static func hasEditableBody(_ span: MarkdownSpan) -> Bool {
+        guard span.contentRange.length > 0, span.openingMarkupRange.length > 0,
+              span.closingMarkupRange.length > 0 else { return false }
+        switch span.kind {
+        case .strong, .emphasis, .strongEmphasis, .code, .strikethrough, .link, .wikilink,
+             .highlight, .subscriptText, .superscriptText, .htmlUnderline, .htmlInlineTag:
+            return true
+        default:
+            return false
+        }
+    }
+    #endif
+
     public func visibility(for span: MarkdownSpan) -> MarkupVisibility {
-        isActive(span.sourceRange) ? .revealed : .concealed
+        #if canImport(AppKit)
+        if Self.hasEditableBody(span) {
+            return isActive(span.sourceRange, includingUpperBoundCaret: false, includingLowerBoundCaret: false)
+                ? .revealed
+                : .concealed
+        }
+        #endif
+        return isActive(span.sourceRange) ? .revealed : .concealed
     }
 
     public func revealClass(for span: MarkdownSpan) -> MarkdownSpanRevealClass {
@@ -165,6 +189,18 @@ public struct MarkupVisibilityPolicy {
     public func visibility(for span: MarkdownSpan, in source: String) -> MarkupVisibility {
         switch revealClass(for: span) {
         case .localReveal:
+            #if canImport(AppKit)
+            // A link wrapped around an image has no visible label to step
+            // into. Reveal its source at the edge, just like a bare image.
+            if case .link = span.kind, isActive(span.sourceRange), span.contentRange.length >= 2 {
+                let text = source as NSString
+                let start = span.contentRange.location
+                if start >= 0, start < text.length - 1,
+                   text.character(at: start) == 0x21, text.character(at: start + 1) == 0x5B {
+                    return .revealed
+                }
+            }
+            #endif
             return visibility(for: span)
         case .lineScopedMarkup:
             if isActive(span.sourceRange) {
@@ -222,9 +258,12 @@ public struct MarkupVisibilityPolicy {
         isActive(range)
     }
 
-    private func isActive(_ sourceRange: NSRange, includingUpperBoundCaret: Bool = true) -> Bool {
+    private func isActive(
+        _ sourceRange: NSRange, includingUpperBoundCaret: Bool = true, includingLowerBoundCaret: Bool = true
+    ) -> Bool {
         activeRanges.contains { activeRange in
             if activeRange.length == 0 {
+                if !includingLowerBoundCaret, activeRange.location == sourceRange.location { return false }
                 if NSLocationInRange(activeRange.location, sourceRange) { return true }
                 return includingUpperBoundCaret && activeRange.location == sourceRange.upperBound
             }

@@ -37,7 +37,8 @@ extension MarkdownTextViewContainer {
         for span in spans where span.contentRange.length < span.sourceRange.length {
             let whole = span.sourceRange
             let touches = whole.location <= caret && caret <= NSMaxRange(whole)
-            if touches, !forward, caret == NSMaxRange(whole), case .link = span.kind { return nil }
+            if touches, !forward, caret == NSMaxRange(whole), case .link = span.kind,
+               !textView.isConcealedMarkup(at: caret - 1) { return nil }
             if touches, case .image = span.kind { return nil }
             guard NSIntersectionRange(side, whole).length > 0 else { continue }
             switch span.kind {

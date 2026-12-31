@@ -80,8 +80,15 @@ public struct MarkdownFormattedSelection {
     public func deletion(fromCaretAt caret: Int) -> Deletion? {
         let styles = emptied.reversed().map { MarkdownInlineStyle.styles(of: $0.kind) }
         if source.rangeOfComposedCharacterSequence(at: selection.location) == selection {
-            // The address of a link is worth keeping while someone rewrites its text.
-            guard !styles.isEmpty, !styles.contains(where: \.isEmpty) else { return nil }
+            guard !styles.isEmpty else { return nil }
+            // Leave a link's address in place but take empty inner styles with
+            // their last character. [**x**](d) should become [](d), not [****](d).
+            if styles.contains(where: \.isEmpty) {
+                let inner = emptied.prefix { !MarkdownInlineStyle.styles(of: $0.kind).isEmpty }
+                guard !inner.isEmpty else { return nil }
+                let gone = inner.reduce(selection) { NSUnionRange($0, $1.sourceRange) }
+                return Deletion(edit: Self.plainDeletion(of: gone), format: nil)
+            }
         } else if emptied.isEmpty {
             let forward = caret == selection.location
             // Markers that can close again at another place are repaired below, together with the

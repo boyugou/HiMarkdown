@@ -43,7 +43,7 @@ public extension MarkdownAttributeRenderer {
                 if linkRange.location > NSMaxRange(restrictedTo) { break }
                 if !MarkdownRenderRange.intersects(linkRange, restrictedTo) { continue }
             }
-            let visibility = visibilityPolicy.visibility(for: linked.link)
+            let visibility = visibilityPolicy.visibility(for: linked.link, in: document.source)
             if visibility != .concealed {
                 applyImageAttachmentIfAvailable(
                     to: attributed, span: linked.image, width: width, imageBaseURL: imageBaseURL, visibility: visibility

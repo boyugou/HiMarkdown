@@ -31,11 +31,21 @@ extension MarkdownTextViewContainer {
               // Undo and Redo delete text as well, and know what to restore.
               textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true,
               let caret = singleSelectedRange(), caret.length == 0,
-              caret.location == range.location || caret.location == NSMaxRange(range),
-              let deletion = formattedSelection(in: range)?.deletion(fromCaretAt: caret.location) else { return false }
+              caret.location == range.location || caret.location == NSMaxRange(range) else { return false }
+        let target = textView.displayedInlineStep(in: range, from: caret) ?? range
+        let edge = caret.location == range.location ? target.location : NSMaxRange(target)
+        guard let deletion = formattedSelection(in: target)?.deletion(fromCaretAt: edge) else {
+            guard target != range else { return false }
+            apply(
+                replacementString: "",
+                replacementRange: target,
+                selectedRangeAfterEdit: NSRange(location: target.location, length: 0)
+            )
+            return true
+        }
         if let edit = deletion.edit {
             apply(edit)
-            hold(deletion.format)
+            hold(target == range ? deletion.format : nil)
         } else {
             textView.setSelectedRange(NSRange(location: deletion.caret, length: 0))
         }

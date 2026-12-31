@@ -76,6 +76,76 @@ final class MarkdownCaretSettlingTests: XCTestCase {
         }
     }
 
+    func testArrowsReturningToProseDoNotStrandTheNextKeyInsideFormatting() {
+        for markup in [
+            "[plan](docs/plan.md)", "[[Meeting|plan]]", "[**计划**](章.md)", "**Fri**", "`pwd`",
+            "*yes*", "~~later~~", "==明天==", "***both***", "_later_", "[one](a)[two](b)"
+        ] {
+            let source = "See " + markup + " today"
+            let item = (source as NSString).range(of: markup)
+            for fromRight in [true, false] {
+                withEditor(source) { view in
+                    let edge = fromRight ? NSMaxRange(item) : item.location
+                    let start = NSRange(location: edge + (fromRight ? 1 : -1), length: 0)
+                    view.setSelectedRange(start)
+                    renderAndLayOut(view)
+                    if fromRight { view.moveLeft(nil) } else { view.moveRight(nil) }
+                    renderAndLayOut(view)
+                    XCTAssertEqual(view.selectedRange(), NSRange(location: edge, length: 0), source)
+                    XCTAssertTrue(view.isConcealedMarkup(at: NSMaxRange(item) - 1), source)
+                    if fromRight { view.moveRight(nil) } else { view.moveLeft(nil) }
+                    renderAndLayOut(view)
+                    XCTAssertEqual(view.selectedRange(), start, source)
+                    view.insertText("!", replacementRange: view.selectedRange())
+                    XCTAssertEqual(view.string, (source as NSString).replacingCharacters(in: start, with: "!"))
+                }
+            }
+        }
+    }
+
+    func testASecondInwardKeyStillEditsTheLinkLabel() {
+        let source = "See [plan](docs/plan.md) now"
+        let label = (source as NSString).range(of: "plan")
+        withEditor(source) { view in
+            let end = (source as NSString).range(of: "now").location
+            view.setSelectedRange(NSRange(location: end, length: 0))
+            renderAndLayOut(view)
+            view.moveLeft(nil)
+            renderAndLayOut(view)
+            view.moveLeft(nil)
+            renderAndLayOut(view)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: NSMaxRange(label), length: 0))
+            XCTAssertFalse(view.isConcealedMarkup(at: end - 2))
+            view.insertText("s", replacementRange: view.selectedRange())
+            XCTAssertEqual(view.string, "See [plans](docs/plan.md) now")
+        }
+    }
+
+    func testLinkedImageDoesNotExposeInvisibleAltTextToDeletion() {
+        let item = "[![alt](missing-local.png)](x)"
+        let source = "See " + item + " today"
+        withEditor(source) { view in
+            for caret in [4, 4 + item.utf16.count] {
+                view.setSelectedRange(NSRange(location: caret, length: 0))
+                renderAndLayOut(view)
+                XCTAssertFalse(view.isConcealedMarkup(at: 4))
+                XCTAssertFalse(view.isConcealedMarkup(at: 4 + item.utf16.count - 1))
+                XCTAssertNil(view.inlineBody(beside: caret, forward: caret == 4))
+            }
+        }
+    }
+
+    func testAnEmptyLinkRemainsEditableFromTheEnd() {
+        let source = "See [](docs/new.md)"
+        withEditor(source) { view in
+            view.setSelectedRange(NSRange(location: source.utf16.count, length: 0))
+            renderAndLayOut(view)
+            XCTAssertFalse(view.isConcealedMarkup(at: 4))
+            view.moveLeft(nil)
+            XCTAssertEqual(view.selectedRange().location, source.utf16.count - 1)
+        }
+    }
+
     func testMovingByWordLeavesAHiddenMarker() {
         withEditor("First\n\n- [x] task") { textView in
             textView.setSelectedRange(NSRange(location: 13, length: 0))

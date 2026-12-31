@@ -13,6 +13,55 @@ final class MarkdownCaretDeletionTests: XCTestCase {
     private static let lineEnd = #selector(NSResponder.deleteToEndOfLine(_:))
     private static let back = #selector(NSResponder.deleteBackward(_:))
 
+    func testDeletingBesideFoldedTextEditsTheVisibleCharacter() {
+        assertDeletions(Self.back, [
+            ("See [plan](docs/plan.md)^ today", "See [pla^](docs/plan.md) today"),
+            ("See [👨‍👦](d)^ now", "See [^](d) now"),
+            ("See [**计划**](d)^ now", "See [**计^**](d) now"),
+            ("See [**x**](d)^ now", "See [^](d) now"),
+            ("See [**x^**](d) now", "See [^](d) now"),
+            ("See [cafe\u{301}](d)^ now", "See [caf^](d) now"),
+            ("Due **Fri**^ noon", "Due **Fr^** noon"),
+            ("Run `pwd`^ first", "Run `pw^` first")
+        ])
+        assertDeletions(#selector(NSResponder.deleteForward(_:)), [
+            ("See ^[plan](docs/plan.md) today", "See [^lan](docs/plan.md) today"),
+            ("See ^[👩🏽‍💻x](d) now", "See [^x](d) now"),
+            ("See ^[~~🇧🇷~~](d) now", "See [^](d) now"),
+            ("Due ^**Fri** noon", "Due **^ri** noon")
+        ])
+    }
+
+    func testExtendingIntoALinkSelectsItsLabel() {
+        for (before, command, selected, after) in [
+            (
+                "See [plan](docs/plan.md)^ now",
+                #selector(NSResponder.moveLeftAndModifySelection(_:)),
+                "n",
+                "See [plaQ](docs/plan.md) now"
+            ),
+            (
+                "See ^[plan](docs/plan.md) now",
+                #selector(NSResponder.moveRightAndModifySelection(_:)),
+                "p",
+                "See [Qlan](docs/plan.md) now"
+            ),
+            (
+                "See [👩🏽‍💻](d)^ now",
+                #selector(NSResponder.moveLeftAndModifySelection(_:)),
+                "👩🏽‍💻",
+                "See [Q](d) now"
+            )
+        ] {
+            let editor = editor(before)
+            let view = editor.container.textView
+            view.doCommand(by: command)
+            XCTAssertEqual((view.string as NSString).substring(with: view.selectedRange()), selected)
+            view.insertText("Q", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, after)
+        }
+    }
+
     func testDeletingAWordTakesItsMarkup() {
         assertDeletions(Self.wordBack, [
             ("Some **bold**^ word.", "Some ^ word."),
@@ -81,8 +130,9 @@ final class MarkdownCaretDeletionTests: XCTestCase {
             ("**b^**", "^"),
             ("Some ***b^*** word.", "Some ^ word."),
             ("Some **bo^** word.", "Some **b^** word."),
-            // The markup itself can still be deleted by hand.
-            ("Some **b**^ word.", "Some **b*^ word."),
+            ("Some **b**^ word.", "Some ^ word."),
+            // From inside the visible closing pair, edit the marker itself.
+            ("Some **b*^* word.", "Some **b^* word."),
             ("Some [l^](https://a.b) word.", "Some [^](https://a.b) word.")
         ])
     }
@@ -93,6 +143,7 @@ final class MarkdownCaretDeletionTests: XCTestCase {
             ("Some **b^** word.", Self.back, "Some **new^** word."),
             ("Some ***both^*** word.", Self.wordBack, "Some ***new^*** word."),
             // Behind the bold word, typing was not bold.
+            ("Some **b**^ word.", Self.back, "Some new^ word."),
             ("Some **bold**^ word.", Self.wordBack, "Some new^ word.")
         ] {
             let editor = editor(marked)

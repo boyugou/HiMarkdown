@@ -16,6 +16,7 @@ final class MarkdownCaretDeletionTests: XCTestCase {
             ("Some **bo^ld** word.", "Some **bo", "^**ld** word."),
             ("Some ~~old~~^ x.", "~~", "Some ~~old^~~ x."),
             ("Some [l^](https://a.b) word.", nil, "Some [^](https://a.b) word."),
+            ("Some [**x^**](d) word.", "x", "Some [^](d) word."),
             ("Some plain^ word.", "plain", "Some ^ word.")
         ] as [(String, String?, String)] {
             let editor = editor(before)

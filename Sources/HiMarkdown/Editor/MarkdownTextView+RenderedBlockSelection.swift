@@ -85,6 +85,7 @@ extension MarkdownTextView {
         let lower = caretBoundary(near: range.location, forward: false)
         let upper = caretBoundary(near: NSMaxRange(range))
         let whole = NSRange(location: lower, length: upper - lower)
+        if let original, let step = displayedInlineStep(in: whole, from: original) { return step }
         let adjusted = selectionRespectingCodePanels(whole, reversing: original)
         guard adjusted.length > 0 else { return adjusted }
         var start = adjusted.location
