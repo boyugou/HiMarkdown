@@ -68,13 +68,13 @@ adjustments.
 Markdown pipe tables with a separator row. Column alignment follows the separator
 colons (`:---` left, `:---:` center, `---:` right). A delimiter row at the very
 start (with no header row above it) renders the data rows without a header band.
-A table with an explicit header keeps that row editable when its cells are empty. Edit with
-Tab/Shift+Tab cell navigation, Cmd+Return for a new row, the Table menu, or a
-right-click context menu: insert / delete row and column, set the cursor
-column's alignment (left, center, right, or clear), Format Table to align
-source-pipe widths (alignment markers preserved, idempotent on already-aligned
-tables), and Sort Column Ascending / Descending (numeric when every cell in the
-column parses as a number; otherwise case-insensitive lexicographic).
+You can edit an empty header row. Tab moves to the next cell and Shift-Tab
+moves back. On Mac, ⌘Return inserts a row below the one you're editing.
+
+Use the Table menu or right-click a cell to insert or delete rows and columns,
+set or clear column alignment, and sort a column. Sorting uses numeric order
+when every value is a number. Otherwise it ignores letter case. Format Table
+lines up the pipes in the source and preserves column alignment.
 
 ### Thematic breaks
 

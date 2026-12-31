@@ -161,10 +161,13 @@ itself as you write.
 
 ## Tables
 
-Insert a table with Insert Table (⌥⌘T). Tables render as grids and are edited in
-place:
+Press ⌥⌘T to insert a table. Click any cell to edit it.
 
-- **Navigate cells** with Tab and Shift-Tab; start a new row with ⌘Return.
+- Press **Tab** to move forward or **Shift-Tab** to move back. Tab in the last
+  cell adds a row.
+- Press **⌘Return** to insert a row below the current one. To start a new
+  line in the same cell, press **⌥Return**. Press **Return** to keep writing
+  below the table.
 - **Rows and columns.** Insert or delete rows and columns, and move a row or
   column, from the Table menu or the right-click menu.
 - **Alignment** follows the separator row (`:---` left, `:---:` center, `---:`
