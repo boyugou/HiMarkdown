@@ -10,6 +10,8 @@ struct MarkdownHeadingDraft {
     let color: NSColor
     let paragraph: NSParagraphStyle
 
+    var placeholder: String { String(format: L("Heading %d"), level) }
+
     var typingAttributes: [NSAttributedString.Key: Any] {
         [.font: font, .paragraphStyle: paragraph, .foregroundColor: color]
     }
@@ -103,7 +105,7 @@ extension MarkdownTextView {
             x: textContainerOrigin.x + line.minX + location.x + 2,
             y: textContainerOrigin.y + line.minY + location.y - layoutManager.defaultBaselineOffset(for: draft.font)
         )
-        L("Heading \(draft.level)").draw(
+        draft.placeholder.draw(
             at: origin, withAttributes: [.font: draft.font, .foregroundColor: placeholderDrawingColor]
         )
     }
