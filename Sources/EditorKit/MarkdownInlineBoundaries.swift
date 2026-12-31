@@ -124,6 +124,36 @@ package enum MarkdownInlineBoundaries {
         }
     }
 
+    /// Match only envelopes on both sides of the break. For example, the
+    /// caret in **Pl** and **an** belongs between the l and a. Different
+    /// link destinations or different authored delimiters stay separate.
+    static func joinedBoundary(
+        _ gap: NSRange, between edges: [MarkdownSpan], in document: ParsedMarkdown,
+        syntaxOptions: MarkdownSyntaxOptions
+    ) -> NSRange {
+        guard edges.count >= 2 else { return gap }
+        let source = document.source as NSString
+        var left = gap.location
+        var right = NSMaxRange(gap)
+        let outer = edges.reduce(gap) { NSUnionRange($0, $1.sourceRange) }
+        let spans = withNestedSpans(edges, touching: outer, in: document, syntaxOptions: syntaxOptions)
+        while let before = spans.first(where: { NSMaxRange($0.sourceRange) == left }),
+              let after = spans.first(where: { $0.sourceRange.location == right }),
+              before.kind == after.kind,
+              canReopen(before, in: source), canReopen(after, in: source),
+              source.substring(with: before.openingMarkupRange).isLiterallyEqual(
+                  to: source.substring(with: after.openingMarkupRange)
+              ),
+              source.substring(with: before.closingMarkupRange).isLiterallyEqual(
+                  to: source.substring(with: after.closingMarkupRange)
+              ),
+              closer(for: before, in: source) == source.substring(with: before.closingMarkupRange) {
+            left = NSMaxRange(before.contentRange)
+            right = after.contentRange.location
+        }
+        return NSRange(location: left, length: right - left)
+    }
+
     static func isLiteral(_ span: MarkdownSpan) -> Bool {
         switch span.kind {
         case .code, .inlineMath, .image, .link, .wikilink, .ruby, .footnoteReference, .escape:

@@ -287,6 +287,15 @@ final class MarkdownEditorIntegrityTests: XCTestCase {
         XCTAssertEqual(controller.source, "Some **bold**\n\n**words** here")
     }
 
+    func testReturnInASetextHeadingPreservesItsRule() throws {
+        let title = try editor("Plan\n===\n\nNotes", caretAfter: "Pl")
+        type("\n", in: title)
+        XCTAssertEqual(title.source, "Pl\n===\n\nan\n\nNotes")
+        let formatted = try editor("**Alpha beta**\n---", caretAfter: "**Alpha")
+        type("\n", in: formatted)
+        XCTAssertEqual(formatted.source, "**Alpha**\n---\n\n**beta**")
+    }
+
     func testListAndQuoteCommandsStartOnAnEmptyFinalLine() throws {
         let commands: [(String, (MarkdownEditorController) -> Void)] = [
             ("- First", { $0.toggleBulletList() }),
