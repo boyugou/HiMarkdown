@@ -26,6 +26,11 @@ extension MarkdownTextViewContainer {
             renderAfterSelectionChange()
         }
         structuredEditStart = nil
+        defer {
+            let change = pendingTabChange
+            pendingTabChange = nil
+            change?()
+        }
         let textChanged = start.version != textVersion
         guard textChanged || start.selection != textView.selectedRanges else { return }
         (textView.delegate as? MarkdownEditorCoordinator)?.structuredEditDidFinish(

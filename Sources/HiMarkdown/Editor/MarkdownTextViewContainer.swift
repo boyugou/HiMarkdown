@@ -257,6 +257,7 @@ final class MarkdownTextViewContainer: NSView {
     /// A render was asked for while the text storage was processing an edit.
     var renderAwaitsProcessedEdit = false
     var structuredEditStart: (version: Int, selection: [NSValue], source: String)?
+    var pendingTabChange: (() -> Void)?
     var isApplyingStructuredEdit: Bool { structuredEditStart != nil }
     weak var structuredHistoryManager: UndoManager?
     var pendingStructuredUndoSelection: MarkdownStructuredUndoSelection?
