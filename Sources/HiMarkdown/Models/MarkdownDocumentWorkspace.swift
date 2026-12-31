@@ -57,8 +57,8 @@ struct MarkdownDocumentWorkspace: Equatable {
         /// The tab still matched the saved snapshot, so its full (now-clean)
         /// metadata replaced the live tab.
         case appliedSnapshot
-        /// The tab had kept changing, so only the untitled autosave's destination
-        /// `fileURL` was attached; the live text and dirty state are preserved.
+        /// The first autosave gave this tab a file and a saved baseline.
+        /// The live text has since changed.
         case claimedDestination
         /// The tab had kept changing, but it is the same file the snapshot was written
         /// to: only its saved baseline advanced to the written text, so the next
@@ -69,21 +69,8 @@ struct MarkdownDocumentWorkspace: Equatable {
         case rejected
     }
 
-    /// Applies an autosaved document to the tab it belongs to (matched by
-    /// sessionID), which need not be the active tab — the autosave is debounced
-    /// per tab and can complete after the user has switched away. `accept` gates
-    /// applying the full saved snapshot on whether the saved snapshot still
-    /// matches that tab's live state (text unchanged, identity intact). Without
-    /// routing by sessionID the saved metadata would land on (or be rejected by)
-    /// the active tab instead.
-    ///
-    /// When the full snapshot is rejected because the user kept typing during
-    /// the ~1s round trip, an untitled autosave still ATTACHES its destination
-    /// `fileURL` to the live tab (keeping the tab's newer text and dirty state).
-    /// This is the anti-orphan guarantee: the destination is session-stable, so
-    /// the write already reused one file, and claiming the URL on the live tab
-    /// lets the discard/Save-As cleanup find and remove that one backing file
-    /// instead of leaving it stranded when the tab's `fileURL` stays nil.
+    /// Saving can finish after a tab switch. Keep any later edits in that
+    /// tab and commit the same disk snapshot the next queued write will use.
     @discardableResult
     mutating func applyAutoSaved(
         _ savedDocument: MarkdownDocument,
@@ -92,53 +79,13 @@ struct MarkdownDocumentWorkspace: Equatable {
         guard let index = documents.firstIndex(where: { $0.sessionID == savedDocument.sessionID }) else {
             return .rejected
         }
-
         if accept(documents[index]) {
             documents[index] = savedDocument
             return .appliedSnapshot
         }
-
-        if claimUntitledAutosaveDestination(from: savedDocument, at: index) { return .claimedDestination }
-        return advanceSavedBaseline(from: savedDocument, at: index) ? .advancedBaseline : .rejected
-    }
-
-    /// Records that the disk now holds `savedDocument`'s text for the live tab, which
-    /// has typed on since. Without it the next autosave reads the disk, finds text
-    /// the tab never recorded, and raises an external-change conflict that no one
-    /// caused. Only for the same file: a snapshot written elsewhere says nothing
-    /// about this tab's file.
-    private mutating func advanceSavedBaseline(from savedDocument: MarkdownDocument, at index: Int) -> Bool {
-        guard let savedURL = savedDocument.fileURL,
-              documents[index].fileURL?.isSameDocument(as: savedURL) == true else {
-            return false
-        }
-        documents[index].savedText = savedDocument.savedText
-        documents[index].loadedFileModificationDate = savedDocument.loadedFileModificationDate
-        documents[index].diskIdentity = savedDocument.diskIdentity
-        documents[index].comparesExternalChangesByDate = savedDocument.comparesExternalChangesByDate
-        documents[index].lineEnding = savedDocument.lineEnding
-        return true
-    }
-
-    /// Attaches an untitled autosave's `fileURL` to the live tab WITHOUT touching
-    /// its text (which the user has since changed). No-op unless `savedDocument`
-    /// is an untitled autosave and the live tab has not yet claimed a file — so a
-    /// tab already saved to a real file, or already pointing at this destination,
-    /// is left untouched.
-    private mutating func claimUntitledAutosaveDestination(
-        from savedDocument: MarkdownDocument,
-        at index: Int
-    ) -> Bool {
-        guard savedDocument.isAutosavedUntitled,
-              let destinationURL = savedDocument.fileURL,
-              documents[index].fileURL == nil else {
-            return false
-        }
-        documents[index].fileURL = destinationURL
-        documents[index].diskIdentity = savedDocument.diskIdentity
-        documents[index].displayName = savedDocument.displayName
-        documents[index].isAutosavedUntitled = true
-        return true
+        let wasUntitled = documents[index].fileURL == nil
+        guard documents[index].advanceSavedBaseline(from: savedDocument) else { return .rejected }
+        return wasUntitled ? .claimedDestination : .advancedBaseline
     }
 
     /// The tab of a file, however its path is spelled: `/var` and `/private/var`
