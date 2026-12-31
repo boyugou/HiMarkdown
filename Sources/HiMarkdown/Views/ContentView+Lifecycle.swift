@@ -4,14 +4,13 @@ extension ContentView {
     /// Commit while the editor binding still points at the outgoing tab. A
     /// switch in this event can coalesce SwiftUI's active-document onChange.
     func finishEditingActiveTab() {
-        guard let window = hostingWindow.window else { return }
-        let previousText = document.text
-        let hadPendingChanges = pendingTableCellChanges
-        NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: window)
-        if hadPendingChanges || !document.text.isLiterallyEqual(to: previousText) {
-            requestAutoSave(for: document)
-            persistRecoveryDraft(for: document)
+        if let window = hostingWindow.window {
+            NotificationCenter.default.post(name: .commitHiMarkdownPendingEditorEdits, object: window)
         }
+        // An ordinary edit (including undo) can already be in the binding
+        // without a SwiftUI update between the keystroke and the tab switch.
+        requestAutoSave(for: document)
+        persistRecoveryDraft(for: document)
     }
 
     // `checkForExternalFileChanges()` and its helpers live in
