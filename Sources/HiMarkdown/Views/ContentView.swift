@@ -137,7 +137,7 @@ struct ContentView: View {
                 QuickOpenView(
                     files: WorkspaceQuickOpen.flattenFiles(workspaceFolder?.nodes ?? []),
                     workspaceRoot: workspaceFolder?.url,
-                    recentURLs: RecentDocumentsStore.shared.urls,
+                    recentPaths: RecentDocumentsStore.shared.pathsForRanking,
                     onOpen: { url in
                         quickOpenPresented = false
                         openFilesFromWorkspaceFolder([url])
