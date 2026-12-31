@@ -1,9 +1,16 @@
 import AppKit
 
 extension MarkdownTextViewContainer {
+    /// An empty writing position outside a rendered block has no source
+    /// line. Its offset belongs to a hidden fence, table row or directive.
+    private func lineCommandSelection() -> NSRange? {
+        guard let range = singleSelectedRange(), writingParagraph(in: range) == nil else { return nil }
+        return range
+    }
+
     @objc func selectCurrentLine() {
         guard isActiveEditor,
-              let range = singleSelectedRange() else { return }
+              let range = lineCommandSelection() else { return }
         let lineRange = MarkdownSelectionHelpers.lineRangeExcludingNewline(
             in: textView.string,
             at: range.location
@@ -13,7 +20,7 @@ extension MarkdownTextViewContainer {
 
     @objc func selectCurrentWord() {
         guard isActiveEditor,
-              let range = singleSelectedRange() else { return }
+              let range = lineCommandSelection() else { return }
         let proposed = NSRange(location: range.location, length: 0)
         let wordRange = textView.selectionRange(forProposedRange: proposed, granularity: .selectByWord)
         textView.setSelectedRange(wordRange)
@@ -21,7 +28,7 @@ extension MarkdownTextViewContainer {
 
     @objc func selectCurrentParagraph() {
         guard isActiveEditor,
-              let range = singleSelectedRange() else { return }
+              let range = lineCommandSelection() else { return }
         let paragraphRange = MarkdownSelectionHelpers.paragraphRangeExcludingNewline(
             in: textView.string,
             at: range.location
@@ -31,7 +38,7 @@ extension MarkdownTextViewContainer {
 
     @objc func duplicateCurrentLine() {
         guard isActiveEditor,
-              let range = singleSelectedRange(),
+              let range = lineCommandSelection(),
               let edit = MarkdownLineDuplicationEdit.edit(text: textView.string, selectedRange: range) else {
             return
         }
@@ -41,7 +48,7 @@ extension MarkdownTextViewContainer {
 
     @objc func deleteCurrentLine() {
         guard isActiveEditor,
-              let range = singleSelectedRange() else { return }
+              let range = lineCommandSelection() else { return }
         let preservesItemOffset = range.length == 0 && !sourceCodeMode && !caretIsInLiteralTypingContext(range.location)
         guard let edit = MarkdownLineDeletionEdit.edit(
             text: textView.string,
@@ -51,7 +58,12 @@ extension MarkdownTextViewContainer {
             return
         }
 
-        applyRenumberedEdit(edit, actionName: "Delete Line", renumbersInSourceMode: false)
+        applyLineDeletion(edit, actionName: "Delete Line")
+    }
+
+    func applyLineDeletion(_ edit: MarkdownBlockEdit, actionName: String) {
+        if removeBreakBesideBlock(in: edit.replacementRange) { return }
+        applyRenumberedEdit(edit, actionName: actionName, renumbersInSourceMode: false)
     }
 
     @objc func moveCurrentLineUp() {
@@ -103,7 +115,7 @@ extension MarkdownTextViewContainer {
 
     private func applyLineSort(ascending: Bool) {
         guard isActiveEditor,
-              let range = singleSelectedRange(),
+              let range = lineCommandSelection(),
               let edit = MarkdownLineSortEdit.edit(
                   text: textView.string,
                   selectedRange: range,
@@ -121,7 +133,7 @@ extension MarkdownTextViewContainer {
 
     private func applyLineMove(_ direction: MarkdownLineMoveDirection) {
         guard isActiveEditor,
-              let range = singleSelectedRange(),
+              let range = lineCommandSelection(),
               let edit = MarkdownLineMoveEdit.edit(
                   text: textView.string,
                   selectedRange: range,

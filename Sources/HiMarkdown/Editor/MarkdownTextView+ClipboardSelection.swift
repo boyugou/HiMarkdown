@@ -17,12 +17,6 @@ extension MarkdownTextView {
         return result.isEmpty ? nil : result
     }
 
-    func writeSelectedSourceToPasteboard(_ selectedSource: String) {
-        let pasteboard = NSPasteboard.general
-        pasteboard.clearContents()
-        pasteboard.setString(selectedSource, forType: .string)
-    }
-
     func plainCopyText(for ranges: [NSRange]) -> String? {
         plainCopyContent(for: ranges)?.text
     }

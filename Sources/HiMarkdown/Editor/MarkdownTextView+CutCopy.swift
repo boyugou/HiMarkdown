@@ -2,39 +2,51 @@ import AppKit
 
 extension MarkdownTextView {
     override func copy(_ sender: Any?) {
+        copyMarkdown(to: .general)
+    }
+
+    func copyMarkdown(to pasteboard: NSPasteboard) {
         guard let plan = selectionReplacementPlan(replacementLength: 0) else {
             return
         }
 
         let plain = UserDefaults.standard.bool(forKey: EditorPreferences.copyPlainTextByDefaultKey)
         if plain, let text = plainCopyContent(for: plan.sourceRanges) {
-            MarkdownClipboardCommands.writePlainText(text.text, isTabular: text.isTabular)
+            MarkdownClipboardCommands.writePlainText(text.text, isTabular: text.isTabular, to: pasteboard)
             return
         }
         if plan.sourceRanges.contains(where: { $0.length > 0 }) {
             if let selected = selectedSourceForPasteboard(using: plan) {
-                writeSelectedSourceToPasteboard(selected)
+                MarkdownClipboardCommands.writePlainText(selected, to: pasteboard)
             }
             return
         }
 
+        guard markdownContainer?.writingParagraph(in: selectedRange()) == nil else { return }
         // Line-wise Copy always includes a terminator, even at the end of a file.
         if let lineText = MarkdownLinewiseEdit.lineCopyText(text: string, cursorLocation: selectedRange().location) {
             let source = string as NSString
             let line = source.lineRange(for: selectedRange())
             if plain, let result = plainCopyContent(for: [line]) {
                 let suffix = (lineText as NSString).substring(from: line.length)
-                MarkdownClipboardCommands.writePlainText(result.text + suffix, isTabular: result.isTabular)
+                MarkdownClipboardCommands.writePlainText(
+                    result.text + suffix,
+                    isTabular: result.isTabular,
+                    to: pasteboard
+                )
             } else {
-                writeSelectedSourceToPasteboard(lineText)
+                MarkdownClipboardCommands.writePlainText(lineText, to: pasteboard)
             }
-            return
         }
-
-        super.copy(sender)
     }
 
     override func cut(_ sender: Any?) {
+        guard markdownContainer != nil else { return super.cut(sender) }
+        cutMarkdown(to: .general)
+    }
+
+    func cutMarkdown(to pasteboard: NSPasteboard) {
+        guard isEditable else { return }
         guard let deletionPlan = selectionReplacementPlan(replacementLength: 0) else {
             return
         }
@@ -50,24 +62,21 @@ extension MarkdownTextView {
                 deleteSelectedSource(using: deletionPlan)
             }
             if versionBefore == nil || markdownContainer?.textVersion != versionBefore {
-                writeSelectedSourceToPasteboard(selectedSource)
+                MarkdownClipboardCommands.writePlainText(selectedSource, to: pasteboard)
             }
             return
         }
 
         // Empty selection → cut the whole line the caret sits on, reusing the
         // line-deletion edit (which trims the dangling newline at document end).
-        if let container = markdownContainer,
+        if let container = markdownContainer, container.writingParagraph(in: selectedRange()) == nil,
            let lineText = MarkdownLinewiseEdit.lineCopyText(text: string, cursorLocation: selectedRange().location),
            let edit = MarkdownLineDeletionEdit.edit(text: string, selectedRange: selectedRange()) {
             let versionBefore = container.textVersion
-            container.apply(edit, actionName: "Cut")
+            container.applyLineDeletion(edit, actionName: "Cut")
             if container.textVersion != versionBefore {
-                writeSelectedSourceToPasteboard(lineText)
+                MarkdownClipboardCommands.writePlainText(lineText, to: pasteboard)
             }
-            return
         }
-
-        super.cut(sender)
     }
 }

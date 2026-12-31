@@ -37,9 +37,7 @@ enum MarkdownClipboardCommands {
         return nil
     }
 
-    /// Replaces the system pasteboard contents with `text` as plain text.
-    static func writePlainText(_ text: String, isTabular: Bool = false) {
-        let pasteboard = NSPasteboard.general
+    static func writePlainText(_ text: String, isTabular: Bool = false, to pasteboard: NSPasteboard = .general) {
         pasteboard.clearContents()
         pasteboard.setString(text, forType: .string)
         if isTabular { pasteboard.setString(text, forType: .tabularText) }
