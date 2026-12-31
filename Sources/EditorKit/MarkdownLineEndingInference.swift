@@ -84,33 +84,30 @@ public enum MarkdownLineEndingInference {
         return joinsPrevious || joinsFollowing ? "\r\n" : newline
     }
 
+    /// The break at this exact line boundary, including the separators
+    /// TextKit recognizes in pasted text. Unlike newline inference this
+    /// never borrows an earlier line's ending.
+    static func lineBreak(before location: Int, in source: NSString) -> String? {
+        guard location > 0, location <= source.length else { return nil }
+        switch source.character(at: location - 1) {
+        case 0x0A:
+            return location >= 2 && source.character(at: location - 2) == 0x0D ? "\r\n" : "\n"
+        case 0x0D: return "\r"
+        case 0x85: return "\u{85}"
+        case 0x2028: return "\u{2028}"
+        case 0x2029: return "\u{2029}"
+        default: return nil
+        }
+    }
+
     public static func hasTrailingLineEnding(_ text: String) -> Bool {
         let source = text as NSString
-        guard source.length > 0 else {
-            return false
-        }
-
-        let last = source.character(at: source.length - 1)
-        return last == 10 || last == 13
+        return lineBreak(before: source.length, in: source) != nil
     }
 
     public static func removingTrailingLineEnding(from text: String) -> String {
         let source = text as NSString
-        guard source.length > 0 else {
-            return text
-        }
-
-        let last = source.character(at: source.length - 1)
-        if last == 10 {
-            let previousIndex = source.length - 2
-            let dropLength = previousIndex >= 0 && source.character(at: previousIndex) == 13 ? 2 : 1
-            return source.substring(to: source.length - dropLength)
-        }
-
-        if last == 13 {
-            return source.substring(to: source.length - 1)
-        }
-
-        return text
+        guard let ending = lineBreak(before: source.length, in: source) else { return text }
+        return source.substring(to: source.length - ending.utf16.count)
     }
 }

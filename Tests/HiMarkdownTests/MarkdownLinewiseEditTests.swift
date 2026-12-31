@@ -50,6 +50,57 @@ final class MarkdownLinewiseEditTests: XCTestCase {
         return (clipboard, ns as String)
     }
 
+    func testCutOfEmptyFinalLineOnlyRemovesItsOwnBreak() {
+        for ending in ["\n", "\r\n", "\r", "\u{85}", "\u{2028}", "\u{2029}"] {
+            let before = "Intro" + ending + "待办 🗓️"
+            let text = before + ending
+            let result = lineCut(text, text.utf16.count)
+            XCTAssertEqual(result?.clipboard, ending)
+            XCTAssertEqual(result?.remaining, before)
+            let previous = lineCut(text, before.utf16.count)
+            XCTAssertEqual(previous?.clipboard, "待办 🗓️" + ending)
+            XCTAssertEqual(previous?.remaining, "Intro" + ending)
+        }
+    }
+
+    func testEmptyFinalLineCanBeDuplicatedAndMovedWithoutTakingItsNeighbor() throws {
+        for ending in ["\n", "\r\n", "\r", "\u{85}", "\u{2028}", "\u{2029}"] {
+            let intro = "A" + ending
+            let text = intro + "👩🏽‍💻" + ending
+            let caret = NSRange(location: text.utf16.count, length: 0)
+            let duplicate = try XCTUnwrap(MarkdownLineDuplicationEdit.edit(text: text, selectedRange: caret))
+            XCTAssertEqual(duplicate.replacementRange, caret)
+            XCTAssertEqual(duplicate.replacementString, ending)
+            XCTAssertEqual(
+                duplicate.selectedRangeAfterEdit,
+                NSRange(location: caret.location + ending.utf16.count, length: 0)
+            )
+            XCTAssertNil(MarkdownLineMoveEdit.edit(text: text, selectedRange: caret, direction: .down))
+
+            let up = try XCTUnwrap(MarkdownLineMoveEdit.edit(text: text, selectedRange: caret, direction: .up))
+            let updated = (text as NSString).replacingCharacters(in: up.replacementRange, with: up.replacementString)
+            XCTAssertEqual(updated, intro + ending + "👩🏽‍💻")
+            XCTAssertEqual(up.selectedRangeAfterEdit, NSRange(location: intro.utf16.count, length: 0))
+            let down = try XCTUnwrap(MarkdownLineMoveEdit.edit(
+                text: updated, selectedRange: up.selectedRangeAfterEdit, direction: .down
+            ))
+            XCTAssertEqual(
+                (updated as NSString).replacingCharacters(in: down.replacementRange, with: down.replacementString),
+                text
+            )
+            XCTAssertEqual(down.selectedRangeAfterEdit, caret)
+        }
+    }
+
+    func testSelectionEndingAtStartOfNextLineDoesNotTakeThatLine() throws {
+        let source = "A\r\nB\r\nC"
+        let range = NSRange(location: 0, length: 6)
+        let duplicate = try XCTUnwrap(MarkdownLineDuplicationEdit.edit(text: source, selectedRange: range))
+        let deletion = try XCTUnwrap(MarkdownLineDeletionEdit.edit(text: source, selectedRange: range))
+        XCTAssertEqual(duplicate.replacementString, "A\r\nB\r\n")
+        XCTAssertEqual(deletion.replacementRange, range)
+    }
+
     func testCutMiddleLine() {
         let result = lineCut("A\nB\nC\n", 2)
         XCTAssertEqual(result?.clipboard, "B\n")

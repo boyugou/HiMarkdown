@@ -21,8 +21,7 @@ extension MarkdownTextView {
         // Line-wise Copy always includes a terminator, even at the end of a file.
         if let lineText = MarkdownLinewiseEdit.lineCopyText(text: string, cursorLocation: selectedRange().location) {
             let source = string as NSString
-            let probe = min(selectedRange().location, source.length - 1)
-            let line = source.lineRange(for: NSRange(location: probe, length: 0))
+            let line = source.lineRange(for: selectedRange())
             if plain, let result = plainCopyContent(for: [line]) {
                 let suffix = (lineText as NSString).substring(from: line.length)
                 MarkdownClipboardCommands.writePlainText(result.text + suffix, isTabular: result.isTabular)

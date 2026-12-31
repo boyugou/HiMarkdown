@@ -17,14 +17,11 @@ public enum MarkdownLineSortEdit {
             return nil
         }
 
-        let blockRange = touchedLineRange(for: selectedRange, in: source)
+        let blockRange = source.lineRange(for: selectedRange)
         let blockText = source.substring(with: blockRange)
         let separator = inferredSeparator(in: blockText)
-        // Split into whole logical lines, breaking only on CR / LF / CRLF — the
-        // same line model as the lineRange expansion above. Swift's `\.isNewline`
-        // ALSO breaks on VT, FF, and U+2028/U+2029, which lineRange does not, so
-        // splitting that way tore a control character INTERIOR to a line out of
-        // its line and replaced it with a newline (silent content corruption).
+        // Only CR, LF and CRLF split Markdown source here. Splitting
+        // on Character.isNewline would turn embedded VT or FF into LF.
         // Each element keeps its ending; sort on the ending-stripped content.
         var lineStart = blockRange.location
         let lines = MarkdownBlockEditor.splitLinesPreservingEndings(blockText).map { line in
@@ -65,15 +62,6 @@ public enum MarkdownLineSortEdit {
             selectedRangeAfterEdit: NSRange(location: blockRange.location, length: selectionLength),
             sourceLineOrigins: lineOrigins
         )
-    }
-
-    /// Expands `selectedRange` to cover the full lines it touches, including
-    /// the line-ending of the last line when the selection reaches a newline.
-    private static func touchedLineRange(for selectedRange: NSRange, in source: NSString) -> NSRange {
-        let start = source.lineRange(for: NSRange(location: selectedRange.location, length: 0)).location
-        let endProbe = max(selectedRange.location, selectedRange.location + selectedRange.length - 1)
-        let endLine = source.lineRange(for: NSRange(location: min(endProbe, source.length - 1), length: 0))
-        return NSRange(location: start, length: endLine.location + endLine.length - start)
     }
 
     /// Drops a trailing CR / LF / CRLF only — never a VT/FF/other character that

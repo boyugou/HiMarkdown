@@ -13,13 +13,11 @@ public enum MarkdownLinewiseEdit {
         let source = text as NSString
         guard source.length > 0 else { return nil }
 
-        let location = min(max(0, cursorLocation), source.length - 1)
+        let location = min(max(0, cursorLocation), source.length)
         let lineRange = source.lineRange(for: NSRange(location: location, length: 0))
         var line = source.substring(with: lineRange)
         if !MarkdownLineEndingInference.hasTrailingLineEnding(line) {
-            line += MarkdownLineEndingInference.inferredNewline(
-                in: source, lineRange: lineRange, insertionLocation: lineRange.location
-            )
+            line += MarkdownLineEndingInference.lineBreak(before: lineRange.location, in: source) ?? "\n"
         }
         return line
     }

@@ -18,7 +18,7 @@ public enum MarkdownLineMoveEdit {
             return nil
         }
 
-        let blockRange = touchedLineRange(for: selectedRange, in: source)
+        let blockRange = source.lineRange(for: selectedRange)
         let blockText = source.substring(with: blockRange)
         let selectionOffset = selectedRange.location - blockRange.location
         let blockLineStarts = lineStarts(of: blockRange, in: source)
@@ -41,9 +41,7 @@ public enum MarkdownLineMoveEdit {
                 // so insert the previous line's ending between the swapped lines
                 // and drop it from the now-last previous line — keeping the
                 // document single-spaced and unterminated as it was.
-                let separator = MarkdownLineEndingInference.lineEndingBeforeInsertion(
-                    in: source, insertionLocation: blockRange.location
-                ) ?? "\n"
+                let separator = MarkdownLineEndingInference.lineBreak(before: blockRange.location, in: source) ?? "\n"
                 let previousWithoutNewline = MarkdownLineEndingInference
                     .removingTrailingLineEnding(from: previousLineText)
                 replacementString = blockText + separator + previousWithoutNewline
@@ -68,16 +66,14 @@ public enum MarkdownLineMoveEdit {
             )
 
         case .down:
-            guard blockRange.upperBound < source.length else { return nil }
+            guard blockRange.upperBound < source.length ||
+                MarkdownLineEndingInference.hasTrailingLineEnding(blockText) else { return nil }
             let nextLineRange = neighbor(at: blockRange.upperBound, of: blockRange, in: source)
             let nextLineText = source.substring(with: nextLineRange)
             let nextLineHasTrailingNewline = MarkdownLineEndingInference.hasTrailingLineEnding(nextLineText)
             let separator = nextLineHasTrailingNewline
                 ? ""
-                : MarkdownLineEndingInference.lineEndingBeforeInsertion(
-                    in: source,
-                    insertionLocation: nextLineRange.location
-                ) ?? "\n"
+                : MarkdownLineEndingInference.lineBreak(before: nextLineRange.location, in: source) ?? "\n"
             let movedBlockText = nextLineHasTrailingNewline
                 ? blockText
                 : MarkdownLineEndingInference.removingTrailingLineEnding(from: blockText)
@@ -113,6 +109,7 @@ public enum MarkdownLineMoveEdit {
     /// between its fences would end the item there, and leave a fence that opens a new block.
     private static func neighbor(at location: Int, of moved: NSRange, in source: NSString) -> NSRange {
         let line = source.lineRange(for: NSRange(location: location, length: 0))
+        guard line.length > 0 else { return line }
         let isAbove = line.location < moved.location
         guard MarkdownListMarkerGeometry.leadingIndent(in: source, line: line).column >= 2
             || MarkdownCodeFence(startingItemOn: line, in: source) != nil,
@@ -138,6 +135,7 @@ public enum MarkdownLineMoveEdit {
     }
 
     private static func lineStarts(of range: NSRange, in source: NSString) -> [Int] {
+        if range.length == 0 { return [range.location] }
         var starts: [Int] = []
         var start = range.location
         while start < range.upperBound {
@@ -154,21 +152,5 @@ public enum MarkdownLineMoveEdit {
         for start in adjacentStarts { origins[start + adjacentShift] = start }
         for start in starts { origins[start + shift] = start }
         return origins
-    }
-
-    private static func touchedLineRange(for selectedRange: NSRange, in source: NSString) -> NSRange {
-        let startLocation = min(selectedRange.location, source.length - 1)
-        guard selectedRange.length > 0 else {
-            return source.lineRange(for: NSRange(location: startLocation, length: 0))
-        }
-
-        let rawEndLocation = selectedRange.location + selectedRange.length
-        let endLocation = max(startLocation, min(rawEndLocation - 1, source.length - 1))
-        let startLine = source.lineRange(for: NSRange(location: startLocation, length: 0))
-        let endLine = source.lineRange(for: NSRange(location: endLocation, length: 0))
-        return NSRange(
-            location: startLine.location,
-            length: endLine.upperBound - startLine.location
-        )
     }
 }
