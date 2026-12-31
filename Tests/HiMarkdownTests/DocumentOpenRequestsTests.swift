@@ -187,6 +187,33 @@ final class DocumentOpenRequestsTests: XCTestCase {
         await fulfillment(of: [returned], timeout: 5)
     }
 
+    func testCancellingThePickerDoesNotDropAFileFromAnOlderFinderBatch() async throws {
+        let first = URL(fileURLWithPath: "/tmp/First.md")
+        let slow = URL(fileURLWithPath: "/tmp/Slow.md")
+        let readingSecond = expectation(description: "First file is waiting for the second file")
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let requests = DocumentOpenRequests { url, _ in
+            if url == slow {
+                readingSecond.fulfill()
+                _ = release.wait(timeout: .now() + 10)
+            }
+            return Self.opened(url)
+        }
+        var opened: [URL] = []
+        requests.open([first, slow]) { results, _ in
+            opened = results.compactMap(\.document?.fileURL)
+        }
+        await fulfillment(of: [readingSecond], timeout: 5)
+        let cancel = try XCTUnwrap(requests.open([first]) { _, _ in
+            XCTFail("Unexpected response from the dismissed picker")
+        })
+        cancel()
+        release.signal()
+        await requests.waitUntilIdle()
+        XCTAssertEqual(opened, [first, slow])
+    }
+
     func testClosingTheWindowDiscardsOutstandingOpenResults() async {
         let started = expectation(description: "Read started")
         let released = expectation(description: "Read returned")
