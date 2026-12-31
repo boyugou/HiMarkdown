@@ -56,7 +56,7 @@ public enum MarkdownVisibleTextSearch {
             switch span.kind {
             // A formula is drawn. Its LaTeX commands are not words on the page.
             case .image, .inlineMath: ranges.append(span.sourceRange)
-            default: ranges += [span.openingMarkupRange, span.closingMarkupRange]
+            default: ranges += [span.concealedOpeningRange, span.closingMarkupRange]
             }
         }
         for block in document.blocks {

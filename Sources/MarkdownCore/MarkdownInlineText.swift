@@ -31,7 +31,7 @@ public enum MarkdownInlineText {
         var hidden = IndexSet(integersIn: 0..<2)
         var literal = IndexSet()
         for span in spans {
-            for range in [span.openingMarkupRange, span.closingMarkupRange] where range.length > 0 {
+            for range in [span.concealedOpeningRange, span.closingMarkupRange] where range.length > 0 {
                 hidden.insert(integersIn: range.location..<NSMaxRange(range))
             }
             if span.kind == .code || span.kind == .inlineMath {

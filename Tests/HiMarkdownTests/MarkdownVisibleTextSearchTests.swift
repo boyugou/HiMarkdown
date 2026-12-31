@@ -16,6 +16,16 @@ final class MarkdownVisibleTextSearchTests: XCTestCase {
         }
     }
 
+    func testReplacementChangesTheDisplayedAliasAndLeavesThePageNameIntact() {
+        let source = "Trip [[Trip|Trip plan]] **[[Trip|Sky]]** [[Trip]]"
+        XCTAssertEqual(replaced("Trip", with: "Day", in: source), "Day [[Trip|Day plan]] **[[Trip|Sky]]** [[Day]]")
+        XCTAssertEqual(
+            replaced("Trip", with: "Day", in: source, includesHiddenSource: true),
+            "Day [[Day|Day plan]] **[[Day|Sky]]** [[Day]]"
+        )
+        XCTAssertEqual(MarkdownInlineText.visible(in: source), "Trip Trip plan Sky Trip")
+    }
+
     func testReplacementLeavesAddressesAndImageSourcesAlone() {
         let source = """
         Record lake levels. Use the **lake** list and open the [lake forecast](https://example.org/lake).

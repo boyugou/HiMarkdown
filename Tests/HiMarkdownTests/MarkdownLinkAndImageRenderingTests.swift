@@ -89,6 +89,13 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         )
     }
 
+    func testCellDraftRevealsAHiddenWikiTargetOnlyWhenEditingIt() {
+        let text = "Look up\n[[旅行|计划]]" as NSString
+        let draft = MarkdownTableDraftSyntax(source: text as String, parser: MarkdownParser())
+        XCTAssertTrue(draft.revealedSpans(at: text.range(of: "计划")).isEmpty)
+        XCTAssertEqual(draft.revealedSpans(at: text.range(of: "旅行")), [0])
+    }
+
     func testRendererConcealsNestedAliasedWikilinkPrefix() {
         // A wikilink nested in a larger span is styled only by the nested-recovery
         // pass, which must still conceal the `target|` prefix so the alias-only

@@ -42,7 +42,7 @@ extension MarkdownTextViewContainer {
             switch span.kind {
             case .image where !touches, .inlineMath where !touches: changes.append((whole, true))
             default:
-                for markup in [span.openingMarkupRange, span.closingMarkupRange] where markup.length > 0 {
+                for markup in [span.concealedOpeningRange, span.closingMarkupRange] where markup.length > 0 {
                     if markup.location < caret, caret < NSMaxRange(markup) { return nil }
                     changes.append((markup, false))
                 }

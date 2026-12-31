@@ -55,7 +55,7 @@ struct MarkdownTableDraftSyntax {
             // selection of a delimiter or a caret within it exposes the syntax.
             if selection.length == 0, selection.location >= span.contentRange.location,
                selection.location <= NSMaxRange(span.contentRange) { continue }
-            for marker in [span.openingMarkupRange, span.closingMarkupRange] where marker.length > 0 {
+            for marker in [span.concealedOpeningRange, span.closingMarkupRange] where marker.length > 0 {
                 let touches = selection.length == 0
                     ? NSLocationInRange(selection.location, marker)
                     : NSIntersectionRange(selection, marker).length > 0

@@ -16,6 +16,16 @@ public extension MarkdownAttributeRenderer {
         PlatformFont.resolve(family: settings.codeFontName, size: size, weight: weight, monospace: true)
     }
 
+    internal func styleInlineMarkup(
+        of span: MarkdownSpan,
+        in attributed: NSMutableAttributedString,
+        visibility: MarkupVisibility
+    ) {
+        let opening = visibility == .concealed ? span.concealedOpeningRange : span.openingMarkupRange
+        styleMarkup(in: attributed, range: opening, visibility: visibility)
+        styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
+    }
+
     func styleMarkup(in attributed: NSMutableAttributedString, range: NSRange?, visibility: MarkupVisibility) {
         guard let range, range.location != NSNotFound, range.length > 0 else { return }
         switch visibility {

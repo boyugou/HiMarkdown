@@ -85,6 +85,8 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         for (before, command, expected) in [
             ("See [plan](docs/plan.md)^ now", left, "See ^[plan](docs/plan.md) now"),
             ("See ^[plan](docs/plan.md) now", right, "See [plan](docs/plan.md)^ now"),
+            ("See ^[[Trip|sky]] now", right, "See [[Trip|sky]]^ now"),
+            ("See [[Trip|sky]]^ now", left, "See ^[[Trip|sky]] now"),
             ("See [two words](d)^ now", left, "See [two ^words](d) now"),
             ("See ^[two words](d) now", right, "See [two^ words](d) now"),
             ("See [**plan**](d)^ now", left, "See ^[**plan**](d) now"),
@@ -104,6 +106,8 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         for (before, command, word, after) in [
             ("See [plan](docs/plan.md)^ now", left, "plan", "See [Q](docs/plan.md) now"),
             ("See ^[plan](docs/plan.md) now", right, "plan", "See [Q](docs/plan.md) now"),
+            ("See ^[[Trip|sky]] now", right, "sky", "See [[Trip|Q]] now"),
+            ("See [[Trip|sky]]^ now", left, "sky", "See [[Trip|Q]] now"),
             ("See [two words](d)^ now", left, "words", "See [two Q](d) now"),
             ("See ^[two words](d) now", right, "two", "See [Q words](d) now"),
             ("See [**plan**](d)^ now", left, "plan", "See [**Q**](d) now"),

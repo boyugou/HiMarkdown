@@ -131,24 +131,7 @@ public extension MarkdownAttributeRenderer {
             #if canImport(AppKit)
             rememberEnclosingStyle(of: span, in: attributed, policy: visibilityPolicy)
             #endif
-            styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
-            styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
-            // An aliased wikilink (`[[target|Alias]]`) shows only the alias:
-            // conceal the `target|` prefix between `[[` and the alias, matching
-            // the primary inline pass and the HTML export. Without this a
-            // wikilink nested inside a larger span (`**[[Page|Label]]**`) — styled
-            // only by this recovery pass — leaks "Page|Label".
-            if case .wikilink = span.kind, visibility == .concealed {
-                let prefixStart = NSMaxRange(span.openingMarkupRange)
-                let prefixLength = span.contentRange.location - prefixStart
-                if prefixLength > 0 {
-                    styleMarkup(
-                        in: attributed,
-                        range: NSRange(location: prefixStart, length: prefixLength),
-                        visibility: .concealed
-                    )
-                }
-            }
+            styleInlineMarkup(of: span, in: attributed, visibility: visibility)
         }
     }
 }

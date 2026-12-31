@@ -227,7 +227,6 @@ public extension MarkdownAttributeRenderer {
             // an unstyled kind keeps its delimiters so the cell shows literal
             // source rather than bare, misleading text (e.g. `$x^2$` not `x^2`).
             var styled = true
-            var target: NSRange?
             if inBounds(content) {
                 switch span.kind {
                 case .strong, .strongEmphasis:
@@ -241,12 +240,8 @@ public extension MarkdownAttributeRenderer {
                     result.addAttribute(.font, value: codeFont(ofSize: size - 1.5 * scale), range: content)
                 case .strikethrough:
                     result.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: content)
-                case .link, .image:
+                case .link, .image, .wikilink:
                     result.addAttribute(.foregroundColor, value: settings.palette.color(.link), range: content)
-                case .wikilink:
-                    result.addAttribute(.foregroundColor, value: settings.palette.color(.link), range: content)
-                    let start = NSMaxRange(span.openingMarkupRange)
-                    target = NSRange(location: start, length: content.location - start)
                 case .hashtag:
                     result.addAttribute(.foregroundColor, value: settings.palette.color(.accent), range: content)
                 case .emoji(let name):
@@ -311,7 +306,7 @@ public extension MarkdownAttributeRenderer {
                 styled = false
             }
             guard styled else { continue }
-            let markup = [span.openingMarkupRange, target, span.closingMarkupRange].compactMap { $0 }.filter(inBounds)
+            let markup = [span.concealedOpeningRange, span.closingMarkupRange].filter(inBounds)
             if let draft, span.kind == .inlineMath || draft.revealedSpans.contains(index) { continue }
             var concealed: [NSAttributedString.Key: Any] = [
                 .font: PlatformFont.systemFont(ofSize: Self.concealedMarkupFontSize * scale),

@@ -200,24 +200,7 @@ public extension MarkdownAttributeRenderer {
             // on the leading carrier character via `.kern` plus a body-font slot;
             // concealment otherwise shrinks that carrier to a 1pt font and the
             // reservation collapses, pulling following text under the image.
-            styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: imageVisibility)
-            styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: imageVisibility)
-            // An aliased wikilink (`[[target|Alias]]`) displays only the alias:
-            // the parser's contentRange is the alias, so the `target|` between
-            // the opening brackets and the alias conceals with the markup and
-            // reveals with it on focus — matching the HTML export, which links
-            // the alias text to the target.
-            if case .wikilink = span.kind, visibility == .concealed {
-                let prefixStart = NSMaxRange(span.openingMarkupRange)
-                let prefixLength = span.contentRange.location - prefixStart
-                if prefixLength > 0 {
-                    styleMarkup(
-                        in: attributed,
-                        range: NSRange(location: prefixStart, length: prefixLength),
-                        visibility: .concealed
-                    )
-                }
-            }
+            styleInlineMarkup(of: span, in: attributed, visibility: imageVisibility)
             applyImageAttachmentIfAvailable(
                 to: attributed,
                 span: span,

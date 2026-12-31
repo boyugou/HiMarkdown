@@ -235,6 +235,18 @@ public struct MarkdownSpan: Equatable, Sendable {
     /// Replacement range for an inline link or image destination, including its angle brackets.
     public let linkDestinationRange: NSRange?
 
+    /// In `[[Page|Label]]` the lexical opener is `[[`, but the first
+    /// character a reader sees follows the target and the separator.
+    public var concealedOpeningRange: NSRange {
+        guard case .wikilink = kind, contentRange.location > NSMaxRange(openingMarkupRange) else {
+            return openingMarkupRange
+        }
+        return NSRange(
+            location: openingMarkupRange.location,
+            length: contentRange.location - openingMarkupRange.location
+        )
+    }
+
     public init(
         kind: Kind,
         sourceRange: NSRange,
