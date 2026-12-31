@@ -10,6 +10,29 @@ import XCTest
 /// storage disagree about what is still being composed.
 final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     @MainActor
+    func testUndoAndRedoDuringASelectionReplacementNeverApplyOffsetsToProvisionalText() throws {
+        let editor = makeMarkdownTextViewFocusedEditor()
+        let container = editor.container
+        let view = container.textView
+        let text = "Pending"
+        container.updateText(text)
+        let history = try XCTUnwrap(view.undoManager)
+        history.removeAllActions()
+        let automatic = NSRange(location: NSNotFound, length: 0)
+        view.insertText("😀", replacementRange: NSRange(location: text.utf16.count, length: 0))
+        view.breakUndoCoalescing()
+        for redo in [false, true] {
+            view.selectAll(nil)
+            view.setMarkedText("ni", selectedRange: NSRange(location: 2, length: 0), replacementRange: automatic)
+            XCTAssertEqual(view.string, "ni")
+            if redo { history.redo() } else { history.undo() }
+            XCTAssertFalse(view.hasMarkedText())
+            XCTAssertNil(view.sourceBeforeComposition)
+            XCTAssertEqual(view.string, redo ? "Pending😀" : text)
+        }
+    }
+
+    @MainActor
     func testCancellingConversionRestoresTheSelectionWithoutDeletingOrPublishingIt() throws {
         for (text, selected, sourceMode) in [
             ("**Moon**", "**Moon**", false), ("**Moon**", "Moon", false),
@@ -175,10 +198,46 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     }
 
     @MainActor
+    func testPinyinAfterAClosingMarkerUsesTheEnclosingTextStyleEvenAfterAnImmediateJump() throws {
+        for marked in [
+            "## `code`‸", "**Done**‸", "[Map](./trip.md)‸", "**[Map](./trip.md)‸ now**",
+            "### **字**‸", "- [x] **A**‸", "[**Try `x`‸ now**](route.md)",
+            "**[Use `x`‸ now](route.md)**", "[A **b**‸ c](url)"
+        ] {
+            let line = "Above\n\n" + marked
+            let offset = (line as NSString).range(of: "‸").location
+            let selection = NSRange(location: offset, length: 0)
+            for immediate in [true, false] {
+                let host = makeMarkdownTextViewFocusedEditor()
+                let container = host.container
+                let view = container.textView
+                container.updateText(line.replacingOccurrences(of: "‸", with: ""))
+                view.setSelectedRange(NSRange(location: 0, length: 0))
+                container.applyMarkdownRendering(preservingSelection: true)
+                view.setSelectedRange(selection)
+                if !immediate { container.applyMarkdownRendering(preservingSelection: true) }
+                let expected = container.renderer.render(line.replacingOccurrences(of: "‸", with: "n"), width: 500)
+                    .attributes(at: offset, effectiveRange: nil)
+                for syllable in ["n", "ni"] {
+                    view.setMarkedText(
+                        syllable, selectedRange: NSRange(location: syllable.utf16.count, length: 0),
+                        replacementRange: NSRange(location: NSNotFound, length: 0)
+                    )
+                    let actual = container.sourceTextStorage.attributes(at: offset, effectiveRange: nil)
+                    XCTAssertEqual(actual[.font] as? NSFont, expected[.font] as? NSFont, marked)
+                    XCTAssertEqual(actual[.foregroundColor] as? NSColor, expected[.foregroundColor] as? NSColor, marked)
+                }
+            }
+        }
+    }
+
+    @MainActor
     func testPinyinUsesTheSizeOfTheTextBeingEditedBeforeCommit() throws {
         for (marked, sourceMode) in [
-            ("# ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
+            ("# ‸", false), ("## ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
             ("**Bo‸ld**", false), ("- [ ] Read‸", false), ("~~~swift\n123‸\n~~~", false),
+            ("## `code`‸", false), ("**Done**‸", false), ("Use [map](route.md)‸", false),
+            ("Use `co‸de`", false), ("## **Use `code`‸ now**", false),
             ("# Text‸", true)
         ] {
             let host = makeMarkdownTextViewFocusedEditor()
@@ -196,7 +255,17 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
             func size(at index: Int) throws -> CGFloat {
                 try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont).pointSize
             }
-            let expectedSize = try size(at: start - 1)
+            // A syntax marker may be concealed. Compare the draft with the
+            // visible letter at this same position in a fully rendered line.
+            let expectedSize: CGFloat
+            if sourceMode {
+                expectedSize = try size(at: start - 1)
+            } else {
+                let reference = container.renderer.render(marked.replacingOccurrences(of: "‸", with: "n"), width: 500)
+                let font = try XCTUnwrap(reference.attribute(.font, at: start, effectiveRange: nil) as? NSFont)
+                expectedSize = font.pointSize
+            }
+            XCTAssertGreaterThan(expectedSize, 8, marked)
             let here = NSRange(location: NSNotFound, length: 0)
             let row = view.firstRect(forCharacterRange: selection, actualRange: nil)
             for candidate in ["n", "ni", "ni'hao"] {

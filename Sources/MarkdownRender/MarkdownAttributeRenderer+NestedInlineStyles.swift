@@ -22,6 +22,10 @@ public extension MarkdownAttributeRenderer {
             }
             let range = span.contentRange
             guard range.location != NSNotFound, NSMaxRange(range) <= length else { continue }
+            let visibility = visibilityPolicy.visibility(for: span)
+            #if canImport(AppKit)
+            rememberEnclosingStyle(of: span, in: attributed, policy: visibilityPolicy)
+            #endif
             // A cross-line `~~…~~` reaches this pass only via the multi-line
             // emphasis scan (single-line strikethrough is styled by the primary
             // pass and excluded here). It owns the strike attribute and dimmed
@@ -35,7 +39,6 @@ public extension MarkdownAttributeRenderer {
                     ],
                     range: range
                 )
-                let visibility = visibilityPolicy.visibility(for: span)
                 styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
                 styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
                 continue
@@ -53,9 +56,17 @@ public extension MarkdownAttributeRenderer {
                 if merged != existing {
                     attributed.addAttribute(.font, value: merged, range: subRange)
                 }
+                #if canImport(AppKit)
+                // A code span inside an emphasized link was styled before
+                // the surrounding bold or italic words were recovered.
+                if var prose = attributes[.proseAfterInline] as? [NSAttributedString.Key: Any],
+                   let font = prose[.font] as? PlatformFont {
+                    prose[.font] = font.applying(traits)
+                    attributed.addAttribute(.proseAfterInline, value: prose, range: subRange)
+                }
+                #endif
             }
             if traits.contains(.italic) { SyntheticItalic.apply(to: attributed, range: range) }
-            let visibility = visibilityPolicy.visibility(for: span)
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
             styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
         }
@@ -107,9 +118,19 @@ public extension MarkdownAttributeRenderer {
                 continue
             }
             attributed.enumerateAttributes(in: span.contentRange, options: []) { existing, shown, _ in
-                if !Self.isHidden(existing) { attributed.addAttributes(attributes, range: shown) }
+                guard !Self.isHidden(existing) else { return }
+                attributed.addAttributes(attributes, range: shown)
+                #if canImport(AppKit)
+                if var prose = existing[.proseAfterInline] as? [NSAttributedString.Key: Any] {
+                    prose[.foregroundColor] = attributes[.foregroundColor]
+                    attributed.addAttribute(.proseAfterInline, value: prose, range: shown)
+                }
+                #endif
             }
             let visibility = visibilityPolicy.visibility(for: span)
+            #if canImport(AppKit)
+            rememberEnclosingStyle(of: span, in: attributed, policy: visibilityPolicy)
+            #endif
             styleMarkup(in: attributed, range: span.openingMarkupRange, visibility: visibility)
             styleMarkup(in: attributed, range: span.closingMarkupRange, visibility: visibility)
             // An aliased wikilink (`[[target|Alias]]`) shows only the alias:

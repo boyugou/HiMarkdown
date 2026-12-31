@@ -26,6 +26,7 @@ extension MarkdownTextView {
     }
 
     override func keyDown(with event: NSEvent) {
+        if deliverToPendingTableCell({ $0.keyDown(with: event) }) { return }
         guard markdownContainer?.resolveWorkspaceRevealBeforeInput() != false else { return }
         markdownContainer?.writingViewportAnchor = nil
         // AppKit can map Shift-Return to insertNewline: when the menu
@@ -40,6 +41,8 @@ extension MarkdownTextView {
     }
 
     override func insertText(_ insertString: Any, replacementRange: NSRange) {
+        if replacementRange.location == NSNotFound,
+           deliverToPendingTableCell({ $0.insertText(insertString, replacementRange: replacementRange) }) { return }
         if replacementRange.location == NSNotFound, !hasMarkedText(),
            markdownContainer?.resolveWorkspaceRevealBeforeInput() == false { return }
         // A name in Chinese arrives as one piece from the input method.
@@ -110,6 +113,7 @@ extension MarkdownTextView {
         }
 
         preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
+            prepareForNativeTyping(replacing: replacementRange)
             // A storage edit alone (for example a programmatic replacement)
             // shouldn't reveal a table the writer never started typing.
             let container = markdownContainer

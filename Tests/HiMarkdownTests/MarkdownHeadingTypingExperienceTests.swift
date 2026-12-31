@@ -126,6 +126,9 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
     func testAnUnfinishedHeadingIsStillReadableAfterTheCaretLeaves() throws {
         let fixtures: [(EditorTheme, String, String)] = [
             (.daylight, "#", "\n"),
+            (.daylight, "> # ", "\n"),
+            (.midnight, "- ## ", "\r\n"),
+            (.daylight, "> 1. ### ", "\n"),
             (.midnight, "##  ", "\r\n"),
             (.daylight, "# ###", "\n"),
             (.daylight, "> > #  ", "\n"),
@@ -181,7 +184,7 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
         }
     }
 
-    func testClearingTheLastHeadingContentRevealsTheMarkersBeforeTheNextFrame() throws {
+    func testClearingTheLastHeadingContentShowsAReadableDraftBeforeTheNextFrame() throws {
         let fixtures = [
             (source: "# T", caret: 3, expected: "# "),
             (source: "> > # T", caret: 7, expected: "> > # "),
@@ -206,9 +209,11 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
             XCTAssertEqual(view.string, fixture.expected)
             XCTAssertEqual(view.selectedRange(), NSRange(location: fixture.expected.utf16.count, length: 0))
             let hash = (fixture.source as NSString).range(of: "#").location
-            let color = try XCTUnwrap(storage.attribute(.foregroundColor, at: hash, effectiveRange: nil) as? NSColor)
+            let draft = try XCTUnwrap(host.container.headingDraft(at: view.selectedRange().location), fixture.source)
             let font = try XCTUnwrap(storage.attribute(.font, at: hash, effectiveRange: nil) as? NSFont)
-            XCTAssertGreaterThan(color.alphaComponent, 0.2, fixture.source)
+            XCTAssertEqual(draft.level, 1)
+            XCTAssertEqual(draft.font, font)
+            XCTAssertGreaterThan(view.placeholderDrawingColor.alphaComponent, 0.5, fixture.source)
             XCTAssertGreaterThan(font.pointSize, 10, fixture.source)
             view.layoutManager?.ensureLayout(forCharacterRange: NSRange(location: hash, length: 1))
             XCTAssertGreaterThan(
@@ -216,6 +221,75 @@ final class MarkdownHeadingTypingExperienceTests: XCTestCase {
                 8,
                 fixture.source
             )
+        }
+    }
+
+    func testCommittingAHeadingPlacesTheCaretAtTheStartOfItsFutureText() throws {
+        for prefix in [
+            "# ", "## ", "### ", "#### ", "##### ", "###### ", "  ## ", "> ## ", "- # ", "> 1. ### ",
+            "> Before\n> # "
+        ] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let container = host.container
+            let view = container.textView
+            let coordinator = MarkdownEditorCoordinator(text: .constant(""))
+            view.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            let here = NSRange(location: NSNotFound, length: 0)
+            let existing = prefix.lastIndex(of: "\n").map { String(prefix[...$0]) } ?? ""
+            if !existing.isEmpty {
+                container.updateText(existing)
+                view.setSelectedRange(NSRange(location: existing.utf16.count, length: 0))
+            }
+            for character in prefix.dropFirst(existing.count) {
+                view.insertText(String(character), replacementRange: here)
+            }
+            XCTAssertEqual(view.string, prefix)
+            let index = prefix.utf16.count
+            let draft = try XCTUnwrap(container.headingDraft(at: index), prefix)
+            XCTAssertEqual(draft.level, prefix.filter { $0 == "#" }.count)
+            func rect(_ location: Int) -> NSRect {
+                let range = NSRange(location: location, length: 0)
+                return view.firstRect(forCharacterRange: range, actualRange: nil)
+            }
+            let start = rect(index)
+            XCTAssertGreaterThan(start.height, 10)
+            for syllable in ["h", "hui", "hui'yi"] {
+                view.setMarkedText(
+                    syllable, selectedRange: NSRange(location: syllable.utf16.count, length: 0), replacementRange: here
+                )
+                XCTAssertTrue(view.hasMarkedText(), prefix)
+                XCTAssertEqual(rect(index).minX, start.minX, accuracy: 1, prefix)
+                XCTAssertEqual(rect(index).maxY, start.maxY, accuracy: 1, prefix)
+                let font = try XCTUnwrap(view.textStorage?.attribute(.font, at: index, effectiveRange: nil) as? NSFont)
+                XCTAssertEqual(font.pointSize, draft.font.pointSize, accuracy: 0.1, prefix)
+            }
+            view.insertText("会议", replacementRange: here)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertEqual(view.string, prefix + "会议")
+            XCTAssertEqual(rect(index).minX, start.minX, accuracy: 1, prefix)
+            XCTAssertEqual(rect(index).maxY, start.maxY, accuracy: 1, prefix)
+            XCTAssertGreaterThan(rect(index + 2).minX, start.minX, prefix)
+            XCTAssertNil(container.headingDraft(at: index))
+        }
+    }
+
+    func testAHashWithoutASpaceAndClosingMarkersAreStillReadable() throws {
+        for source in ["#", "######", "# ### ", "Not a heading # ", "\u{60}\u{60}\u{60}\n## "] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let container = host.container
+            container.updateText(source)
+            let caret = source.utf16.count
+            container.textView.setSelectedRange(NSRange(location: caret, length: 0))
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertNil(container.headingDraft(at: caret))
+            let index = (source as NSString).range(of: "#", options: .backwards).location
+            let ink = try XCTUnwrap(container.sourceTextStorage.attribute(
+                .foregroundColor,
+                at: index,
+                effectiveRange: nil
+            ) as? NSColor)
+            XCTAssertGreaterThan(ink.alphaComponent, 0.5, source)
         }
     }
 }

@@ -2,15 +2,8 @@ import Foundation
 import MarkdownCore
 import MarkdownRender
 
-/// Sorted, merged collection of source ranges that hold non-prose tokens:
-/// fenced code blocks, indented code blocks, math blocks, and inline code /
-/// inline-math spans. Used by the spell-check filter to drop spelling and
-/// grammar matches that land inside code, where identifiers and function
-/// names would otherwise be flagged.
-///
-/// Built from a single parsed document and discarded — not cached across
-/// edits — because the underlying blocks/spans are already cached on the
-/// container; the merge step is O(n) on the number of code regions.
+/// Sorted, coalesced non-prose ranges for one rendered version. The spell
+/// checker and the layout delegate share the same immutable cover.
 public struct MarkdownCodeRangeIndex {
     private let sortedRanges: [NSRange]
 
@@ -38,22 +31,25 @@ public struct MarkdownCodeRangeIndex {
     /// Whether `location` falls inside one of the code regions. Used by the
     /// spell-check layout delegate to drop the misspelling underline per glyph.
     public func contains(location: Int) -> Bool {
-        for region in sortedRanges {
-            if region.location > location { return false }
-            if location < region.location + region.length { return true }
-        }
-        return false
+        containsEntirely(NSRange(location: location, length: 1))
     }
 
     /// Whether `range` lies wholly inside one of the code regions.
     /// Empty ranges (length 0) at a region boundary are not considered
     /// inside; the spell checker never returns empty match ranges anyway.
     public func containsEntirely(_ range: NSRange) -> Bool {
-        guard range.length > 0 else { return false }
-        for region in sortedRanges {
-            if region.location > range.location { return false }
-            if region.location + region.length >= range.location + range.length {
-                return true
+        guard range.length > 0, range.location >= 0, range.location != NSNotFound else { return false }
+        var lower = 0
+        var upper = sortedRanges.count
+        while lower < upper {
+            let mid = lower + (upper - lower) / 2
+            let region = sortedRanges[mid]
+            if range.location < region.location {
+                upper = mid
+            } else if range.location >= NSMaxRange(region) {
+                lower = mid + 1
+            } else {
+                return range.length <= NSMaxRange(region) - range.location
             }
         }
         return false

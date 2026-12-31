@@ -14,7 +14,7 @@ final class MarkdownTextView: NSTextView, @preconcurrency NSTextFinderClient {
     /// Floating contextual toolbar shown above the table the caret is in (see
     /// MarkdownTextView+TableToolbar). Lazily created on first table entry.
     var tableToolbar: MarkdownTableToolbar?
-    var pendingTableCellOpen: DispatchWorkItem?
+    var pendingTableCellOpen: ((MarkdownTextView) -> Void)?
     var isOpeningTableCell = false
     /// The position of the page when a range was last revealed while a table cell was being edited.
     var pageBeforeReveal: NSPoint?
