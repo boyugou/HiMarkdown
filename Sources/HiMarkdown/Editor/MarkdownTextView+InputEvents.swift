@@ -108,6 +108,7 @@ extension MarkdownTextView {
         }
 
         preservingTerminalContentsViewport(for: insertString, replacing: replacementRange) {
+            prepareForNativeTyping(replacing: replacementRange)
             super.insertText(insertString, replacementRange: replacementRange)
         }
         // Only auto-show completion on single-character typing — not on a

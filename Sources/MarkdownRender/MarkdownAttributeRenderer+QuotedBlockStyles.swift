@@ -80,23 +80,25 @@ public extension MarkdownAttributeRenderer {
         var start = content.location
         while start < NSMaxRange(content), source.character(at: start) == 0x20 { start += 1 }
         guard start < NSMaxRange(content), source.character(at: start) == 0x23 else { return }
-        guard let heading = parser.parseATXHeadingLine(source.substring(with: content)),
+        let text = source.substring(with: content)
+        guard let heading = parser.parseATXHeadingLine(text),
               case .heading(let level) = heading.kind, let markup = heading.markupRange else { return }
         let line = source.lineRange(for: content)
-        attributed.addAttribute(.hiMarkdownATXHeadingHasTitle, value: !heading.isEmptyHeading, range: line)
-        guard !heading.isEmptyHeading else { return }
+        markHeading(heading, in: attributed, line: line)
+        guard heading.hasHeadingSize(in: text as NSString) else { return }
 
         func sourceRange(_ range: NSRange) -> NSRange {
             NSRange(location: content.location + range.location, length: range.length)
         }
         attributed.addAttributes([
-            .font: bodyFont(ofSize: headingFontSize(forLevel: level), weight: headingWeight(forLevel: level)),
-            .foregroundColor: settings.palette.color(.heading)
-        ], range: sourceRange(heading.contentRange))
+            .font: headingFont(forLevel: level),
+            .foregroundColor: settings.palette.color(heading.isEmptyHeading ? .secondaryText : .heading)
+        ], range: heading.isEmptyHeading ? content : sourceRange(heading.contentRange))
         attributed.changeParagraphs(in: line) {
             $0.lineHeightMultiple = headingLineHeightMultiple
             $0.maximumLineHeight = 0
         }
+        guard !heading.isEmptyHeading else { return }
         let leading = sourceRange(markup)
         styleMarkup(in: attributed, range: leading, visibility: .concealed)
         styleMarkup(in: attributed, range: heading.trailingMarkupRange.map(sourceRange), visibility: .concealed)

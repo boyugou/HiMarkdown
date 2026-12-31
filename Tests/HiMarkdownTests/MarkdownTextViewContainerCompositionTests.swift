@@ -177,7 +177,7 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     @MainActor
     func testPinyinUsesTheSizeOfTheTextBeingEditedBeforeCommit() throws {
         for (marked, sourceMode) in [
-            ("# ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
+            ("# ‸", false), ("## ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
             ("**Bo‸ld**", false), ("- [ ] Read‸", false), ("~~~swift\n123‸\n~~~", false),
             ("# Text‸", true)
         ] {
@@ -196,7 +196,17 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
             func size(at index: Int) throws -> CGFloat {
                 try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont).pointSize
             }
-            let expectedSize = try size(at: start - 1)
+            // A syntax marker may be concealed. Compare the draft with the
+            // visible letter at this same position in a fully rendered line.
+            let expectedSize: CGFloat
+            if sourceMode {
+                expectedSize = try size(at: start - 1)
+            } else {
+                let reference = container.renderer.render(marked.replacingOccurrences(of: "‸", with: "n"), width: 500)
+                let font = try XCTUnwrap(reference.attribute(.font, at: start, effectiveRange: nil) as? NSFont)
+                expectedSize = font.pointSize
+            }
+            XCTAssertGreaterThan(expectedSize, 8, marked)
             let here = NSRange(location: NSNotFound, length: 0)
             let row = view.firstRect(forCharacterRange: selection, actualRange: nil)
             for candidate in ["n", "ni", "ni'hao"] {

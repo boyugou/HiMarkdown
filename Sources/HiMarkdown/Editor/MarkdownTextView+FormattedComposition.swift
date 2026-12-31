@@ -136,45 +136,13 @@ extension MarkdownTextView {
                 in: container.sourceTextStorage, endingAt: paragraph.replacementRange.location
             )
             typingAttributes = container.renderer.paragraphTypingAttributes(gap: gap)
-        } else if let candidate, !candidate.isEmpty, let style = compositionStyle(for: range) {
+        } else if let candidate, !candidate.isEmpty, let style = typingStyle(for: range) {
             typingAttributes = style
         }
         super.setMarkedText(string, selectedRange: selectedRange, replacementRange: replacement)
         typingAttributes = previous
         if restoreUndoRegistration { manager?.enableUndoRegistration() }
         if let container = markdownContainer { formattedComposition?.textVersion = container.textVersion }
-    }
-
-    /// A plain NSTextView uses its typing attributes for *each* candidate update.
-    /// Match the text under the caret without copying hidden syntax, links or
-    /// drawing attributes onto the input method's provisional string.
-    private func compositionStyle(for range: NSRange) -> [NSAttributedString.Key: Any]? {
-        guard let container = markdownContainer, let storage = textStorage,
-              (0...storage.length).contains(range.location) else { return nil }
-        let source = storage.string as NSString
-        let start = range.location
-        let followsText = start > 0 && source.character(at: start - 1) != 10 && source.character(at: start - 1) != 13
-        // An empty final paragraph has no glyph. Its typing attributes already
-        // carry the paragraph spacing chosen by the renderer.
-        if !followsText, start == storage.length { return nil }
-        let left = followsText ? start - 1 : -1
-        let neighbors = range.length == 0 ? [left, start] : [start, left]
-        for index in neighbors where index >= 0 && index < storage.length {
-            let attrs = storage.attributes(at: index, effectiveRange: nil)
-            guard let font = attrs[.font] as? NSFont, font.pointSize > 1,
-                  attrs[.hiMarkdownFrozenBlockMarkup] == nil,
-                  attrs[.hiMarkdownGeneratedBlockLine] == nil, attrs[.hiMarkdownRenderedTable] == nil,
-                  attrs[.hiMarkdownInlineImageGlyph] == nil, attrs[.hiMarkdownBlockImageGlyph] == nil,
-                  attrs[.attachment] == nil else { continue }
-            var style: [NSAttributedString.Key: Any] = [.font: font]
-            style[.paragraphStyle] = attrs[.paragraphStyle]
-            style[.foregroundColor] = attrs[.foregroundColor]
-            style[.baselineOffset] = attrs[.baselineOffset]
-            return style
-        }
-        return container.sourceCodeMode
-            ? container.renderer.sourceTypingAttributes(gutterWidth: 0)
-            : container.renderer.bodyTypingAttributes
     }
 
     func finishFormattedComposition() {

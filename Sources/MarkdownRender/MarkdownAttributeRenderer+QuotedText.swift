@@ -141,10 +141,8 @@ private struct QuotedTextPass {
         let endsQuoteAbove = rows[index - 1].depth > row.depth
         guard let above = rows[index - 1].role ?? (endsQuoteAbove ? .text(inItem: false) : nil) else { return }
         let rhythm = MarkdownPageRhythm(metrics: metrics)
-        guard let role = row.role else {
-            // An empty line between two others is the gap between them. At the end of the quote,
-            // or with the caret on it, it is the line where the next text will be typed.
-            guard index + 1 < rows.endIndex, !holdsCaret(row.line) else { return }
+        // An unoccupied line between two others is the gap between them.
+        if row.role == nil, index + 1 < rows.endIndex, !holdsCaret(row.line) {
             let below = rows[index + 1]
             var gap = rhythm.gap(from: above, to: below.role ?? .text(inItem: false), acrossEmptyLine: true)
             if below.depth != rows[index - 1].depth { gap = max(gap, metrics.paragraphGap) }
@@ -159,6 +157,8 @@ private struct QuotedTextPass {
             return
         }
         guard row.panel == nil || row.panel != rows[index - 1].panel else { return }
+        // An empty writing line already needs the spacing of its first letter.
+        let role = row.role ?? .text(inItem: false)
         var gap = rhythm.gap(from: above, to: role, acrossEmptyLine: false)
         if row.depth != rows[index - 1].depth { gap = max(gap, metrics.paragraphGap) }
         attributed.addParagraphSpace(before: gap, in: row.line)
