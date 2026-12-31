@@ -34,6 +34,7 @@ jobs:
     env:
       HIMARKDOWN_RENDER_CHAIN_COUNT: ${{ inputs.chains }}
       HIMARKDOWN_RENDER_CHAIN_STEPS: ${{ inputs.steps }}
+      HIMARKDOWN_RENDER_CHAIN_PROGRESS: "1"
       FIRST: ${{ inputs.first }}
     steps:
       - uses: actions/checkout@v4
@@ -49,7 +50,12 @@ jobs:
             jobs+=($!)
           done
           # Shows how far a chain got that does not end.
-          while sleep 300; do tail -qn 1 ./*.log | cut -c1-200; done &
+          while sleep 180; do
+            for log in 0.log 1.log 2.log; do
+              grep 'Rendering .* seed .* step' "$log" | tail -1 || true
+              tail -1 "$log" | cut -c1-200
+            done
+          done &
           progress=$!
           status=0
           for job in "${jobs[@]}"; do wait "$job" || status=1; done

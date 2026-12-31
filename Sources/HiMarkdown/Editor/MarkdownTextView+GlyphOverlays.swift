@@ -155,9 +155,10 @@ extension MarkdownTextView {
             textStorage: textStorage
         ))
 
-        // Inline-code pills and block-list overlays (quote bars, dividers, rules,
-        // alerts) extend beyond the edited glyph line; repaint their full bounds.
-        invalidateTextFills(intersectingCharacterRange: clamped)
+        // The padded glyph bounds above include inline fills. Enumerating
+        // each fill's line fragments while TextKit is filling a layout hole
+        // can reenter insertion-point layout and stall a distant edit.
+        // Block decorations can span paragraphs outside that rectangle.
         invalidateBlockListOverlays(intersectingCharacterRange: clamped)
 
         if overlayInvalidation.needsFullViewFallback {
