@@ -66,6 +66,28 @@ final class DocumentOpenRequestsTests: XCTestCase {
         await checkOverlappingBatches(newerFinishesFirst: false)
     }
 
+    func testAnEarlierReadThroughASymlinkCannotBringTheStaleTabBack() async throws {
+        let directory = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Plan.md")
+        let link = directory.appendingPathComponent("Alias.md")
+        try "First draft".write(to: file, atomically: true, encoding: .utf8)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: file)
+        await checkOverlappingBatches(newerFinishesFirst: true, overlap: file, earlier: link)
+        await checkOverlappingBatches(newerFinishesFirst: false, overlap: link, earlier: file)
+        await checkOverlappingBatches(newerFinishesFirst: true, overlap: link, earlier: file) {
+            try FileManager.default.removeItem(at: link)
+        }
+    }
+
+    func testNewerBookmarkPointsToTheFileInAnEarlierBatch() async {
+        let current = URL(fileURLWithPath: "/tmp/Current.md")
+        let bookmarked = URL(fileURLWithPath: "/tmp/Prior.md")
+        await checkOverlappingBatches(
+            newerFinishesFirst: true, overlap: bookmarked, earlier: current, openedAt: current
+        )
+    }
+
     func testClosingTheWindowDiscardsOutstandingOpenResults() async {
         let started = expectation(description: "Read started")
         let released = expectation(description: "Read returned")
@@ -88,8 +110,10 @@ final class DocumentOpenRequestsTests: XCTestCase {
         await fulfillment(of: [delivered], timeout: 0.1)
     }
 
-    private func checkOverlappingBatches(newerFinishesFirst: Bool) async {
-        let overlap = URL(fileURLWithPath: "/tmp/Overlap.md")
+    private func checkOverlappingBatches(
+        newerFinishesFirst: Bool, overlap: URL = URL(fileURLWithPath: "/tmp/Overlap.md"), earlier: URL? = nil,
+        openedAt: URL? = nil, afterNewer: () throws -> Void = {}
+    ) async {
         let slow = URL(fileURLWithPath: "/tmp/Slow.md")
         let olderWaiting = expectation(description: "Older batch already read the shared file")
         let newerWaiting = expectation(description: "Newer batch started reading the shared file")
@@ -110,23 +134,29 @@ final class DocumentOpenRequestsTests: XCTestCase {
                 if isSecond {
                     newerWaiting.fulfill()
                     _ = releaseNewer.wait(timeout: .now() + 5)
+                    var result = Self.opened(openedAt ?? url)
+                    result.recentLocation = .init(
+                        accessURL: url, normalizedPath: url.resolvingSymlinksInPath().standardizedFileURL.path
+                    )
+                    return result
                 }
             }
             return Self.opened(url)
         }
-        requests.open([overlap, slow]) { results, _ in
+        requests.open([earlier ?? overlap, slow]) { results, _ in
             XCTAssertEqual(results.compactMap(\.document?.fileURL), [slow])
             olderFinished.fulfill()
         }
         await fulfillment(of: [olderWaiting], timeout: 10)
         requests.open([overlap]) { results, _ in
-            XCTAssertEqual(results.compactMap(\.document?.fileURL), [overlap])
+            XCTAssertEqual(results.compactMap(\.document?.fileURL), [openedAt ?? overlap])
             newerFinished.fulfill()
         }
         await fulfillment(of: [newerWaiting], timeout: 10)
         if newerFinishesFirst {
             releaseNewer.signal()
             await fulfillment(of: [newerFinished], timeout: 10)
+            XCTAssertNoThrow(try afterNewer())
             releaseOlder.signal()
             await fulfillment(of: [olderFinished], timeout: 10)
         } else {

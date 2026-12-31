@@ -176,6 +176,17 @@ final class DocumentWindows {
 
     // MARK: One file, one tab
 
+    /// Valid only for the synchronous batch that takes the snapshot.
+    func openDocumentPaths() -> DocumentPathIndex<UUID> {
+        var paths = DocumentPathIndex<UUID>()
+        for window in windows {
+            for document in window.documents {
+                if let url = document.fileURL { paths.register(document.sessionID, at: url) }
+            }
+        }
+        return paths
+    }
+
     func owner(of url: URL, except session: UUID? = nil) -> (window: DocumentWindow, session: UUID)? {
         for window in windows {
             for document in window.documents where document.sessionID != session {
