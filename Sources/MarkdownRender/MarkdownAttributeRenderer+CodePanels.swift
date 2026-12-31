@@ -221,6 +221,7 @@ struct MarkdownCodeLineStyles {
         tabWidth = max(1, settings.codeBlockTabWidth)
         // Nested panels, line numbers and callout padding all share one
         // column. Even a wrapped continuation must have room for text.
+        let textStart: CGFloat
         let proposed = layout.leading + metrics.codeInset + layout.gutter
         let trailing = layout.trailing + metrics.codeInset
         if layout.columnWidth > 0 {
@@ -232,6 +233,7 @@ struct MarkdownCodeLineStyles {
             deepestIndent = .max
         }
 
+        self.textStart = textStart
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.25
         paragraph.lineBreakMode = settings.wrapsCodeBlockLines ? .byWordWrapping : .byClipping
