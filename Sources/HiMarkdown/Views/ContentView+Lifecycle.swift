@@ -1,6 +1,23 @@
 import SwiftUI
 
 extension ContentView {
+    /// Marked text and a cell draft both live outside the document binding.
+    /// A background read finishing must not turn either into a user edit.
+    var hasPendingEditorInput: Bool {
+        pendingTableCellChanges || (hostingWindow.window?.firstResponder as? NSTextView)?.hasMarkedText() == true
+    }
+
+    var isShowingUntouchedRestoredTab: Bool {
+        documentWindow.reopenedDocument == workspace.activeDocumentID && !document.isDirty
+    }
+
+    /// A tab the user chose takes priority over both a pending open
+    /// and a late recovery draft, even after switching away and back.
+    func preserveCurrentTab() {
+        documentWindow.reopenedDocument = nil
+        documentOpenRequests.preserveCurrentTab()
+    }
+
     /// Commit while the editor binding still points at the outgoing tab. A
     /// switch in this event can coalesce SwiftUI's active-document onChange.
     func finishEditingActiveTab() {
@@ -87,6 +104,7 @@ extension ContentView {
         await documentOpenRequests.waitUntilIdle()
         await folderRestore
         documentWindow.returningSession = nil
+        documentWindow.reopenedDocument = nil
         documentWindows.saveSession(of: documentWindow)
     }
 
@@ -114,9 +132,10 @@ extension ContentView {
             && !documentSessionState.hasEnteredEditor
         // Recovered text is newer than the file of a tab that returned, so it
         // is what the person has to see first.
-        let hasOnlyReturned = documentWindow.reopenedDocument == workspace.activeDocumentID
-        let canActivate = result.source == .recovery ? isUntouched || hasOnlyReturned : canOpenRecent && isUntouched
-        if canActivate, hasOnlyReturned { finishEditingActiveTab() }
+        let canActivate = !hasPendingEditorInput && (
+            result.source == .recovery ? isUntouched || isShowingUntouchedRestoredTab : canOpenRecent && isUntouched
+        )
+        if canActivate, !isUntouched, !result.documents.isEmpty { finishEditingActiveTab() }
         if workspace.applyStartupRestoration(result, canActivateRestoredDocument: canActivate) {
             if canActivate { externalChangeWarningState.update(for: workspace.activeDocument) }
             documentSessionState.markEnteredEditor()

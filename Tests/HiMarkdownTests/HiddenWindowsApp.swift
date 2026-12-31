@@ -371,6 +371,10 @@ final class HeldDisk: @unchecked Sendable {
         lock.withLock { heldLoads[url.lastPathComponent] = .init(value: 0) }
     }
 
+    func isWaiting(for url: URL) -> Bool {
+        lock.withLock { waiting[url.lastPathComponent] != nil }
+    }
+
     func letGo(_ url: URL) {
         lock.withLock {
             let name = url.lastPathComponent
