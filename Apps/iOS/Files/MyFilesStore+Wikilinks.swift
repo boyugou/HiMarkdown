@@ -66,6 +66,7 @@ extension MyFilesStore {
 
     /// Waits for a note that is still in iCloud only.
     func text(of url: URL) -> String? {
+        guard !url.isKnownNonregularFile else { return nil }
         var data: Data?
         NSFileCoordinator().coordinate(readingItemAt: url, error: nil) { data = try? Data(regularFileAt: $0) }
         return data.flatMap(MarkdownFileEncoding.decode)?.text

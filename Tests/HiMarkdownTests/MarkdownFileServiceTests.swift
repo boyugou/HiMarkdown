@@ -40,6 +40,30 @@ final class MarkdownFileServiceTests: XCTestCase {
         XCTAssertEqual(recorder.accessedURLs, [url])
     }
 
+    func testAReplacedFileCannotBlockTheCoordinatorBeforeTheAccessorRuns() throws {
+        let directory = try makeTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = directory.appendingPathComponent("Notes.md")
+        let shortcut = directory.appendingPathComponent("Link.md")
+        try Data("Notes".utf8).write(to: file)
+        try FileManager.default.createSymbolicLink(at: shortcut, withDestinationURL: file)
+        let document = try MarkdownFileService().load(file)
+        try FileManager.default.removeItem(at: file)
+        XCTAssertEqual(mkfifo(file.path, 0o600), 0)
+        let access = SecurityScopedFileAccess(
+            coordinateReading: { _, _ in XCTFail("Coordinating a pipe can wait for a writer") },
+            coordinateWriting: { _, _ in XCTFail("A pipe is not a save destination") }
+        )
+        let service = MarkdownFileService(fileAccess: access)
+        XCTAssertThrowsError(try service.load(file))
+        XCTAssertThrowsError(try service.load(shortcut))
+        XCTAssertThrowsError(try service.hasExternalChanges(for: document))
+        var draft = document
+        draft.text = "Edited notes"
+        XCTAssertThrowsError(try service.save(&draft, to: file))
+        XCTAssertEqual(draft.text, "Edited notes")
+    }
+
     func testLoadCoordinatesReadAccess() throws {
         let directory = try makeTemporaryDirectory()
         let url = directory.appendingPathComponent("Coordinated.md")

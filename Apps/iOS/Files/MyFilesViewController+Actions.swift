@@ -1,3 +1,4 @@
+import PlatformKit
 import UIKit
 
 extension MyFilesViewController: UICollectionViewDelegate {
@@ -263,7 +264,8 @@ extension MyFilesViewController: UICollectionViewDelegate {
     }
 
     func share(_ item: MyFilesItem, from sourceView: UIView?) {
-        let source = item.isDirectory ? nil : try? String(contentsOf: item.url, encoding: .utf8)
+        let bytes = item.isDirectory ? nil : try? Data(regularFileAt: item.url)
+        let source = bytes.flatMap(MarkdownFileEncoding.decode)?.text
         let items = source.flatMap { try? DocumentSharePackage.items(for: item.url, source: $0) } ?? [item.url]
         let activity = UIActivityViewController(activityItems: items, applicationActivities: nil)
         activity.popoverPresentationController?.sourceView = sourceView ?? view

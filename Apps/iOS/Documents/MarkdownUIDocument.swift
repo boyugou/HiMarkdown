@@ -52,11 +52,16 @@ class MarkdownUIDocument: UIDocument {
         return Data(sourceEncoding.bom) + body
     }
 
-    override func load(fromContents contents: Any, ofType typeName: String?) throws {
-        guard let data = contents as? Data else {
-            source = ""
+    override func open(completionHandler: (@Sendable (Bool) -> Void)? = nil) {
+        guard !fileURL.isKnownNonregularFile else {
+            completionHandler?(false)
             return
         }
+        super.open(completionHandler: completionHandler)
+    }
+
+    override func load(fromContents contents: Any, ofType typeName: String?) throws {
+        guard let data = contents as? Data else { throw CocoaError(.fileReadCorruptFile) }
         guard let decoded = MarkdownFileEncoding.decode(data) else {
             // Fail closed: bytes that are not valid UTF-8 (and carry no recognized
             // BOM) are NOT lossily decoded. `String(decoding:as:)` would replace
@@ -124,6 +129,10 @@ class MarkdownUIDocument: UIDocument {
     /// Looks into the file. It can change without a message while the app is in the background.
     func lookForChanges(_ completionHandler: (@Sendable (Bool) -> Void)? = nil) {
         performAsynchronousFileAccess {
+            guard !self.fileURL.isKnownNonregularFile else {
+                self.onMain { _ in completionHandler?(false) }
+                return
+            }
             var failure: NSError?
             var result = Result<ForeignContents, any Error> { throw CocoaError(.fileReadUnknown) }
             NSFileCoordinator(filePresenter: self).coordinate(
@@ -341,6 +350,7 @@ class MarkdownUIDocument: UIDocument {
                 let setAside = (NSFileVersion.unresolvedConflictVersionsOfItem(at: self.fileURL) ?? [])
                     .sorted { ($0.modificationDate ?? .distantPast) > ($1.modificationDate ?? .distantPast) }
                 for version in setAside {
+                    guard !version.url.isKnownNonregularFile else { return done.resume(returning: nil) }
                     var contents: Data?
                     // A coordinated read fetches a version that is not on this device yet.
                     NSFileCoordinator(filePresenter: self).coordinate(

@@ -46,3 +46,13 @@ public extension Data {
         self = bytes
     }
 }
+
+public extension URL {
+    /// File coordination can open a pipe before calling the accessor. Check
+    /// the path after acquiring access, then still validate the opened file.
+    /// An absent item may be a cloud placeholder or a destination for Save As.
+    var isKnownNonregularFile: Bool {
+        var info = stat()
+        return isFileURL && stat(path, &info) == 0 && info.st_mode & S_IFMT != S_IFREG
+    }
+}
