@@ -29,11 +29,11 @@ package enum MarkdownInlineBoundaries {
     }
 
     static func boundary(
-        _ location: Int, in spans: [MarkdownSpan], source: NSString, exitsLiteral: Bool, reopensCode: Bool = false
+        _ location: Int, in spans: [MarkdownSpan], source: NSString, exitsLiteral: Bool, reopensLiterals: Bool = false
     ) -> Int {
         var position = location
         for span in spans where NSLocationInRange(position, span.sourceRange) {
-            if canReopen(span, in: source, reopensCode: reopensCode) {
+            if canReopen(span, in: source, reopensLiterals: reopensLiterals) {
                 if position <= span.contentRange.location {
                     position = span.sourceRange.location
                 } else if position >= NSMaxRange(span.contentRange) {
@@ -80,10 +80,10 @@ package enum MarkdownInlineBoundaries {
     /// changing its meaning. Leave the text intact and split after the span.
 
     static func envelopes(
-        at position: Int, in spans: [MarkdownSpan], source: NSString, reopensCode: Bool = false
+        at position: Int, in spans: [MarkdownSpan], source: NSString, reopensLiterals: Bool = false
     ) -> [MarkdownSpan] {
         var result: [MarkdownSpan] = []
-        for span in spans.reversed() where canReopen(span, in: source, reopensCode: reopensCode)
+        for span in spans.reversed() where canReopen(span, in: source, reopensLiterals: reopensLiterals)
             && span.contentRange.location < position && position < NSMaxRange(span.contentRange) {
             if let outer = result.last,
                NSIntersectionRange(outer.contentRange, span.sourceRange) != span.sourceRange {
@@ -102,10 +102,11 @@ package enum MarkdownInlineBoundaries {
         return original
     }
 
-    /// `reopensCode` lets code and formulas be cut in two as well, when what remains stays literal.
-    static func canReopen(_ span: MarkdownSpan, in source: NSString, reopensCode: Bool = false) -> Bool {
+    /// Deletion can shorten an inline literal. Inserting a paragraph or
+    /// arbitrary text into the same literal is a different operation.
+    static func canReopen(_ span: MarkdownSpan, in source: NSString, reopensLiterals: Bool = false) -> Bool {
         guard span.openingMarkupRange.length > 0, span.closingMarkupRange.length > 0,
-              NSMaxRange(span.openingMarkupRange) == span.contentRange.location,
+              NSMaxRange(span.concealedOpeningRange) == span.contentRange.location,
               span.closingMarkupRange.location == NSMaxRange(span.contentRange) else { return false }
         switch span.kind {
         case .link:
@@ -117,8 +118,8 @@ package enum MarkdownInlineBoundaries {
         case .emphasis, .strong, .strongEmphasis, .strikethrough, .highlight,
              .htmlUnderline, .htmlInlineTag, .subscriptText, .superscriptText:
             return true
-        case .code, .inlineMath:
-            return reopensCode
+        case .code, .inlineMath, .wikilink:
+            return reopensLiterals
         default:
             return false
         }

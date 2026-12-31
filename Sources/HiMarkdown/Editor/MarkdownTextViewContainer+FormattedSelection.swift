@@ -43,11 +43,12 @@ extension MarkdownTextViewContainer {
             )
             return true
         }
-        if let edit = deletion.edit {
+        switch deletion {
+        case .edit(let edit, let format):
             apply(edit)
-            hold(target == range ? deletion.format : nil)
-        } else {
-            textView.setSelectedRange(NSRange(location: deletion.caret, length: 0))
+            hold(target == range ? format : nil)
+        case .select(let selection):
+            textView.setSelectedRange(selection)
         }
         return true
     }

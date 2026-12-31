@@ -154,6 +154,39 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         ])
     }
 
+    func testDeletingOneWordOfAWikiLabelKeepsTheRestAndItsDestination() {
+        assertDeletions(Self.wordBack, [
+            ("See [[Trip|blue sky]]^ today", "See [[Trip|blue]] ^ today"),
+            ("See [[Trip|blue sky]] ^today", "See [[Trip|blue]] ^today"),
+            ("See **[[Trip|blue sky]]**^ today", "See **[[Trip|blue]]** ^ today"),
+            ("See [[blue sky]]^ today", "See [[blue]] ^ today")
+        ])
+        assertDeletions(Self.wordForward, [
+            ("See ^[[Trip|blue sky]] today", "See ^ [[Trip|sky]] today"),
+            ("See^ [[Trip|blue sky]] today", "See^ [[Trip|sky]] today"),
+            ("See ^**[[Trip|blue sky]]** today", "See ^ **[[Trip|sky]]** today")
+        ])
+    }
+
+    func testWordDeletionSelectsAnIndivisibleItemRatherThanTearingOffOneEnd() {
+        for item in ["<https://example.org/path>", "[blue [sky]](notes/day.md)", "![blue sky](image.png)"] {
+            for (command, marked) in [
+                (Self.wordBack, "See \(item)^ today"),
+                (Self.wordForward, "See ^\(item) today")
+            ] {
+                let host = editor(marked)
+                let view = host.container.textView
+                perform(command, in: host)
+                XCTAssertEqual(view.string, "See \(item) today", marked)
+                XCTAssertEqual(view.selectedRange(), (view.string as NSString).range(of: item), marked)
+                perform(command, in: host)
+                XCTAssertEqual(view.string, "See  today", marked)
+                view.undoManager?.undo()
+                XCTAssertEqual(view.string, "See \(item) today", marked)
+            }
+        }
+    }
+
     func testFormattedWordDeletionFollowsAppKitAcrossComposedCharacters() {
         assertDeletions(Self.wordBack, [
             ("One **𝘧𝘰𝘰**^ two", "One ^ two"),
