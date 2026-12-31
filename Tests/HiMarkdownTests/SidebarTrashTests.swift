@@ -389,7 +389,7 @@ final class SidebarTrashTests: SidebarWindowTestCase {
         let (window, outline, actions) = try await openWithFiles(["Draft.md", "Yarn.md"])
         for name in ["Yarn.md", "Draft.md"] {
             try select(name, in: outline)
-            actions.openFiles([app.url(name)])
+            actions.openFiles([app.url(name)], nil)
             try await app.wait("\(name) is open") { window.active?.displayName == name }
         }
         outline.window?.makeFirstResponder(outline)

@@ -7,7 +7,9 @@ struct SidebarActions {
     var closeDocument: (UUID) -> Void = { _ in }
     var openDocumentInNewWindow: (UUID) -> Void = { _ in }
     var newDocument: () -> Void = {}
-    var openFiles: ([URL]) -> Void = { _ in }
+    /// Return hands off the keyboard once the chosen document is ready.
+    /// Other ways of opening files keep the sidebar's usual focus behavior.
+    var openFiles: ([URL], _ focusIf: (@MainActor () -> Bool)?) -> Void = { _, _ in }
     var openFileInNewWindow: (URL) -> Void = { _ in }
     var newFile: (_ directory: URL) -> Void = { _ in }
     var newFolder: (_ directory: URL) -> Void = { _ in }

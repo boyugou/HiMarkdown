@@ -45,10 +45,7 @@ extension ContentView {
             openRecentFolder: { openWorkspaceFolder(at: $0) },
             closeFolder: closeWorkspaceFolder,
             sortChanged: refreshWorkspaceFolder,
-            focusEditor: {
-                guard let editor = documentWindow.positions.editor?.textView else { return }
-                editor.window?.makeFirstResponder(editor)
-            }
+            focusEditor: requestEditorFocus
         )
     }
 
@@ -103,8 +100,8 @@ extension ContentView {
     }
 
     /// Submit a whole selection together to preserve the order of its tabs.
-    func openFilesFromWorkspaceFolder(_ urls: [URL]) {
-        requestDocumentOpen(urls, workspaceRead: .init(folder: workspaceFolder?.url))
+    func openFilesFromWorkspaceFolder(_ urls: [URL], focusIf: (@MainActor () -> Bool)? = nil) {
+        requestDocumentOpen(urls, workspaceRead: .init(folder: workspaceFolder?.url), focusIf: focusIf)
     }
 
     /// Closes the browsed folder and stops restoring it on next launch.

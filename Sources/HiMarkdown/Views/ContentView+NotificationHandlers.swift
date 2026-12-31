@@ -49,13 +49,19 @@ extension ContentView {
         } else {
             workspace.addNew(newDocument)
         }
-        newDocumentFocusRequest?.invalidate()
-        let activeWorkspace = $workspace
-        newDocumentFocusRequest = MarkdownNewDocumentFocusRequest(sessionID: newDocument.sessionID) {
-            activeWorkspace.wrappedValue.activeDocumentID
-        }
+        requestEditorFocus()
         documentSessionState.markEnteredEditor()
         autoShowSidebarIfMultipleDocuments()
+    }
+
+    func requestEditorFocus() {
+        newDocumentFocusRequest?.invalidate()
+        let activeWorkspace = $workspace
+        let request = MarkdownNewDocumentFocusRequest(sessionID: workspace.activeDocumentID) {
+            activeWorkspace.wrappedValue.activeDocumentID
+        }
+        if let window = hostingWindow.window { _ = request.canTransferFocus(in: window) }
+        newDocumentFocusRequest = request
     }
 
     /// Tab lifecycle and switching observers.

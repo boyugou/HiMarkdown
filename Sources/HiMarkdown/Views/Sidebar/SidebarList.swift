@@ -163,11 +163,7 @@ final class SidebarListController: NSObject {
 
     private func activateSelectedRow() {
         guard let item = selectedItem else { return }
-        activate(item)
-        switch item.kind {
-        case .document, .file: actions.focusEditor()
-        default: break
-        }
+        activate(item, fromKeyboard: true)
     }
 
     private func moveSelectedRowToTrash() -> Bool {
@@ -176,14 +172,21 @@ final class SidebarListController: NSObject {
         return true
     }
 
-    private func activate(_ item: SidebarItem) {
+    private func activate(_ item: SidebarItem, fromKeyboard: Bool = false) {
         switch item.kind {
         case .document(let document):
             prefersFolderRow = false
             actions.showDocument(document.id)
+            if fromKeyboard { actions.focusEditor() }
         case .file(let url, _):
             prefersFolderRow = true
-            actions.openFiles([url])
+            if fromKeyboard {
+                actions.openFiles([url]) { [weak self, id = item.id] in
+                    self?.outline.hasKeyboard == true && self?.selectedItem?.id == id
+                }
+            } else {
+                actions.openFiles([url], nil)
+            }
         case .directory:
             if outline.isItemExpanded(item) {
                 outline.animator().collapseItem(item)
@@ -328,7 +331,7 @@ extension SidebarListController: NSOutlineViewDataSource, NSOutlineViewDelegate 
         let urls = Self.files(in: info.draggingPasteboard)
         guard info.draggingSource as AnyObject? === outlineView else {
             let files = urls.filter(MarkdownFileDropResolver.isSupportedFileURL)
-            if !files.isEmpty { actions.openFiles(files) }
+            if !files.isEmpty { actions.openFiles(files, nil) }
             return !files.isEmpty
         }
         guard let target = dropTarget(for: item as? SidebarItem), Self.canMove(urls, into: target.directory) else {
@@ -382,7 +385,7 @@ extension SidebarListController: NSMenuDelegate {
             ]
         case .file(let url, _):
             return [
-                SidebarMenuItem(L("Open")) { actions.openFiles([url]) },
+                SidebarMenuItem(L("Open")) { actions.openFiles([url], nil) },
                 SidebarMenuItem(L("Open in New Window")) { actions.openFileInNewWindow(url) },
                 .separator()
             ] + mutationItems(for: item, at: url)

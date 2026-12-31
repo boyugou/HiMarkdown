@@ -5,7 +5,7 @@ extension ContentView {
     /// stays there; it comes forward if it is the one asked for last.
     func requestDocumentOpen(
         _ urls: [URL], workspaceRead: DocumentOpenRequests.WorkspaceRead? = nil,
-        destination: WorkspaceDestination? = nil
+        destination: WorkspaceDestination? = nil, focusIf: (@MainActor () -> Bool)? = nil
     ) {
         guard let last = urls.last else { return }
         var lastOwner: (window: DocumentWindow, session: UUID)?
@@ -26,7 +26,7 @@ extension ContentView {
             let isTarget = hostingWindow.isExternalOpenTarget
             let activate = mayActivate && (isTarget || initial.isLoneEmptyDefault || localBackgroundOpen)
                 && (isUnchanged(since: initial) || (initial.isLoneEmptyDefault && isShowingUntouchedRestoredTab))
-                && !hasPendingEditorInput
+                && !hasPendingEditorInput && (focusIf?() ?? true)
             if activate, results.contains(where: { $0.document != nil }) { finishEditingActiveTab() }
 
             var appliedFile = false
@@ -61,6 +61,7 @@ extension ContentView {
                 documentSessionState.markEnteredEditor()
                 autoShowSidebarIfMultipleDocuments()
                 if activate {
+                    if focusIf != nil { requestEditorFocus() }
                     externalChangeWarningState.update(for: workspace.activeDocument)
                     checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
                 }
@@ -70,6 +71,7 @@ extension ContentView {
         guard let lastOwner else { return }
         if lastOwner.window === documentWindow {
             showDocument(id: lastOwner.session, destination: destination)
+            if focusIf?() == true { requestEditorFocus() }
         } else {
             preserveCurrentTab()
             documentWindows.show(lastOwner.session, in: lastOwner.window, destination: destination)

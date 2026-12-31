@@ -22,7 +22,10 @@ final class SidebarListTests: XCTestCase {
         window.contentView = scroll
         controller.actions.showDocument = { [unowned self] id in log.append("show \(ids.firstIndex(of: id)!)") }
         controller.actions.closeDocument = { [unowned self] id in log.append("close \(ids.firstIndex(of: id)!)") }
-        controller.actions.openFiles = { [unowned self] in log.append("open \($0.map(\.lastPathComponent))") }
+        controller.actions.openFiles = { [unowned self] urls, focusIf in
+            log.append("open \(urls.map(\.lastPathComponent))")
+            if focusIf != nil { log.append("focus on arrival") }
+        }
         controller.actions.move = { [unowned self] in log.append("move \($0.map(\.path)) to \($1.path)") }
         controller.actions.moveToTrash = { [unowned self] in log.append("trash \($0.path)") }
         controller.actions.focusEditor = { [unowned self] in log.append("focus") }
@@ -99,7 +102,7 @@ final class SidebarListTests: XCTestCase {
         XCTAssertEqual(rows.suffix(4), ["Plans", "b.md", "c.md", "a.md"], "Return discloses a folder")
         pressDown()
         pressReturn()
-        XCTAssertEqual(log, ["open [\"b.md\"]", "focus"])
+        XCTAssertEqual(log, ["open [\"b.md\"]", "focus on arrival"])
     }
 
     func testTypingANameSelectsIt() {
