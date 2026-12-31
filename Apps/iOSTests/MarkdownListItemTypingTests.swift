@@ -12,6 +12,7 @@ final class MarkdownListItemTypingTests: XCTestCase {
             ("- ```\n  a^\n  ```", "\n", "- ```\n  a\n  ^\n  ```"),
             ("1. ```\n   a\n   ^\n   ```\n2. b", "\n", "1. ```\n   a\n   \n   ```\n2. ^\n3. b"),
             ("- # Title^", "\n", "- # Title\n- ^"),
+            ("1. ~~~\n   ~~^\n   ~~~\n2. next", "~", "1. ~~~\n   ~~~\n2. ^\n3. next"),
         ] {
             check(before, after) { send(text, replacing: $0.textView.selectedRange, to: $0) }
         }

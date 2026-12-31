@@ -36,6 +36,14 @@ final class MarkdownListItemCodeTypingTests: XCTestCase {
         XCTAssertEqual(editor.container.textView.string, "1. ```\n   a\n   \n   ```\n2. b\n3. c")
     }
 
+    func testFinishingTheHiddenFenceContinuesAnOrderedList() {
+        let editor = editor("10. ~~~\n    body\n    ~~^\n    ~~~\n11. next")
+        type("~", in: editor)
+        XCTAssertEqual(marking(editor), "10. ~~~\n    body\n    ~~~\n11. ^\n12. next")
+        editor.container.textView.undoManager?.undo()
+        XCTAssertEqual(marking(editor), "10. ~~~\n    body\n    ~~^\n    ~~~\n11. next")
+    }
+
     func testTypingOnALineWithoutIndentationStaysInTheCode() {
         for (before, text, after) in [
             ("- ```\n  a\n^\n  ```", "x", "- ```\n  a\n  x^\n  ```"),

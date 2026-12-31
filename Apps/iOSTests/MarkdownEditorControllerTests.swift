@@ -398,6 +398,18 @@ final class MarkdownEditorControllerParityTests: XCTestCase {
         }
     }
 
+    func testTypingTheLastBacktickReusesTheExistingCodeFence() {
+        let prefix = "```swift\nlet n = 1\n"
+        let controller = makeController(source: prefix + "``\n```")
+        let view = controller.textView
+        let selection = NSRange(location: prefix.utf16.count + 2, length: 0)
+        view.selectedRange = selection
+
+        XCTAssertFalse(controller.textView(view, shouldChangeTextIn: selection, replacementText: "`"))
+        XCTAssertEqual(controller.source, prefix + "```\n")
+        XCTAssertEqual(view.selectedRange, NSRange(location: controller.source.utf16.count, length: 0))
+    }
+
     func testDeletingFromInsideACodeFenceProtectsBothDelimiters() {
         let block = "```swift\nbody\n```"
         let source = block + "\nAfterward."
