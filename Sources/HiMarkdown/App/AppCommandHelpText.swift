@@ -138,7 +138,9 @@ enum AppCommandHelpText {
 }
 
 extension AppCommandDefinition {
-    var helpText: String {
+    var helpText: String { helpText(shortcut: shortcut) }
+
+    func helpText(shortcut: AppCommandShortcut?) -> String {
         let base = L(helpDescription ?? AppCommandHelpText.description(for: id) ?? title)
         return shortcut.map { "\(base) (\($0.displayDescription))" } ?? base
     }

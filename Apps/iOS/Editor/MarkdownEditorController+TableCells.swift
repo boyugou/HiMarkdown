@@ -144,7 +144,7 @@ extension MarkdownEditorController {
             isHeaderless: context.isHeaderless
         )
         guard let edit = editRenderedTable(context, using: { source, carrier in
-            MarkdownTableEditor.appendRowSavingCellEdit(
+            MarkdownTableEditor.insertRowBelowCellEdit(
                 text: source,
                 selectedRange: carrier,
                 row: row,

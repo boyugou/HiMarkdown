@@ -153,6 +153,12 @@ final class MarkdownTableCellField: NSTextField, NSTextFieldDelegate {
         editor.setSelectedRange(edit.selectedRangeAfterEdit)
     }
 
+    func insertRowBelow(in editor: MarkdownTableNativeFieldEditor) {
+        guard let host, let editContext, host.activeTableCellField === self, currentEditor() === editor,
+              editor.isEditable, !editor.hasMarkedText() else { return }
+        host.insertTableRowBelowAndEdit(from: self, context: editContext)
+    }
+
     func commitEdit(
         documentCaret: Int? = nil,
         paragraphAfterTable: MarkdownBlockEdit? = nil,

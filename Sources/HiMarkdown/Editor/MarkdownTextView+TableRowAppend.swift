@@ -1,10 +1,27 @@
 import AppKit
 
+extension NSWindow {
+    /// A caret parked beside a rendered grid belongs to the surrounding
+    /// document. Only a real field or visible pipe source owns the shortcut.
+    func insertRowBelowInFocusedTable() -> Bool {
+        if let editor = firstResponder as? MarkdownTableNativeFieldEditor {
+            guard let field = editor.owningCell, !editor.hasMarkedText() else { return false }
+            field.insertRowBelow(in: editor)
+            return true
+        }
+        guard let view = firstResponder as? MarkdownTextView, let container = view.markdownContainer,
+              container.sourceCodeMode || view.frozenTableBlock(containing: view.selectedRange().location) == nil
+        else { return false }
+        return container.applyTableNewRowEdit()
+    }
+}
+
 extension MarkdownTextView {
-    /// Tab past the grid commits the draft and inserts the next row together.
+    /// Tab past the grid and Insert Row Below commit the draft and row together.
     /// The native field remains editable until AppKit accepts the source change.
-    func appendTableRowAndEdit(from field: MarkdownTableCellField, context: TableCellEditContext) {
-        guard let container = markdownContainer, !container.isSavingTableCell, !field.didCommit else { return }
+    func insertTableRowBelowAndEdit(from field: MarkdownTableCellField, context: TableCellEditContext) {
+        guard isEditable, let container = markdownContainer, !container.isSavingTableCell,
+              !field.didCommit else { return }
         let version = container.textVersion
         let draft = field.acceptEditingText(in: field.currentEditor() as? NSTextView)
         let carrier = context.carrierLocation
@@ -13,7 +30,7 @@ extension MarkdownTextView {
                   at: carrier,
                   quotedSourceRange: context.quotedSourceRange,
                   using: { text, caret in
-                      MarkdownTableEditor.appendRowSavingCellEdit(
+                      MarkdownTableEditor.insertRowBelowCellEdit(
                           text: text, selectedRange: caret, row: context.sourceRow, column: context.column,
                           draft: draft, syntaxOptions: container.syntaxOptions
                       )
@@ -22,7 +39,7 @@ extension MarkdownTextView {
 
         let before = documentCaretBeforeTable(carrierLocation: carrier)
         let after = tableDocumentSelection(at: before.location, after: edit)
-        let newRow = context.displayRowCount
+        let newRow = context.displayRow + 1
         let scroll = enclosingScrollView
         let origin = scroll?.contentView.bounds.origin
         container.withStructuredEdit {

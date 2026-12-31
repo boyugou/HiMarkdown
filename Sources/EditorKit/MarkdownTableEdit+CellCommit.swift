@@ -45,15 +45,22 @@ public extension MarkdownTableEditor {
         let columnCount = table.cells.map(\.count).max() ?? 0
         guard column < columnCount else { return nil }
 
+        let stored = table.cells[row].indices.contains(column) ? table.cells[row][column] : ""
+        let changed = changedValue(of: stored, to: newText, syntaxOptions: syntaxOptions)
+        guard let value = changed ?? (materializesEmptyCell && !table.cells[row].indices.contains(column) ? "" : nil)
+        else { return nil }
+        return alignedCellEdit(text: text, table: table, row: row, column: column, value: value)
+            ?? unalignedCellEdit(in: source, table: table, row: row, column: column, value: value)
+    }
+
+    internal static func unalignedCellEdit(
+        in source: NSString, table: TableBlock, row: Int, column: Int, value: String
+    ) -> MarkdownBlockEdit? {
         guard let rowRange = sourceRowRange(row, in: table, source: source) else { return nil }
         let raw = source.substring(with: rowRange)
         let rawRow = raw as NSString
         let parsed = MarkdownTableRow(raw)
-        let stored = table.cells[row].indices.contains(column) ? table.cells[row][column] : ""
         let existingRange = parsed.contentRange(column: column)
-        let changed = changedValue(of: stored, to: newText, syntaxOptions: syntaxOptions)
-        guard let value = changed ?? (materializesEmptyCell && existingRange == nil ? "" : nil) else { return nil }
-        if let edit = alignedCellEdit(text: text, table: table, row: row, column: column, value: value) { return edit }
         var replacementRange = rowRange
         var replacement: String
         var contentEdit: (range: NSRange, value: String)?
@@ -135,23 +142,24 @@ public extension MarkdownTableEditor {
     }
 
     /// Nil for a table that is not padded, where nothing but the cell changes.
-    /// With `appendsRow`, an empty row follows and takes the caret.
+    /// With `insertsRowBelow`, an empty row follows and takes the caret.
     internal static func alignedCellEdit(
-        text: String, table: TableBlock, row: Int, column: Int, value: String, appendsRow: Bool = false
+        text: String, table: TableBlock, row: Int, column: Int, value: String, insertsRowBelow: Bool = false
     ) -> MarkdownBlockEdit? {
         guard table.cells[row].indices.contains(column), isAligned(table, in: text) else { return nil }
         var rows = table.cells
         rows[row][column] = value
         var origins = rows.indices.map(Optional.some)
-        if appendsRow {
-            rows.append(Array(repeating: "", count: rows[row].count))
-            origins.append(nil)
+        let newRow = max(row, 1) + 1
+        if insertsRowBelow {
+            rows.insert(Array(repeating: "", count: rows[row].count), at: newRow)
+            origins.insert(nil, at: newRow)
         }
         let edit = rebuildEdit(
             text: text, table: table, rows: rows,
-            cursorRow: appendsRow ? rows.count - 1 : row, cursorColumn: appendsRow ? 0 : column, rowOrigins: origins
+            cursorRow: insertsRowBelow ? newRow : row, cursorColumn: insertsRowBelow ? 0 : column, rowOrigins: origins
         )
-        return appendsRow ? edit : limited(edit, toRow: row, of: table, in: text as NSString)
+        return insertsRowBelow ? edit : limited(edit, toRow: row, of: table, in: text as NSString)
     }
 
     /// While every column keeps its width, the other rows stay as they are and are no part of the edit.
