@@ -94,6 +94,40 @@ extension MarkdownWritingBesideBlocksTests {
         }
     }
 
+    func testMovingBlankLineAcrossAGridOrFenceKeepsTheBlockWhole() {
+        for block in ["| Name | Item |\n| --- | --- |\n| A | B |", "~~~swift\nlet x = 1\n~~~", "> ~~~\n> x\n> ~~~"] {
+            let source = block + "\n"
+            withEditor(source) { container, editor in
+                let view = container.textView
+                view.moveToEndOfDocument(nil)
+                container.moveCurrentLineUp()
+                XCTAssertEqual(view.string, "\n" + block)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0))
+                XCTAssertEqual(editor.currentText, view.string)
+                container.moveCurrentLineDown()
+                XCTAssertEqual(view.string, source)
+                XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
+                view.undoManager?.undo()
+                XCTAssertEqual(view.string, "\n" + block)
+                view.undoManager?.undo()
+                XCTAssertEqual(view.string, source)
+            }
+        }
+    }
+
+    func testMovingWithinCodeStopsBeforeTheHiddenClosingLine() {
+        let source = "~~~\nA\nB\n~~~"
+        withEditor(source) { container, _ in
+            let view = container.textView
+            view.setSelectedRange(NSRange(location: 4, length: 0))
+            container.moveCurrentLineDown()
+            XCTAssertEqual(view.string, "~~~\nB\nA\n~~~")
+            container.moveCurrentLineDown()
+            XCTAssertEqual(view.string, "~~~\nB\nA\n~~~")
+            XCTAssertEqual(view.selectedRange(), NSRange(location: 6, length: 0))
+        }
+    }
+
     func testSourceModeStillCutsAnExplicitClosingDelimiter() {
         let board = NSPasteboard.withUniqueName()
         defer { board.releaseGlobally() }

@@ -101,6 +101,28 @@ final class MarkdownLinewiseEditTests: XCTestCase {
         XCTAssertEqual(deletion.replacementRange, range)
     }
 
+    func testMovingBlankLinesNeverFusesCRAndLFOrLeavesTheCaretInsideABreak() throws {
+        for (source, caret, direction, expected, location) in [
+            ("A\rB\n", 4, MarkdownLineMoveDirection.up, "A\r\r\nB", 2),
+            ("A\rB\n", 2, .down, "A\r\r\nB", 4),
+            ("\nB\rC", 0, .down, "B\r\n\nC", 3),
+            ("A\rB\n\n", 0, .down, "B\nA\r\n\n", 2)
+        ] {
+            let edit = try XCTUnwrap(MarkdownLineMoveEdit.edit(
+                text: source, selectedRange: NSRange(location: caret, length: 0), direction: direction
+            ))
+            let result = (source as NSString).replacingCharacters(
+                in: edit.replacementRange,
+                with: edit.replacementString
+            )
+            XCTAssertEqual(result, expected)
+            XCTAssertEqual(edit.selectedRangeAfterEdit, NSRange(location: location, length: 0))
+        }
+        let cut = lineCut("A\rB\n\nC", 2)
+        XCTAssertEqual(cut?.remaining, "A\r\r\nC")
+        XCTAssertEqual(cut?.clipboard, "B\n")
+    }
+
     func testCutMiddleLine() {
         let result = lineCut("A\nB\nC\n", 2)
         XCTAssertEqual(result?.clipboard, "B\n")

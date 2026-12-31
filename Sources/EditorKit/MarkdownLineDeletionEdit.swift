@@ -24,9 +24,14 @@ public enum MarkdownLineDeletionEdit {
             preservesOrderedItemOffset: preservesOrderedItemOffset
         )
 
+        // A CR immediately followed by an LF represents one break, not
+        // two. Keep the blank line below a cut in a mixed-ending file.
+        let joinsBreaks = deletionRange.location > 0 && deletionRange.upperBound < source.length &&
+            source.character(at: deletionRange.location - 1) == 13 && source
+            .character(at: deletionRange.upperBound) == 10
         return MarkdownBlockEdit(
             replacementRange: deletionRange,
-            replacementString: "",
+            replacementString: joinsBreaks ? "\r" : "",
             selectedRangeAfterEdit: NSRange(location: selectionLocation, length: 0)
         )
     }

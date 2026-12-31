@@ -62,7 +62,7 @@ extension MarkdownTextViewContainer {
     }
 
     func applyLineDeletion(_ edit: MarkdownBlockEdit, actionName: String) {
-        if removeBreakBesideBlock(in: edit.replacementRange) { return }
+        if edit.replacementString.isEmpty, removeBreakBesideBlock(in: edit.replacementRange) { return }
         applyRenumberedEdit(edit, actionName: actionName, renumbersInSourceMode: false)
     }
 
@@ -132,12 +132,13 @@ extension MarkdownTextViewContainer {
     }
 
     private func applyLineMove(_ direction: MarkdownLineMoveDirection) {
-        guard isActiveEditor,
-              let range = lineCommandSelection(),
+        guard isActiveEditor else { return }
+        textView.prepareForBlockNavigation()
+        guard let range = lineCommandSelection(),
               let edit = MarkdownLineMoveEdit.edit(
                   text: textView.string,
                   selectedRange: range,
-                  direction: direction
+                  direction: direction, renderedBlock: renderedNeighbor(of:)
               ) else {
             return
         }
@@ -147,6 +148,22 @@ extension MarkdownTextViewContainer {
             actionName: direction == .up ? "Move Line Up" : "Move Line Down",
             renumbersInSourceMode: false
         )
+    }
+
+    /// A visible grid or fenced panel is one neighbor. A physical row by
+    /// itself would detach the last table entry or move a closing fence.
+    private func renderedNeighbor(of line: NSRange) -> NSRange? {
+        guard !sourceCodeMode, line.length > 0 else { return nil }
+        let source = sourceTextStorage.string as NSString
+        if let table = textView.frozenTableBlock(containing: line.location),
+           NSIntersectionRange(table, line).length > 0 {
+            return source.lineRange(for: table)
+        }
+        guard let marker = MarkdownFencedBlockDeletion.openingMarker(in: line, source: source),
+              let block = currentFencedBlock(at: marker, source: source) else { return nil }
+        let whole = source.lineRange(for: block)
+        guard line.location == whole.location || line.upperBound == whole.upperBound else { return nil }
+        return whole
     }
 
     @objc func handleMoveSectionUp(_ notification: Notification) {
