@@ -375,6 +375,7 @@ extension MarkdownTextView {
         displayColumn: Int,
         carrierLocation: Int,
         caretAtStart: Bool,
+        editingOffset: Int? = nil,
         verticalArrival: TableCellVerticalArrival? = nil,
         restoresDocumentHistory: Bool = false
     ) {
@@ -387,6 +388,7 @@ extension MarkdownTextView {
         installTableCellEditor(
             context,
             focusPoint: nil,
+            editingOffset: editingOffset,
             clickCount: 1,
             selectAll: false,
             caretAtStart: caretAtStart,

@@ -10,6 +10,71 @@ struct TableSourceEditingTarget {
     let horizontalOrigin: CGFloat
 }
 
+struct TableGridEditingTarget {
+    let caret: Int
+    let column: Int
+    let offset: Int
+}
+
+extension MarkdownTextViewContainer {
+    /// Returning from source should put the next keystroke in the same cell.
+    /// Resolve only the visible line here. Wait for rendering to confirm the
+    /// grid and its header row, especially after a keystroke pending repaint.
+    func captureTableGridEditingTarget(at anchor: ModeViewportAnchor?) -> TableGridEditingTarget? {
+        guard !sourceCodeMode, let anchor, let selection = singleSelectedRange(), selection.length == 0,
+              textView.isEditable, textView.window?.firstResponder === textView, !textView.hasMarkedText(),
+              lastRenderedSnapshot?.sourceCodeMode == true else { return nil }
+        let caret = selection.location
+        let starts = sourceTextStorage.sourceLineStarts
+        guard starts.indices.contains(anchor.sourceLine),
+              starts[anchor.sourceLine] + anchor.offsetInLine == caret else { return nil }
+        let table = textView.tableBlock(containing: caret, markedBy: .hiMarkdownSourceTable)
+        if textView.hasCurrentRenderedSource, table == nil { return nil }
+
+        let source = sourceTextStorage.string as NSString
+        let start = starts[anchor.sourceLine]
+        let body = NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: start, in: source).range)
+        var end = start
+        source.getLineStart(nil, end: nil, contentsEnd: &end, for: selection)
+        guard body <= end else { return nil }
+        let line = source.substring(with: NSRange(location: body, length: end - body))
+        let row = MarkdownTableRow(line)
+        let column = row.column(at: caret - body)
+        guard let range = row.contentRange(column: column), !MarkdownTableModel.isSeparatorCells(row.cells),
+              let offset = MarkdownTableModel.editingOffset(
+                  forSourceOffset: caret - body - range.location,
+                  in: (line as NSString).substring(with: range),
+                  syntaxOptions: syntaxOptions
+              ) else {
+            // A caret in the separator, padding, escape or break tag has no
+            // editable position in a cell. Leave that source visible instead.
+            if let table, caret > table.location, caret < NSMaxRange(table) {
+                tableSourceInput.modeSwitchCaret = caret
+            }
+            return nil
+        }
+        return TableGridEditingTarget(caret: caret, column: column, offset: offset)
+    }
+
+    func restoreTableGridEditingTarget(_ target: TableGridEditingTarget) {
+        guard !sourceCodeMode, textView.window?.firstResponder === textView, !textView.hasMarkedText(),
+              singleSelectedRange() == NSRange(location: target.caret, length: 0),
+              let table = textView.frozenTableBlock(containing: target.caret),
+              let grid = textView.renderedGrid(in: table) else { return }
+        let starts = sourceTextStorage.sourceLineStarts
+        let physicalRow = MarkdownTextStorage.sourceLineIndex(at: target.caret, in: starts)
+            - MarkdownTextStorage.sourceLineIndex(at: table.location, in: starts)
+        guard physicalRow != (grid.glyph.isHeaderlessTable ? 0 : 1) else { return }
+        textView.moveCellEditor(
+            toDisplayRow: max(0, physicalRow - 1),
+            displayColumn: target.column,
+            carrierLocation: grid.carrierRange.location,
+            caretAtStart: false,
+            editingOffset: target.offset
+        )
+    }
+}
+
 extension MarkdownTextViewContainer {
     func captureTableSourceEditingTarget() -> TableSourceEditingTarget? {
         guard let field = textView.activeTableCellField, let cell = field.editContext, !field.didCommit,

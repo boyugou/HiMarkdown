@@ -80,6 +80,25 @@ public struct MarkdownTableRow {
         return index
     }
 
+    /// A caret between the two units of a cell escape has no exact
+    /// counterpart in the field. Keep that caret in the source.
+    package static func displayOffset(forSourceOffset offset: Int, in cell: String) -> Int? {
+        let source = cell as NSString
+        guard (0...source.length).contains(offset) else { return nil }
+        var index = 0
+        var result = offset
+        while index < offset {
+            if source.character(at: index) == 0x5C, index + 1 < source.length,
+               isCellEscapeTarget(source.character(at: index + 1)) {
+                index += 1
+                guard index < offset else { return nil }
+                result -= 1
+            }
+            index += 1
+        }
+        return result
+    }
+
     private static func isCellEscapeTarget(_ unit: UInt16) -> Bool {
         unit == 0x5C || unit == 0x7C
     }

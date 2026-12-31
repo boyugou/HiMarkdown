@@ -54,6 +54,27 @@ public extension MarkdownTableModel {
         return MarkdownTableRow.sourceOffset(forDisplayOffset: displayStart + remaining, in: cell)
     }
 
+    /// Invert the projection for a caret coming from Source Code Mode.
+    /// The interior of an HTML break is editable only as source. Escaped
+    /// tags and tags inside code retain their literal character offsets.
+    static func editingOffset(
+        forSourceOffset offset: Int, in cell: String, syntaxOptions: MarkdownSyntaxOptions = .default
+    ) -> Int? {
+        guard let location = MarkdownTableRow.displayOffset(forSourceOffset: offset, in: cell) else { return nil }
+        guard cell.utf8.contains(0x3C) else { return location }
+        let parser = MarkdownParser(syntaxOptions: syntaxOptions)
+        var result = location
+        for (range, replacement) in parser.inlineHTMLBreakReplacements(in: displayText(forSourceCell: cell)) {
+            if location <= range.location { break }
+            if location < NSMaxRange(range) {
+                // The draft has one backslash for each pair before the tag.
+                return location - range.location < replacement.utf16.count ? result : nil
+            }
+            result -= range.length - replacement.utf16.count
+        }
+        return result
+    }
+
     private static func terminalBackslashCount(in line: Substring) -> Int {
         line.utf8.reversed().prefix { $0 == 0x5C }.count
     }
