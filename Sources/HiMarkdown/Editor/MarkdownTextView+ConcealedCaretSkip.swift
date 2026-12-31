@@ -7,19 +7,21 @@ extension MarkdownTextView {
     /// real character position but ~no width. The caret should step over such a
     /// run in one press rather than appear to stall on a sub-pixel position.
     func isConcealedMarkup(at location: Int) -> Bool {
-        guard let textStorage, location >= 0, location < textStorage.length else { return false }
-        // An inline-image-glyph carrier (inline math `$…$`, an image, an emoji,
-        // ruby) keeps the body font on its first character to reserve the glyph's
-        // width, while the rest of its source collapses to the conceal font. Treat
-        // the carrier as part of the concealed run so the caret steps cleanly past
-        // the whole glyph in one press instead of stalling just inside it (between
-        // the carrier and its collapsed tail).
-        if textStorage.attribute(.hiMarkdownInlineImageGlyph, at: location, effectiveRange: nil) != nil
-            || textStorage.attribute(.hiMarkdownQuoteMetricsCarrier, at: location, effectiveRange: nil) != nil {
-            return true
-        }
-        let font = textStorage.attribute(.font, at: location, effectiveRange: nil) as? NSFont
-        return (font?.pointSize ?? 100) < 1
+        concealedMarkupRun(at: location) != nil
+    }
+
+    /// The complete attribute run also ends at a frozen marker or a glyph
+    /// carrier. A font alone can cover two different kinds of hidden text.
+    func concealedMarkupRun(at location: Int) -> NSRange? {
+        guard let textStorage, location >= 0, location < textStorage.length else { return nil }
+        var run = NSRange()
+        let attributes = textStorage.attributes(at: location, effectiveRange: &run)
+        // Inline images and quotes keep the body font on their first character.
+        guard ((attributes[.font] as? NSFont)?.pointSize ?? 100) < 1
+            || attributes[.hiMarkdownInlineImageGlyph] != nil
+            || attributes[.hiMarkdownQuoteMetricsCarrier] != nil else { return nil }
+        guard run.length > 0, NSLocationInRange(location, run) else { return nil }
+        return run
     }
 
     func jumpOverGeneratedBlockIfInside(forward: Bool) -> Bool {
@@ -225,16 +227,10 @@ extension MarkdownTextView {
     /// Only acts on a plain caret (zero-length selection) and never during IME
     /// composition; a Shift-arrow range selection keeps its literal extent.
     func skipConcealedMarkup(forward: Bool) {
-        guard let textStorage, selectedRange().length == 0, !hasMarkedText() else { return }
+        guard selectedRange().length == 0, !hasMarkedText() else { return }
         var location = selectedRange().location
-        if forward {
-            while location < textStorage.length, isConcealedMarkup(at: location) {
-                location += 1
-            }
-        } else {
-            while location > 0, isConcealedMarkup(at: location - 1) {
-                location -= 1
-            }
+        while let run = concealedMarkupRun(at: forward ? location : location - 1) {
+            location = forward ? NSMaxRange(run) : run.location
         }
         if location != selectedRange().location {
             setSelectedRange(NSRange(location: location, length: 0))

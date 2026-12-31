@@ -36,6 +36,26 @@ final class MarkdownConcealedCaretSkipTests: XCTestCase {
         XCTAssertEqual(textView.selectedRange().location, 5, "one press steps back over both * to land after 'b'")
     }
 
+    func testAConcealedDestinationCanHaveSeveralAttributeRuns() throws {
+        let address = "notes/" + String(repeating: "part/", count: 400) + "index.md"
+        let source = "See [👩🏽‍💻](\(address)) today"
+        let text = source as NSString
+        let label = text.range(of: "👩🏽‍💻")
+        let tail = text.range(of: " today").location
+        let view = try laidOut(source, renderCaret: 0)
+        let storage = try XCTUnwrap(view.textStorage)
+        // Spelling, focus and highlighting can subdivide the same hidden text.
+        storage.addAttribute(.foregroundColor, value: NSColor.secondaryLabelColor, range: text.range(of: "part/part/"))
+        for forward in [false, true] {
+            let start = forward ? NSMaxRange(label) : tail
+            let end = forward ? tail : NSMaxRange(label)
+            view.setSelectedRange(NSRange(location: start, length: 0))
+            view.skipConcealedMarkup(forward: forward)
+            XCTAssertEqual(view.selectedRange(), NSRange(location: end, length: 0))
+        }
+        XCTAssertEqual(view.string, source)
+    }
+
     func testMoveRightDoesNotOverSkipPlainText() throws {
         let textView = try laidOut("hello world", renderCaret: 0)
         textView.setSelectedRange(NSRange(location: 2, length: 0))

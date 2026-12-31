@@ -67,12 +67,18 @@ extension MarkdownTextView {
         if jumpOverGeneratedBlockIfInside(forward: false) { return }
         if jumpOverFrozenTableIfInside(forward: false) { return }
         let landing = selectedRange().location
-        if start.length > 0 || (landing..<start.location).contains(where: { !isHidden(at: $0) }) {
+        if start.length > 0 || crossesVisibleText(from: landing, to: start.location) {
             // The move passed something visible. Delimiters beside it take no width, so pass
             // them too, but stay on this line: its first letter is a place to stop.
             var caret = landing
-            while caret > 0, isConcealedMarkup(at: caret - 1), !isLineStart(caret),
-                  frozenBlockMarkupRange(at: caret - 1) == nil { caret -= 1 }
+            if var run = concealedMarkupRun(at: caret - 1) {
+                let lineStart = (string as NSString).lineRange(for: selectedRange()).location
+                while caret > lineStart, frozenBlockMarkupRange(at: caret - 1) == nil {
+                    caret = max(lineStart, run.location)
+                    guard let previous = concealedMarkupRun(at: caret - 1) else { break }
+                    run = previous
+                }
+            }
             settleCaret(at: caret, forward: false)
             return
         }
@@ -92,12 +98,14 @@ extension MarkdownTextView {
         }
     }
 
-    private func isHidden(at location: Int) -> Bool {
-        isConcealedMarkup(at: location) || frozenBlockMarkupRange(at: location) != nil
-    }
-
-    private func isLineStart(_ location: Int) -> Bool {
-        (string as NSString).lineRange(for: NSRange(location: location, length: 0)).location == location
+    private func crossesVisibleText(from start: Int, to end: Int) -> Bool {
+        var index = start
+        while index < end {
+            guard let run = concealedMarkupRun(at: index) ?? frozenBlockMarkupRange(at: index),
+                  NSMaxRange(run) > index else { return true }
+            index = NSMaxRange(run)
+        }
+        return false
     }
 
     /// The end of the line above, for a hidden stretch at the start of a line. A nested
