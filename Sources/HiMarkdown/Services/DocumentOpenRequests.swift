@@ -19,7 +19,7 @@ final class DocumentOpenRequests {
     /// A workspace row targets this exact path. Hold its folder grant for
     /// the actual read, even when a move has caused the request to restart.
     struct WorkspaceRead: Sendable {
-        let folder: URL?
+        var folder: URL?
         var maxBytes: Int = .max
     }
 
@@ -103,23 +103,24 @@ final class DocumentOpenRequests {
 
     /// Reads that are under way in `place` begin again at its new place. Ask
     /// before the change.
-    func follow(_ place: URL) -> @MainActor (_ new: URL) -> Void {
-        let concerned = pending.mapValues { $0.urls.map { $0.path(below: place) } }
-            .filter { _, paths in paths.contains { $0 != nil } }
+    func follow(
+        _ place: URL, resolvingFolder: @escaping @MainActor (URL) -> URL
+    ) -> @MainActor (_ new: URL) -> Void {
+        let concerned = pending.mapValues { request in
+            (files: request.urls.map { $0.path(below: place) }, folder: request.workspace?.folder?.path(below: place))
+        }.filter { _, paths in paths.files.contains { $0 != nil } }
         return { [self] new in
             for (id, paths) in concerned {
                 guard let request = pending[id] else { continue }
                 request.operation.cancel()
-                let urls = zip(request.urls, paths).map { url, path in
+                let urls = zip(request.urls, paths.files).map { url, path in
                     path.map(new.appendingPath(below:)) ?? url
                 }
-                read(
-                    id,
-                    requested: request.requested,
-                    at: urls,
-                    workspace: request.workspace,
-                    complete: request.complete
-                )
+                var workspace = request.workspace
+                if let path = paths.folder {
+                    workspace?.folder = resolvingFolder(new.appendingPath(below: path))
+                }
+                read(id, requested: request.requested, at: urls, workspace: workspace, complete: request.complete)
             }
         }
     }

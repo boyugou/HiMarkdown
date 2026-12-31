@@ -13,7 +13,7 @@ struct ContentView: View {
 
     @State var workspace = MarkdownDocumentWorkspace()
     @State var documentOpenRequests: DocumentOpenRequests
-    @State var workspaceReveal: WorkspaceRevealRequest?
+    @State var workspaceReveals: [UUID: WorkspaceRevealRequest] = [:]
     @State var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     @State var pendingTableCellChanges = false
     /// The folder browsed in the sidebar, or `nil` when no folder is open.

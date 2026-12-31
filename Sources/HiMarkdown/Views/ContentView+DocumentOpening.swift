@@ -43,8 +43,10 @@ extension ContentView {
                 }
                 guard workspace.applyDocumentOpen(opened, startedFrom: initial, activate: activate) else { continue }
                 appliedFile = true
-                if activate, result.requestedURL == last {
-                    reveal(destination, in: workspace.activeDocumentID)
+                if result.requestedURL == last {
+                    // A new background tab still owes its reader a jump on
+                    // first visit. Never move the caret in the current draft.
+                    reveal(destination, in: activate ? workspace.activeDocumentID : opened.sessionID)
                 }
                 if let recent = result.recentLocation {
                     RecentDocumentsStore.shared.recordResolvedPath(recent.normalizedPath, promote: activate)

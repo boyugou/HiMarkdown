@@ -25,6 +25,44 @@ final class DocumentOpenRequestsTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: file), Data("Sea and sky".utf8))
     }
 
+    func testMovingAnAncestorUpdatesTheFolderGrantWhenRestartingARead() async throws {
+        let root = try makeMarkdownTextViewTemporaryDirectory()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let before = root.appendingPathComponent("Notes", isDirectory: true)
+        let after = root.appendingPathComponent("Archive", isDirectory: true)
+        let folder = before.appendingPathComponent("Drafts", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let grant = after.appendingPathComponent("Drafts", isDirectory: true)
+        let file = folder.appendingPathComponent("Plan.md", isDirectory: false)
+        let started = expectation(description: "Original read started")
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+
+        let requests = DocumentOpenRequests { url, workspace in
+            XCTAssertEqual(workspace?.maxBytes, 200)
+            if url == file {
+                started.fulfill()
+                _ = release.wait(timeout: .now() + 10)
+            } else {
+                XCTAssertEqual(workspace?.folder, grant)
+                XCTAssertEqual(url.path, grant.appendingPathComponent("Plan.md").path)
+            }
+            return Self.opened(url)
+        }
+        requests.open([file], workspace: .init(folder: folder, maxBytes: 200)) { results, active in
+            XCTAssertEqual(results.first?.document?.fileURL?.path, grant.appendingPathComponent("Plan.md").path)
+            XCTAssertTrue(active)
+        }
+        await fulfillment(of: [started], timeout: 5)
+        let follow = requests.follow(before) { url in
+            XCTAssertEqual(url.path, grant.path)
+            return grant
+        }
+        try FileManager.default.moveItem(at: before, to: after)
+        follow(after)
+        await requests.waitUntilIdle()
+    }
+
     func testSlowReadLeavesTheMainThreadAvailableAndCannotOverrideANewerOpen() async {
         let slowURL = URL(fileURLWithPath: "/tmp/Slow.md")
         let fastURL = URL(fileURLWithPath: "/tmp/Fast.md")

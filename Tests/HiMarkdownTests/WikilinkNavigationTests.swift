@@ -26,7 +26,7 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
     func testFollowingALinkLeavesTheCurrentEditorAvailableDuringASlowRead() async throws {
         let source = "[[Plan#Time]]"
         let index = try app.file("root/Index.md", source)
-        let plan = try app.file("root/Plan.md", "## Time\n\nNoon")
+        let plan = try app.file("root/Plan.md", "# Plan\n\n## Time\n\nNoon")
         let window = try await app.open(.files([index], folder: app.folder(app.url("root"))), showing: ["Index.md"])
         app.disk.holdNextLoad(of: plan)
         defer { app.disk.letGo(plan) }
@@ -39,6 +39,22 @@ final class WikilinkNavigationTests: HiddenWindowsTestCase {
         let editor = try app.editor(in: window)
         XCTAssertEqual(editor.string, source + " tomorrow")
         XCTAssertEqual(editor.selectedRange().location, editor.string.utf16.count)
+
+        app.command(.switchToNextHiMarkdownTab, in: window)
+        try await app.wait("the later visit lands on Time") {
+            let target = try self.app.editor(in: window)
+            let heading = (target.string as NSString).range(of: "## Time")
+            return NSLocationInRange(target.selectedRange().location, heading)
+        }
+        let target = try app.editor(in: window)
+        let place = NSRange(location: target.string.utf16.count, length: 0)
+        target.setSelectedRange(place)
+        app.command(.switchToNextHiMarkdownTab, in: window)
+        try await app.wait("the original text stays active") { window.active?.displayName == "Index.md" }
+        _ = try app.editor(in: window)
+        app.command(.switchToNextHiMarkdownTab, in: window)
+        try await app.wait("returning to the new tab") { window.active?.displayName == "Plan.md" }
+        XCTAssertEqual(try app.editor(in: window).selectedRange(), place)
     }
 
     func testANewPageIsMadeBesideTheDocumentOnce() async throws {

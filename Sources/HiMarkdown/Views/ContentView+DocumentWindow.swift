@@ -108,8 +108,9 @@ extension ContentView {
     }
 
     func reveal(_ destination: WorkspaceDestination?, in id: UUID) {
-        workspaceReveal?.cancel()
-        workspaceReveal = destination.map { WorkspaceRevealRequest(sessionID: id, destination: $0) }
+        guard let destination else { return }
+        workspaceReveals[id]?.cancel()
+        workspaceReveals[id] = WorkspaceRevealRequest(sessionID: id, destination: destination)
     }
 
     /// Follows a file or a folder that this or another window renames or moves.
@@ -121,7 +122,7 @@ extension ContentView {
         let folder = workspaceFolder.flatMap { folder in
             folder.url.path(below: place).map { (folder, path: $0) }
         }
-        let followReads = documentOpenRequests.follow(place)
+        let followReads = documentOpenRequests.follow(place, resolvingFolder: workspaceFolderService.resolvedAccessURL)
 
         return FileFollower(
             documents: Array(documents.values),

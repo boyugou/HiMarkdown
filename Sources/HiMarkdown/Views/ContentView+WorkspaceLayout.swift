@@ -16,7 +16,8 @@ extension ContentView {
     }
 
     var workspaceSplitView: some View {
-        withWorkspaceSidebar {
+        let openSessions = Set(workspace.documents.map(\.sessionID))
+        return withWorkspaceSidebar {
             if showsWelcome {
                 WelcomeView(
                     newDocument: { addDocument() },
@@ -28,7 +29,7 @@ extension ContentView {
             } else {
                 EditorWorkspaceView(
                     document: activeDocumentBinding,
-                    openDocumentSessionIDs: Set(workspace.documents.map(\.sessionID)),
+                    openDocumentSessionIDs: openSessions,
                     newDocumentFocusRequest: newDocumentFocusRequest,
                     externalChangeWarning: externalChangeWarningState.warning(for: document),
                     saveConflictCopy: saveDocumentAs,
@@ -36,7 +37,7 @@ extension ContentView {
                     outline: outlineVisibility,
                     outlineWidthChanged: { sideColumns.measured(.outline, width: $0) },
                     documentPositions: documentWindow.positions,
-                    workspaceReveal: workspaceReveal,
+                    workspaceReveal: workspaceReveals[workspace.activeDocumentID],
                     onOpenLocalDocumentLink: followLocalDocumentLink,
                     folderLinks: folderLinkActions,
                     workspaceImageAccess: WorkspaceImageAccess(
@@ -46,11 +47,13 @@ extension ContentView {
                 )
             }
         }
-        .onChange(of: workspace.activeDocumentID) { _, sessionID in
-            if let request = workspaceReveal, request.sessionID != sessionID {
-                request.cancel()
-                workspaceReveal = nil
+        .onChange(of: openSessions) { _, open in
+            for id in workspaceReveals.keys where !open.contains(id) {
+                workspaceReveals.removeValue(forKey: id)?.cancel()
             }
+        }
+        .onChange(of: workspace.activeDocumentID) { previous, _ in
+            workspaceReveals.removeValue(forKey: previous)?.cancel()
             if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
                 request.invalidate()
                 newDocumentFocusRequest = nil

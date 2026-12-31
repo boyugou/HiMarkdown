@@ -31,7 +31,7 @@ extension ContentView {
     func activateDocument(id: UUID) {
         preserveCurrentTab()
         guard workspace.activeDocumentID != id else { return }
-        workspaceReveal?.cancel()
+        workspaceReveals[workspace.activeDocumentID]?.cancel()
         newDocumentFocusRequest?.invalidate()
         finishEditingActiveTab()
         workspace.setActive(id: id)
