@@ -15,6 +15,7 @@ to adhere to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Split a heading underlined with `===` or `---`, then press Backspace to rejoin it. The underline stays with the title.
 - Typing the closing backticks of a code block uses the closing line the editor already added. On Mac, the arrow keys skip hidden backticks and list indentation when moving into code.
 - Looking up a note with `[[` is faster in folders with thousands of matching names.
+- Find in Folder shows the words around each match, even on a long line. It stops reading files once the results are full.
 
 ## [0.2.0] - 2026-12-27
 

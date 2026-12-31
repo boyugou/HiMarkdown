@@ -24,7 +24,12 @@ A regular version needs all of this:
   group, and only corrections came after it.
 - CI, the random edits, and the speed comparison pass on the commit.
 
-A correction is released at once, alone, from `main`, only for one of these faults:
+Ship an urgent correction immediately and on its own. Start with the tag of
+the affected release. The publisher builds the exact head of `origin/main`,
+which can include unreleased work. Check the full diff from the tag before
+using it so unrelated changes don’t ship with the fix.
+
+These faults qualify for an urgent correction:
 
 - Text or a file is lost or damaged.
 - The app quits, does not start, or cannot open or save documents, for many people.
