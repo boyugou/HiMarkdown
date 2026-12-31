@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import HiMarkdown
 @testable import MarkdownRender
@@ -7,6 +8,53 @@ import XCTest
 /// must accept that composition first; otherwise the input context and the
 /// storage disagree about what is still being composed.
 final class MarkdownTextViewContainerCompositionTests: XCTestCase {
+    @MainActor
+    func testPinyinUsesTheSizeOfTheTextBeingEditedBeforeCommit() throws {
+        for (marked, sourceMode) in [
+            ("# ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
+            ("**Bo‸ld**", false), ("- [ ] Read‸", false), ("~~~swift\n123‸\n~~~", false),
+            ("# Text‸", true)
+        ] {
+            let host = makeMarkdownTextViewFocusedEditor()
+            let container = host.container
+            let view = container.textView
+            let source = marked.replacingOccurrences(of: "‸", with: "")
+            let start = (marked as NSString).range(of: "‸").location
+            let selection = NSRange(location: start, length: 0)
+            container.sourceCodeMode = sourceMode
+            container.updateText(source)
+            view.setSelectedRange(selection)
+            container.applyMarkdownRendering(preservingSelection: true)
+            try XCTUnwrap(view.layoutManager).ensureLayout(for: try XCTUnwrap(view.textContainer))
+            let storage = try XCTUnwrap(view.textStorage)
+            func size(at index: Int) throws -> CGFloat {
+                try XCTUnwrap(storage.attribute(.font, at: index, effectiveRange: nil) as? NSFont).pointSize
+            }
+            let expectedSize = try size(at: start - 1)
+            let here = NSRange(location: NSNotFound, length: 0)
+            let row = view.firstRect(forCharacterRange: selection, actualRange: nil)
+            for candidate in ["n", "ni", "ni'hao"] {
+                let attributed = NSAttributedString(
+                    string: candidate, attributes: [.underlineStyle: NSUnderlineStyle.single.rawValue]
+                )
+                view.setMarkedText(
+                    attributed, selectedRange: NSRange(location: attributed.length, length: 0), replacementRange: here
+                )
+                XCTAssertEqual(view.markedRange(), NSRange(location: start, length: attributed.length), marked)
+                XCTAssertEqual(try size(at: start), expectedSize, accuracy: 0.1, marked)
+                let actual = view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+                XCTAssertEqual(row.maxY, actual.maxY, accuracy: 1, marked)
+            }
+            view.insertText("你好", replacementRange: here)
+            container.applyMarkdownRendering(preservingSelection: true)
+            XCTAssertFalse(view.hasMarkedText())
+            XCTAssertEqual(view.string, marked.replacingOccurrences(of: "‸", with: "你好"))
+            XCTAssertEqual(try size(at: start), expectedSize, accuracy: 0.1, marked)
+            view.undoManager?.undo()
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
     @MainActor
     private func containerComposing(in text: String, at location: Int) -> MarkdownTextViewContainer {
         let container = MarkdownTextViewContainer()
