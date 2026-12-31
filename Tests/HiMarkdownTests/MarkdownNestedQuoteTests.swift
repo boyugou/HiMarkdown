@@ -56,6 +56,55 @@ final class MarkdownNestedQuoteTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testNarrowListKeepsBothQuoteBarsClearOfText() throws {
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 208, height: 480))
+        let source = "- Notes\n  >> text\n\nAfter"
+        host.container.updateText(source)
+        host.container.ensureFullDocumentLayout()
+        let view = host.container.textView
+        let text = try XCTUnwrap(view.glyphRect(forCharacterRange: (source as NSString).range(of: "text")))
+        let bars = view.quoteDecorations(in: view.bounds).bars
+        XCTAssertEqual(bars.count, 2)
+        for bar in bars { XCTAssertLessThanOrEqual(bar.rect.maxX, text.minX) }
+        for (outer, inner) in zip(bars, bars.dropFirst()) {
+            XCTAssertLessThanOrEqual(outer.rect.maxX, inner.rect.minX)
+        }
+    }
+
+    @MainActor
+    func testCompressedCalloutEndsAboveItsShallowerSibling() throws {
+        let host = makeMarkdownTextViewFocusedEditor(size: NSSize(width: 208, height: 480))
+        let source = ">>> [!NOTE]\n>>> body\n>> sibling\n\nAfter"
+        host.container.updateText(source)
+        host.container.ensureFullDocumentLayout()
+        let view = host.container.textView
+        let panel = try XCTUnwrap(view.quoteDecorations(in: view.bounds).callouts.first).panel
+        let body = try XCTUnwrap(view.glyphRect(forCharacterRange: (source as NSString).range(of: "body")))
+        let sibling = try XCTUnwrap(view.glyphRect(forCharacterRange: (source as NSString).range(of: "sibling")))
+        XCTAssertGreaterThan(panel.maxY, body.midY)
+        XCTAssertLessThanOrEqual(panel.maxY, sibling.midY)
+    }
+
+    @MainActor
+    func testNarrowingKeepsCodeInsideItsQuotedListPanel() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let source = ">> - a\n>>   ```\n>>   abc\n>>   ```\n\nAfter"
+        host.container.updateText(source)
+        let view = host.container.textView
+        for width in [820.0, 208, 246, 820] {
+            host.window.setContentSize(NSSize(width: width, height: 480))
+            host.container.layoutSubtreeIfNeeded()
+            host.container.finalizeDeferredWidthTracking()
+            host.container.ensureFullDocumentLayout()
+            let panel = try XCTUnwrap(view.codeBlockPanels().first).rect
+            let code = try XCTUnwrap(view.glyphRect(forCharacterRange: (source as NSString).range(of: "abc")))
+            XCTAssertGreaterThanOrEqual(code.minX, panel.minX)
+            XCTAssertLessThanOrEqual(code.maxX, panel.maxX)
+            XCTAssertEqual(view.string, source)
+        }
+    }
+
     func testMarkerRunDepthAndRange() {
         func run(_ s: String) -> (Int, String) {
             let ns = s as NSString

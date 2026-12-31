@@ -227,6 +227,7 @@ public struct MarkdownPageDecorations {
     /// A piece of one bar, or a callout inside a quote.
     private struct Shape {
         let depth: Int
+        let leading: CGFloat
         var kind: MarkdownBlock.AlertKind?
         let start: Int
         var end: Int
@@ -263,7 +264,9 @@ public struct MarkdownPageDecorations {
             // The text and its bar change in the same frame: both follow the rendered markers.
             let isRendered = markers.depth > 0
                 && text.attribute(.hiMarkdownFrozenBlockMarkup, at: line, effectiveRange: nil) != nil
-            let depth = isRendered ? metrics.visibleQuoteDepth(markers.depth) : outermost - 1
+            let depth = isRendered ? markers.depth : outermost - 1
+            let column = metrics.quoteColumn(ofLineAt: line, source: source, lists: &lists)
+            let visibleDepth = column.visibleDepth(depth)
             func close(deeperThan depth: Int) {
                 while let last = open.last, last.depth > depth { shapes.append(open.removeLast()) }
             }
@@ -272,7 +275,7 @@ public struct MarkdownPageDecorations {
             isCut = line > NSMaxRange(visible)
             if isCut, open.allSatisfy({ $0.kind == nil }) { break }
             let alert = open.contains { $0.kind != nil } ? nil : nestedAlert(at: line, markers: markers)
-            if alert != nil { close(deeperThan: depth - 1) }
+            if alert != nil { close(deeperThan: visibleDepth - 1) }
 
             // All lines of a quote start at the same side, except for code in it.
             let isMirrored = text.lineStartsAtRight(at: line)
@@ -281,9 +284,14 @@ public struct MarkdownPageDecorations {
                 open[index].isMirrored = open[index].isMirrored || isMirrored
             }
             var level = (open.last?.depth ?? outermost - 1) + 1
-            while level <= depth {
+            while level <= visibleDepth {
+                // A callout can occupy the last visible bar on a narrow
+                // page, but it ends at its original depth in the source.
+                let callout = level == visibleDepth ? alert : nil
                 open.append(Shape(
-                    depth: level, kind: level == depth ? alert : nil, start: line, end: line, isMirrored: isMirrored
+                    depth: callout == nil ? level : depth,
+                    leading: column.leading(at: level - 1),
+                    kind: callout, start: line, end: line, isMirrored: isMirrored
                 ))
                 level += 1
             }
@@ -299,9 +307,7 @@ public struct MarkdownPageDecorations {
             guard var top = band(ofLineAt: shape.start)?.top, var bottom = band(ofLineAt: shape.end)?.bottom else {
                 continue
             }
-            let leading = metrics.quoteTextIndent(
-                ofLineAt: shape.start, depth: shape.depth - 1, source: source, lists: &lists
-            )
+            let leading = shape.leading
             // The space below the last line of a callout belongs to the callout.
             let outside = kind != nil && shape.end == lastLine ? calloutBottom : 0
             let below = max(0, spaceBelow(lineAt: shape.end) - outside)

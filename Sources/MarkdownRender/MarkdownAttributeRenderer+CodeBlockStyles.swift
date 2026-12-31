@@ -17,7 +17,11 @@ public extension MarkdownAttributeRenderer {
         ]
     }
 
-    var codeLineNumberGutterWidth: CGFloat { metrics.lineNumberWidth }
+    var codeLineNumberGutterWidth: CGFloat {
+        let gutter = metrics.lineNumberWidth
+        let required = gutter + 2 * metrics.codeInset + metrics.minimumCodeWidth
+        return columnWidth > 0 && columnWidth < required ? 0 : gutter
+    }
 
     func mathSourceFont() -> PlatformFont {
         codeFont(ofSize: CGFloat(settings.bodyFontSize - 1.5), weight: .regular)

@@ -281,7 +281,7 @@ public extension MarkdownAttributeRenderer {
         )
         applyCodePanels(
             to: attributed, blocks: orderedBlocks, blockIndex: sourceOrderedBlockIndex, source: nsSource,
-            width: width, visibilityPolicy: visibilityPolicy, diagramProvider: diagramProvider,
+            visibilityPolicy: visibilityPolicy, diagramProvider: diagramProvider,
             restrictedTo: restrictedTo
         )
         styleQuotedTableRuns(

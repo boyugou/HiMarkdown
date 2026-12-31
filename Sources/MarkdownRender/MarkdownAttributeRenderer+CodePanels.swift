@@ -4,14 +4,37 @@ import PlatformKit
 /// Where a code panel stands in the text column, and the code in it.
 struct MarkdownCodePanelLayout {
     /// From the edges of the column to the panel.
-    var leading: CGFloat = 0
-    var trailing: CGFloat = 0
-    /// The room for line numbers.
-    var gutter: CGFloat = 0
-    /// How many columns of white space in front of a line are not code. They place the block in a
-    /// list item, or make the line indented code.
-    var strippedColumns = 0
-    var columnWidth: CGFloat = 0
+    let leading: CGFloat
+    let trailing: CGFloat
+    let padding: CGFloat
+    var gutter: CGFloat
+    /// How many columns of white space in front of a line are not code.
+    let strippedColumns: Int
+    let columnWidth: CGFloat
+
+    init(
+        metrics: MarkdownPageMetrics, leading: CGFloat, trailing: CGFloat = 0,
+        gutter: CGFloat = 0, strippedColumns: Int
+    ) {
+        self.gutter = gutter
+        self.strippedColumns = strippedColumns
+        columnWidth = metrics.columnWidth
+        guard columnWidth > 0 else {
+            self.leading = leading
+            self.trailing = trailing
+            padding = metrics.codeInset
+            return
+        }
+
+        // Fit the background and the code together. Moving only the text
+        // can leave it outside the panel in a narrow list inside a quote.
+        let room = columnWidth - metrics.minimumCodeWidth - gutter
+        let minimumInset = gutter > 0 ? metrics.codeInset : min(metrics.codeInset, columnWidth * 0.08)
+        let outside = max(0, room - 2 * minimumInset)
+        self.trailing = min(trailing, outside / 2)
+        self.leading = min(leading, outside - self.trailing)
+        padding = min(metrics.codeInset, max(0, room - self.leading - self.trailing) / 2)
+    }
 }
 
 extension MarkdownAttributeRenderer {
@@ -22,7 +45,6 @@ extension MarkdownAttributeRenderer {
         blocks: [MarkdownBlock],
         blockIndex: MarkdownSourceRangeIndex?,
         source: NSString,
-        width: CGFloat,
         visibilityPolicy: MarkupVisibilityPolicy,
         diagramProvider: ((String) -> DiagramPicture?)?,
         restrictedTo: NSRange?
@@ -44,7 +66,7 @@ extension MarkdownAttributeRenderer {
                     continue
                 }
                 applyFencedCodePanel(
-                    to: attributed, block: block, language: language, source: source, width: width,
+                    to: attributed, block: block, language: language, source: source,
                     leading: itemIndent(of: block, source: source, lists: &lists),
                     visibilityPolicy: visibilityPolicy, restrictedTo: restrictedTo
                 )
@@ -52,7 +74,7 @@ extension MarkdownAttributeRenderer {
                    visibilityPolicy.isRangeActive(block.sourceRange) {
                     applyActiveFencedDiagramPreview(
                         to: attributed, block: block, language: language?.lowercased(), source: source as String,
-                        width: width, diagramProvider: diagramProvider
+                        width: columnWidth, diagramProvider: diagramProvider
                     )
                 }
             case .mathBlock:
@@ -67,7 +89,7 @@ extension MarkdownAttributeRenderer {
             case .indentedCodeBlock:
                 let first = blocks[page.firstLine(ofIndentedCodeAt: index)].sourceRange.location
                 applyIndentedCodeLine(
-                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source, width: width
+                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source
                 )
                 let line = source.lineRange(for: block.sourceRange)
                 let neighbors = page.indentedCode(besideLineAt: index)
@@ -78,7 +100,7 @@ extension MarkdownAttributeRenderer {
             case .blank where page.isInsideIndentedCode(index):
                 let first = blocks[page.firstLine(ofIndentedCodeAt: index)].sourceRange.location
                 applyIndentedCodeLine(
-                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source, width: width
+                    to: attributed, line: block, item: lists.enclosure(ofLineAt: first), source: source
                 )
             default:
                 continue
@@ -88,7 +110,7 @@ extension MarkdownAttributeRenderer {
 
     private func applyFencedCodePanel(
         to attributed: NSMutableAttributedString, block: MarkdownBlock, language: String?, source: NSString,
-        width: CGFloat, leading: CGFloat, visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
+        leading: CGFloat, visibilityPolicy: MarkupVisibilityPolicy, restrictedTo: NSRange?
     ) {
         let opening = source.lineRange(for: NSRange(location: block.sourceRange.location, length: 0))
         var lines = source.lineRange(for: block.sourceRange)
@@ -114,16 +136,16 @@ extension MarkdownAttributeRenderer {
             guard lines.length > 0 else { return }
         }
         let layout = MarkdownCodePanelLayout(
-            leading: leading,
+            metrics: metrics, leading: leading,
+            gutter: settings.showsCodeBlockLineNumbers ? codeLineNumberGutterWidth : 0,
             strippedColumns: item?.contentColumn
-                ?? MarkdownListMarkerGeometry.leadingIndent(in: source, line: opening).column,
-            columnWidth: width
+                ?? MarkdownListMarkerGeometry.leadingIndent(in: source, line: opening).column
         )
-        var body = layout
-        body.gutter = settings.showsCodeBlockLineNumbers ? codeLineNumberGutterWidth : 0
+        var fence = layout
+        fence.gutter = 0
         let closing = block.trailingMarkupRange?.location ?? NSNotFound
-        var fenceStyles = MarkdownCodeLineStyles(renderer: self, layout: layout)
-        var bodyStyles = MarkdownCodeLineStyles(renderer: self, layout: body)
+        var fenceStyles = MarkdownCodeLineStyles(renderer: self, layout: fence)
+        var bodyStyles = MarkdownCodeLineStyles(renderer: self, layout: layout)
         let last = source.lineRange(for: NSRange(location: max(lines.location, NSMaxRange(lines) - 1), length: 0))
         var location = restrictedTo.map { max(lines.location, source.lineRange(for: $0).location) } ?? lines.location
         let end = restrictedTo.map { min(NSMaxRange(lines), NSMaxRange($0)) } ?? NSMaxRange(lines)
@@ -161,7 +183,7 @@ extension MarkdownAttributeRenderer {
         attributed.addAttribute(
             .hiMarkdownCodeBlock,
             value: codeBlockBackground(
-                blockOriginID: block.sourceRange.location, language: language, leadingInset: leading
+                blockOriginID: block.sourceRange.location, language: language, leadingInset: layout.leading
             ),
             range: NSRange(
                 location: max(lines.location, block.sourceRange.location),
@@ -172,12 +194,12 @@ extension MarkdownAttributeRenderer {
 
     private func applyIndentedCodeLine(
         to attributed: NSMutableAttributedString, line block: MarkdownBlock,
-        item: MarkdownListIndent.DepthResolver.Enclosure?, source: NSString, width: CGFloat
+        item: MarkdownListIndent.DepthResolver.Enclosure?, source: NSString
     ) {
         let line = source.lineRange(for: block.sourceRange)
         let layout = MarkdownCodePanelLayout(
-            leading: metrics.contentIndent(in: item, source: source),
-            strippedColumns: 4 + (item?.marker.contentColumn ?? 0), columnWidth: width
+            metrics: metrics, leading: metrics.contentIndent(in: item, source: source),
+            strippedColumns: 4 + (item?.marker.contentColumn ?? 0)
         )
         var styles = MarkdownCodeLineStyles(renderer: self, layout: layout)
         attributed.addAttributes(codeBlockAttributes(), range: line)
@@ -214,26 +236,15 @@ struct MarkdownCodeLineStyles {
     private var styles: [Key: NSParagraphStyle] = [:]
 
     init(renderer: MarkdownAttributeRenderer, layout: MarkdownCodePanelLayout) {
-        let metrics = renderer.metrics
         let settings = renderer.settings
         self.layout = layout
         characterWidth = (" " as NSString).size(withAttributes: [.font: renderer.codeBlockFont]).width
         tabWidth = max(1, settings.codeBlockTabWidth)
-        // Nested panels, line numbers and callout padding all share one
-        // column. Even a wrapped continuation must have room for text.
-        let textStart: CGFloat
-        let proposed = layout.leading + metrics.codeInset + layout.gutter
-        let trailing = layout.trailing + metrics.codeInset
-        if layout.columnWidth > 0 {
-            let available = layout.columnWidth - trailing
-            textStart = min(proposed, max(0, available - 4 * characterWidth))
-            deepestIndent = max(0, Int((available - textStart) / characterWidth) / 2)
-        } else {
-            textStart = proposed
-            deepestIndent = .max
-        }
-
+        let textStart = layout.leading + layout.padding + layout.gutter
         self.textStart = textStart
+        let trailing = layout.trailing + layout.padding
+        let room = layout.columnWidth - textStart - trailing
+        deepestIndent = layout.columnWidth > 0 ? max(0, Int(room / characterWidth) / 2) : .max
         let paragraph = NSMutableParagraphStyle()
         paragraph.lineHeightMultiple = 1.25
         paragraph.lineBreakMode = settings.wrapsCodeBlockLines ? .byWordWrapping : .byClipping

@@ -9,13 +9,12 @@ extension MarkdownAttributeRenderer {
         document: ParsedMarkdown,
         blocks: [MarkdownBlock],
         blockIndex: MarkdownSourceRangeIndex?,
-        width: CGFloat,
         activeRanges: [NSRange],
         restrictedTo: NSRange?
     ) {
         let source = document.source as NSString
         applyQuotedText(
-            to: attributed, blocks: blocks, blockIndex: blockIndex, source: source, width: width,
+            to: attributed, blocks: blocks, blockIndex: blockIndex, source: source,
             activeRanges: activeRanges, restrictedTo: restrictedTo
         )
         applyPageRhythm(

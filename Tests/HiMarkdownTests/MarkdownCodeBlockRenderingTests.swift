@@ -287,6 +287,27 @@ final class MarkdownCodeBlockRenderingTests: XCTestCase {
         XCTAssertEqual(rendered.string, source)
     }
 
+    func testCodeGutterGivesWayToTypingAtLargeTextSizesAndComesBackWhenThereIsRoom() throws {
+        let source = "```swift\nlet x = 1\n```"
+        let body = (source as NSString).range(of: "let").location
+        let renderer = MarkdownAttributeRenderer(settings: EditorRenderSettings(
+            bodyFontSize: 27, lineHeightMultiple: 1.18, showsCodeBlockLineNumbers: true
+        ))
+        for width in [CGFloat(351), 120, 351] {
+            let rendered = renderer.render(source, width: width)
+            let numbers = rendered.attribute(.hiMarkdownCodeLineNumbers, at: body, effectiveRange: nil)
+            XCTAssertEqual(numbers != nil, width > 120)
+            let paragraph = try XCTUnwrap(rendered.attribute(
+                .paragraphStyle,
+                at: body,
+                effectiveRange: nil
+            ) as? NSParagraphStyle)
+            let room = width + paragraph.tailIndent - max(paragraph.firstLineHeadIndent, paragraph.headIndent)
+            XCTAssertGreaterThanOrEqual(room, 27)
+            XCTAssertEqual(rendered.string, source)
+        }
+    }
+
     func testCodeLineNumberingAddsPresentationAttributeOnlyToCodeBody() {
         let source = "```swift\nlet x = 1\nlet y = 2\n```"
         let rendered = MarkdownAttributeRenderer(

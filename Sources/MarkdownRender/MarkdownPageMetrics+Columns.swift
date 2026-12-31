@@ -12,13 +12,41 @@ extension MarkdownPageMetrics {
         return columnWidth - min(columnWidth / 2, 4 * bodySize)
     }
 
-    /// Keep the text and its bars on the same levels. Deep nesting remains
-    /// intact in the source and reappears as the column widens.
-    func visibleQuoteDepth(_ depth: Int) -> Int {
-        guard columnWidth > 0 else { return depth }
-        let room = min(columnWidth / 2, max(quoteIndent, columnWidth - 5 * bodySize))
-        guard CGFloat(depth) * quoteIndent > room else { return depth }
-        return Int(room / quoteIndent)
+    /// Code, including a wrapped continuation, needs a writing column
+    /// after both the optional number gutter and the panel insets.
+    var minimumCodeWidth: CGFloat { min(columnWidth / 2, 2 * bodySize) }
+
+    /// Nesting inside a list starts at the item, not the page edge. Keep
+    /// two distinct positions for a quote and a nested callout even if the
+    /// bars must move closer together. Only the presentation is compressed.
+    struct QuoteColumn {
+        let origin: CGFloat
+        let step: CGFloat
+        let room: CGFloat
+
+        func visibleDepth(_ depth: Int) -> Int {
+            guard step > 0 else { return 0 }
+            guard CGFloat(depth) * step > room else { return depth }
+            return Int(room / step)
+        }
+
+        func leading(at depth: Int) -> CGFloat {
+            origin + CGFloat(visibleDepth(depth)) * step
+        }
+    }
+
+    func quoteColumn(after item: CGFloat = 0) -> QuoteColumn {
+        guard columnWidth > 0 else { return QuoteColumn(origin: item, step: quoteIndent, room: .infinity) }
+        let origin = min(item, max(0, maximumTextIndent - quoteIndent))
+        let room = min(columnWidth / 2, max(quoteIndent, columnWidth - 5 * bodySize), maximumTextIndent - origin)
+        return QuoteColumn(origin: origin, step: min(quoteIndent, room / 2), room: room)
+    }
+
+    func quoteColumn(
+        ofLineAt start: Int, source: NSString, lists: inout MarkdownListIndent.DepthResolver
+    ) -> QuoteColumn {
+        guard start < source.length, [0x20, 0x09].contains(source.character(at: start)) else { return quoteColumn() }
+        return quoteColumn(after: contentIndent(in: lists.enclosure(ofLineAt: start), source: source))
     }
 
     /// Where the text of an item starts whose level is `depth`, 0 for the outermost.
@@ -43,9 +71,6 @@ extension MarkdownPageMetrics {
     func quoteTextIndent(
         ofLineAt start: Int, depth: Int, source: NSString, lists: inout MarkdownListIndent.DepthResolver
     ) -> CGFloat {
-        let bars = CGFloat(visibleQuoteDepth(depth)) * quoteIndent
-        guard start < source.length, [0x20, 0x09].contains(source.character(at: start)) else { return bars }
-        let item = contentIndent(in: lists.enclosure(ofLineAt: start), source: source)
-        return min(maximumTextIndent, item + bars)
+        quoteColumn(ofLineAt: start, source: source, lists: &lists).leading(at: depth)
     }
 }

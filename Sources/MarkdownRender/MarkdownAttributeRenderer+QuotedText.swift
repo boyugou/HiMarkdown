@@ -12,13 +12,12 @@ extension MarkdownAttributeRenderer {
         blocks: [MarkdownBlock],
         blockIndex: MarkdownSourceRangeIndex?,
         source: NSString,
-        width: CGFloat,
         activeRanges: [NSRange],
         restrictedTo: NSRange?
     ) {
         let indices = restrictedTo.flatMap { blockIndex?.candidateIndices(touching: $0) } ?? blocks.indices
         var pass = QuotedTextPass(
-            attributed: attributed, source: source, width: width, activeRanges: activeRanges,
+            attributed: attributed, source: source, activeRanges: activeRanges,
             window: restrictedTo.map { source.lineRange(for: $0) }, renderer: self,
             lists: MarkdownListIndent.DepthResolver(source: source)
         )
@@ -48,7 +47,6 @@ extension MarkdownAttributeRenderer {
 private struct QuotedTextPass {
     let attributed: NSMutableAttributedString
     let source: NSString
-    let width: CGFloat
     let activeRanges: [NSRange]
     let window: NSRange?
     let renderer: MarkdownAttributeRenderer
@@ -183,12 +181,11 @@ private struct QuotedTextPass {
             : nil
         leading += renderer.metrics.contentIndent(in: item, source: source)
         let layout = MarkdownCodePanelLayout(
-            leading: leading,
+            metrics: metrics, leading: leading,
             trailing: trailingInset(of: opening, isCallout: isCallout),
             strippedColumns: fence == nil
                 ? 4 + (item?.marker.contentColumn ?? 0)
-                : MarkdownListMarkerGeometry.leadingIndent(in: source, line: opening.content).column,
-            columnWidth: width
+                : MarkdownListMarkerGeometry.leadingIndent(in: source, line: opening.content).column
         )
         var styles = MarkdownCodeLineStyles(renderer: renderer, layout: layout)
         let panel = NSRange(location: opening.line.location, length: NSMaxRange(closing.line) - opening.line.location)

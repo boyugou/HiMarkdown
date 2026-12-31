@@ -223,7 +223,7 @@ public struct MarkdownAttributeRenderer {
             )
         }
         pageRenderer.layOutPage(
-            attributed, document: document, blocks: orderedBlocks, blockIndex: blockIndex, width: width,
+            attributed, document: document, blocks: orderedBlocks, blockIndex: blockIndex,
             activeRanges: activeRanges, restrictedTo: restrictedTo
         )
 

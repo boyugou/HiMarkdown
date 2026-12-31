@@ -15,7 +15,8 @@ public extension MarkdownAttributeRenderer {
         startingAt firstLineNumber: Int = 1,
         language: String? = nil
     ) {
-        guard settings.showsCodeBlockLineNumbers,
+        let gutter = codeLineNumberGutterWidth
+        guard settings.showsCodeBlockLineNumbers, gutter > 0,
               language?.lowercased() != "mermaid",
               range.length > 0,
               range.location >= 0,
@@ -33,7 +34,7 @@ public extension MarkdownAttributeRenderer {
                 .hiMarkdownCodeLineNumbers,
                 value: MarkdownCodeLineNumberStyle(
                     color: codeLineNumberColor(),
-                    gutterWidth: codeLineNumberGutterWidth,
+                    gutterWidth: gutter,
                     lineNumber: lineNumber
                 ),
                 range: lineRange
