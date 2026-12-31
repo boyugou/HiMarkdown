@@ -70,7 +70,8 @@ extension MarkdownTextViewContainer {
             displayColumn: target.column,
             carrierLocation: grid.carrierRange.location,
             caretAtStart: false,
-            editingOffset: target.offset
+            editingOffset: target.offset,
+            restoresDocumentHistory: true
         )
     }
 }

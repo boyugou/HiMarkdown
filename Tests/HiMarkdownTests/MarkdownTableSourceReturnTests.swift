@@ -42,9 +42,13 @@ final class MarkdownTableSourceReturnTests: XCTestCase {
                 input.doCommand(by: #selector(NSResponder.insertTab(_:)))
                 let next = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
                 XCTAssertEqual(next.string, "Coast")
+                XCTAssertEqual(next.selectedRange(), NSRange(location: 5, length: 0))
                 XCTAssertEqual(source, original.replacingOccurrences(of: "Thu", with: "Th!u"))
                 container.sourceCodeMode = true
-                XCTAssertEqual(view.selectedRange().location, (source as NSString).range(of: "Coast").location)
+                XCTAssertEqual(
+                    view.selectedRange(),
+                    NSRange(location: NSMaxRange((source as NSString).range(of: "Coast")), length: 0)
+                )
             }
         }
     }
@@ -64,6 +68,29 @@ final class MarkdownTableSourceReturnTests: XCTestCase {
         host.container.sourceCodeMode = true
         XCTAssertEqual(view.selectedRange().location, (source as NSString).range(of: "hu").location)
         XCTAssertEqual(source, "| Site | Date |\n|---|---|\n|Bay|T海hu|\n|Dune|Fri|")
+    }
+
+    func testSourceUndoCanBeRedoneImmediatelyAfterReturningToTheGrid() throws {
+        let original = "| Site | Date |\n|---|---|\n|Bay|Thu|\n|Dune|Fri|"
+        var source = original
+        let host = openSource(source, at: "Thu", offset: 2)
+        let view = host.container.textView
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+        view.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        host.container.sourceCodeMode = false
+        let input = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
+        input.insertText("记录", replacementRange: input.selectedRange())
+        host.container.sourceCodeMode = true
+        let edited = original.replacingOccurrences(of: "Thu", with: "Th记录u")
+        XCTAssertEqual(source, edited)
+        try XCTUnwrap(view.undoManager).undo()
+        XCTAssertEqual(source, original)
+        host.container.sourceCodeMode = false
+        let restored = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor)
+        restored.redoDraft(nil)
+        XCTAssertEqual(source, edited)
+        XCTAssertEqual(view.string, edited)
     }
 
     func testSyntaxWithoutAFieldPositionRemainsEditableAsSource() throws {
@@ -99,7 +126,7 @@ final class MarkdownTableSourceReturnTests: XCTestCase {
 
     func testEveryFieldCaretSurvivesSourceProjection() {
         for raw in ["a\\|b", "桥\\\\西<br/>Wet", "a\\\\\\\\<br>B", "<br />a<br>", "e\u{301}🦭",
-                    "x \u{60}<br>\u{60} <br> \\<br>"] {
+                    "x `<br>` <br> \\<br>"] {
             let draft = MarkdownTableModel.editingText(forSourceCell: raw)
             for index in Array(draft.indices) + [draft.endIndex] {
                 let offset = index.utf16Offset(in: draft)
