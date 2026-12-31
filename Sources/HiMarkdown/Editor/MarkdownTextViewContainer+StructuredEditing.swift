@@ -81,7 +81,8 @@ extension MarkdownTextViewContainer {
         selectedRangeAfterEdit: NSRange?,
         actionName: String? = nil,
         revealsSelectionAfterEdit: Bool = false,
-        recordsSelectionUndo: Bool = true
+        recordsSelectionUndo: Bool = true,
+        writingEdgeAfterEdit: Int? = nil
     ) {
         textView.commitInputMethodComposition()
         guard let orderedReplacements = validatedStructuredReplacements(replacements) else {
@@ -121,6 +122,7 @@ extension MarkdownTextViewContainer {
 
             if let selectedRangeAfterEdit {
                 textView.setSelectedRange(selectedRangeAfterEdit)
+                navigatedBlockEdge = writingEdgeAfterEdit
                 if revealsSelectionAfterEdit {
                     pendingSelectionReveal = (textVersion, selectedRangeAfterEdit)
                 }

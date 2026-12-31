@@ -187,7 +187,7 @@ final class MarkdownTextViewContainer: NSView {
     /// by `textVersion` (see `coversDisplayMathConstructsMemoized`).
     var coversDisplayMathMemoVersion: Int = -1
     var coversDisplayMathMemoResult = true
-    /// An arrow can put the caret outside a rule or contents list. Typing
+    /// An arrow can put the caret outside a code panel, rule or contents list. Typing
     /// the final marker can put it at the same offset, still inside the line
     /// (e.g. the first three stars of ***bold italic***).
     var navigatedBlockEdge: Int? {
@@ -195,7 +195,7 @@ final class MarkdownTextViewContainer: NSView {
             let length = sourceTextStorage.length
             guard length > 0, oldValue != navigatedBlockEdge, oldValue == length || navigatedBlockEdge == length,
                   !sourceCodeMode, !isApplyingRendering, !isApplyingExternalUpdate, !isApplyingStructuredEdit,
-                  textView.hasCurrentRenderedSource, textView.hasGeneratedBlockLine(at: length - 1) else { return }
+                  textView.hasCurrentRenderedSource, textView.hasBlockWritingEdge(at: length) else { return }
             // Only the last fragment changes. No source edit is necessary
             // to place a native caret on the line below the drawn object.
             let last = NSRange(location: length - 1, length: 1)

@@ -115,6 +115,7 @@ extension MarkdownTextView {
         // (`- [ ] `, `# `, `> ` render near-zero-width) — the same indices
         // the click/caret snap exists for. Inserting there corrupts the
         // marker; redirect to the content start, like clicks do.
+        prepareForBlockNavigation()
         let rawLocation = characterIndexForInsertion(at: point)
         let markerRedirected = frozenBlockMarkupCaretRedirect(forCharacterIndex: rawLocation) ?? rawLocation
         // A drop onto a rendered table grid or a concealed block construct
@@ -175,35 +176,22 @@ extension MarkdownTextView {
 }
 
 extension MarkdownTextView {
-    /// Moves a drop insertion index that falls inside a frozen table's
-    /// source (carrier or concealed rows) or inside a concealed-construct
-    /// carrier line to just past that block, so dropped markup lands
-    /// between blocks instead of splicing into hidden source.
+    /// Return the last content boundary, before the existing line ending.
+    /// Image insertion uses that position to add a paragraph between blocks.
     func dropIndexRedirectedPastConcealedBlock(_ location: Int) -> Int {
-        guard let textStorage, location >= 0, location <= textStorage.length else { return location }
-        // Frozen table: the parser knows the whole block.
-        if let table = MarkdownTableEditor.parseTableBlock(
-               text: string, cursorLocation: min(location, max(0, textStorage.length - 1))
-           ), NSLocationInRange(location, table.blockRange),
-           table.blockRange.location < textStorage.length,
-           let glyph = textStorage.attribute(
-               .hiMarkdownBlockImageGlyph,
-               at: table.blockRange.location,
-               effectiveRange: nil
-           ) as? MarkdownBlockImageGlyph,
-           glyph.caretSkipsBlock {
-            return NSMaxRange(table.blockRange)
+        guard let textStorage, (0..<textStorage.length).contains(location),
+              let container = markdownContainer, !container.sourceCodeMode else { return location }
+        if let block = renderedBlockRange(at: location), NSLocationInRange(location, block) {
+            return NSMaxRange(block)
         }
-        // Concealed carrier line (math/mermaid/image preview): the carrier's
-        // line reserves the image height; its source is hidden. Probe the
-        // line start for a block-image glyph and skip to the line's end.
-        let ns = string as NSString
-        guard location < ns.length else { return location }
-        let lineRange = ns.lineRange(for: NSRange(location: location, length: 0))
-        if lineRange.location < textStorage.length,
-           textStorage.attribute(.hiMarkdownBlockImageGlyph, at: lineRange.location, effectiveRange: nil) != nil {
-            return NSMaxRange(lineRange)
+
+        let source = string as NSString
+        let line = source.lineRange(for: NSRange(location: location, length: 0))
+        let preview = textStorage.attribute(.hiMarkdownBlockImageGlyph, at: line.location, effectiveRange: nil) != nil
+        if preview || codeFenceEdge(at: location) != nil,
+           let block = container.currentFencedBlock(at: location, source: source) {
+            return NSMaxRange(block)
         }
-        return location
+        return preview ? NSMaxRange(line) : location
     }
 }

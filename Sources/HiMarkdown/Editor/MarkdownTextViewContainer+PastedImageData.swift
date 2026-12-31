@@ -39,12 +39,7 @@ extension MarkdownTextViewContainer {
         let selectedAltText = importedImageSelectedText(in: range, imageCount: 1)
         let markup = pastedImageMarkup(for: payload, selectedAltText: selectedAltText)
 
-        apply(
-            replacementString: markup,
-            replacementRange: range,
-            selectedRangeAfterEdit: NSRange(location: range.location + (markup as NSString).length, length: 0),
-            actionName: "Insert Image"
-        )
+        insertImageMarkup(markup, replacing: range)
     }
 
     private func pastedImageMarkup(for payload: MarkdownPastedImage, selectedAltText: String?) -> String {

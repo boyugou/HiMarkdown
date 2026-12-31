@@ -51,6 +51,21 @@ extension MarkdownTextView {
         return panels
     }
 
+    /// TextKit's full replacement starts repainting at the first glyph.
+    /// A code panel at the start of the page reaches into the top margin.
+    func invalidateLeadingCodePanel(from previous: NSAttributedString, to next: NSAttributedString) {
+        func overhang(_ text: NSAttributedString) -> CGFloat {
+            guard text.length > 0,
+                  let panel = text.attribute(.hiMarkdownCodeBlock, at: 0, effectiveRange: nil)
+                  as? MarkdownCodeBlockBackground else { return 0 }
+            return panel.topPadding
+        }
+        let padding = max(overhang(previous), overhang(next))
+        guard padding > 0 else { return }
+        let cap = NSRect(x: bounds.minX, y: textContainerOrigin.y - padding, width: bounds.width, height: padding)
+        setNeedsDisplay(cap.insetBy(dx: 0, dy: -2))
+    }
+
     /// Marks the full panel of any code block overlapping `characterRange` for
     /// redraw.
     ///

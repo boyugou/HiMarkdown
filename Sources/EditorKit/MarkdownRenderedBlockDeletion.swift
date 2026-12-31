@@ -15,14 +15,14 @@ public enum MarkdownRenderedBlockDeletion {
     /// they find it, so the rules here ask instead of reading their storage.
     public struct Presentation {
         /// A closed code or math block whose fence sits at the location.
-        public let fencedBlock: (_ marker: Int, _ opening: Bool) -> NSRange?
+        public let fencedBlock: (_ marker: Int, _ edge: MarkdownCodeFenceEdge) -> NSRange?
         /// A table grid, contents list or horizontal rule covering the location.
         public let renderedBlock: (_ location: Int) -> NSRange?
         /// The source of an image drawn on its own line, covering the location.
         public let image: (_ location: Int) -> NSRange?
 
         public init(
-            fencedBlock: @escaping (Int, Bool) -> NSRange?,
+            fencedBlock: @escaping (Int, MarkdownCodeFenceEdge) -> NSRange?,
             renderedBlock: @escaping (Int) -> NSRange?,
             image: @escaping (Int) -> NSRange? = { _ in nil }
         ) {
@@ -96,10 +96,11 @@ public enum MarkdownRenderedBlockDeletion {
         if let marker = MarkdownFencedBlockDeletion.adjacentMarker(
             in: source, caret: boundaryCaret, forward: forward, crossesBlankLines: crossesBlankLines
         ) {
-            for opening in [forward, !forward] where !atQuotedContentStart || opening {
-                if let block = presentation.fencedBlock(marker, opening),
+            let edges: [MarkdownCodeFenceEdge] = forward ? [.opening, .closing] : [.closing, .opening]
+            for edge in edges where !atQuotedContentStart || edge == .opening {
+                if let block = presentation.fencedBlock(marker, edge),
                    MarkdownFencedBlockDeletion.protectsBoundary(
-                       of: block, caret: selection.location, forward: forward, opening: opening
+                       of: block, caret: selection.location, forward: forward, edge: edge
                    ) {
                     return .select(block)
                 }
@@ -146,7 +147,7 @@ public enum MarkdownRenderedBlockDeletion {
         of selection: NSRange, in source: NSString, presentation: Presentation
     ) -> MarkdownBlockEdit? {
         let fenced = MarkdownFencedBlockDeletion.openingMarker(in: selection, source: source)
-            .flatMap { presentation.fencedBlock($0, true) }
+            .flatMap { presentation.fencedBlock($0, .opening) }
         guard fenced == selection || presentation.renderedBlock(selection.location) == selection
             || presentation.image(selection.location) == selection else { return nil }
         return removing(selection, in: source)

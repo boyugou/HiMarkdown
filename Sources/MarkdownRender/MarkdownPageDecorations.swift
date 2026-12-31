@@ -78,6 +78,15 @@ public struct MarkdownPageDecorations {
             bottom = top
         } else {
             top = layoutManager.lineFragmentUsedRect(forGlyphAt: first, effectiveRange: nil)
+            // At the end of a file the writing line below a closed panel can
+            // share the hidden delimiter's fragment. The caret is outside
+            // both the code background and any enclosing quote.
+            if NSMaxRange(line) == text.length, top.width == 0, top.height >= 1,
+               text.attribute(.hiMarkdownCodeFenceEdge, at: line.location, effectiveRange: nil)
+               as? MarkdownCodeFenceEdge == .closing {
+                let y = layoutManager.lineFragmentRect(forGlyphAt: first, effectiveRange: nil).minY
+                if y.isFinite, top.minY > y { return (y, y) }
+            }
             bottom = first == last ? top : layoutManager.lineFragmentUsedRect(forGlyphAt: last, effectiveRange: nil)
         }
         guard top.minY.isFinite, bottom.maxY.isFinite else { return nil }

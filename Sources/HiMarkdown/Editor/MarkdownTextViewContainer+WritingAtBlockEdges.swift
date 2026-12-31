@@ -68,40 +68,38 @@ extension MarkdownTextViewContainer {
         )
     }
 
-    /// At the start or end of the file there may be no neighboring paragraph
-    /// to receive the caret. Keep navigation read-only. The first edit inserts
-    /// the missing line breaks and the typed text in one undo group.
-    func writingParagraph(in range: NSRange) -> MarkdownBlockEdit? {
+    /// Keyboard input can still be finishing a literal marker. A drop,
+    /// however, can target the outside of a drawing without moving the caret.
+    func writingParagraph(in range: NSRange, forImage: Bool = false) -> MarkdownBlockEdit? {
         let length = sourceTextStorage.length
-        guard length > 0, range.length == 0, range.location == 0 || range.location == length,
+        guard length > 0, range.length == 0, (0...length).contains(range.location),
               !sourceCodeMode, !isApplyingStructuredEdit, !isApplyingExternalUpdate, !isApplyingRendering,
-              navigatedBlockEdge == range.location || sourceTextStorage.attribute(
-                  .hiMarkdownRenderedTable, at: min(range.location, length - 1), effectiveRange: nil
-              ) != nil,
+              forImage || navigatedBlockEdge == range.location || (
+                  (range.location == 0 || range.location == length) &&
+                      sourceTextStorage.attribute(
+                          .hiMarkdownRenderedTable, at: min(range.location, length - 1), effectiveRange: nil
+                      ) != nil
+              ),
               textView.activeTableCellField == nil, textView.isEditable,
               textView.undoManager?.isUndoing != true, textView.undoManager?.isRedoing != true else { return nil }
-        // A user can jump here before the render for a keystroke elsewhere.
-        // Recheck the old block only when it is actually the writing target.
         if !textView.hasCurrentRenderedSource { applyMarkdownRendering(preservingSelection: true) }
-        guard textView.hasCurrentRenderedSource else { return nil }
+        guard textView.hasCurrentRenderedSource, let block = blockAtWritingEdge(range.location) else { return nil }
         let source = sourceTextStorage.string as NSString
-        let table = textView.frozenTableBlock(containing: range.location)
-        if range.location == source.length, let table {
+        if range.location > 0, let table = textView.frozenTableBlock(containing: block.location), table == block {
             return MarkdownTableEditor.paragraphAfterTerminalTable(in: source, tableRange: table)
+                ?? MarkdownTableEditor.paragraphAfterTableBeforeFollowingBlock(in: source, tableRange: table)
         }
-        guard table != nil || (navigatedBlockEdge == range.location &&
-            textView.hasGeneratedBlockLine(at: min(range.location, length - 1))) else { return nil }
         let newline = MarkdownLineEndingInference.inferredNewline(
             in: source, lineRange: source.lineRange(for: range), insertionLocation: range.location
         )
-        if range.location == source.length {
+        if range.location == 0 {
             return MarkdownBlockEdit(
-                replacementRange: range, replacementString: newline,
-                selectedRangeAfterEdit: NSRange(location: range.location + newline.utf16.count, length: 0)
+                replacementRange: range, replacementString: newline + newline, selectedRangeAfterEdit: range
             )
         }
         return MarkdownBlockEdit(
-            replacementRange: range, replacementString: newline + newline, selectedRangeAfterEdit: range
+            replacementRange: range, replacementString: newline,
+            selectedRangeAfterEdit: NSRange(location: range.location + newline.utf16.count, length: 0)
         )
     }
 }

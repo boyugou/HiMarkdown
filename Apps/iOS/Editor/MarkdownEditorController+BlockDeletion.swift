@@ -24,7 +24,7 @@ extension MarkdownEditorController {
             presentation: .init(
                 fencedBlock: {
                     MarkdownFencedBlockDeletion.blockRange(
-                        at: $0, opening: $1, source: source, sourceOrderedBlocks: blocks
+                        at: $0, matching: $1, source: source, sourceOrderedBlocks: blocks
                     )
                 },
                 renderedBlock: { Self.renderedBlockRange(at: $0, in: storage) },

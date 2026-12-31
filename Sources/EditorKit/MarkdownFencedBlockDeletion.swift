@@ -43,8 +43,8 @@ public enum MarkdownFencedBlockDeletion {
         return marker
     }
 
-    public static func protectsBoundary(of block: NSRange, caret: Int, forward: Bool, opening: Bool) -> Bool {
-        if forward == opening {
+    static func protectsBoundary(of block: NSRange, caret: Int, forward: Bool, edge: MarkdownCodeFenceEdge) -> Bool {
+        if edge == (forward ? .opening : .closing) {
             return forward ? caret < block.location : NSMaxRange(block) < caret
         }
         return caret > block.location && caret < NSMaxRange(block)
@@ -76,19 +76,30 @@ public enum MarkdownFencedBlockDeletion {
         return marker(in: source, search: NSIntersectionRange(line, selection), forward: true)
     }
 
+    /// A deletion checks one specific delimiter. A visual selection can
+    /// also land inside the body while crossing an invisible delimiter.
     public static func blockRange(
-        at marker: Int, opening: Bool, source: NSString, sourceOrderedBlocks blocks: [MarkdownBlock],
-        index: MarkdownSourceRangeIndex? = nil
+        at marker: Int, matching edge: MarkdownCodeFenceEdge?, source: NSString,
+        sourceOrderedBlocks blocks: [MarkdownBlock], index: MarkdownSourceRangeIndex? = nil
     ) -> NSRange? {
+        func matches(_ fence: MarkdownQuotedCodeFence, in rows: [MarkdownBlock]) -> Bool {
+            switch edge {
+            case .opening: NSLocationInRange(marker, rows[fence.openingRow].sourceRange)
+            case .closing: NSLocationInRange(marker, rows[fence.closingRow].sourceRange)
+            case nil: NSLocationInRange(marker, fence.sourceRange(in: rows))
+            }
+        }
         let candidates = index?.candidateIndices(touching: NSRange(location: marker, length: 1)) ?? blocks.indices
         for candidate in candidates {
             let block = blocks[candidate]
             guard NSLocationInRange(marker, block.sourceRange) else { continue }
             switch block.kind {
             case .fencedCodeBlock, .mathBlock:
-                guard let closing = block.trailingMarkupRange,
-                      let delimiter = opening ? block.markupRange : closing,
-                      NSLocationInRange(marker, delimiter) else { continue }
+                guard let closing = block.trailingMarkupRange else { continue }
+                if let edge {
+                    guard let delimiter = edge == .opening ? block.markupRange : closing,
+                          NSLocationInRange(marker, delimiter) else { continue }
+                }
                 return block.sourceRange
             case .quote:
                 var start = candidate
@@ -96,14 +107,12 @@ public enum MarkdownFencedBlockDeletion {
                 while start > 0, blocks[start - 1].kind == .quote { start -= 1 }
                 while end < blocks.count, blocks[end].kind == .quote { end += 1 }
                 let frames = MarkdownQuotedCodeFence.closedFences(in: blocks, rows: start..<end, source: source)
-                return frames.first { (opening ? $0.openingRow : $0.closingRow) == candidate }?.sourceRange(in: blocks)
+                return frames.first { matches($0, in: blocks) }?.sourceRange(in: blocks)
             case .alert:
                 guard NSLocationInRange(marker, block.contentRange) else { continue }
                 let rows = MarkdownQuotedCodeFence.alertBodyRows(in: block.contentRange, source: source)
                 let fences = MarkdownQuotedCodeFence.closedFences(in: rows, rows: rows.indices, source: source)
-                guard let fence = fences.first(where: {
-                    NSLocationInRange(marker, rows[opening ? $0.openingRow : $0.closingRow].sourceRange)
-                }) else { continue }
+                guard let fence = fences.first(where: { matches($0, in: rows) }) else { continue }
                 return MarkdownBlockEditor.lineContentRange(in: source, lineRange: fence.sourceRange(in: rows))
             default:
                 continue

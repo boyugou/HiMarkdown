@@ -53,7 +53,7 @@ extension MarkdownTextView {
     /// untouched. Returns true when it moved the caret.
     @discardableResult
     func normalizeFrozenBlockMarkupCaretIfNeeded() -> Bool {
-        guard !isAdjustingCaretAcrossConcealedRuns,
+        guard !isAdjustingCaretAcrossConcealedRuns, markdownContainer?.navigatedBlockEdge != selectedRange().location,
               selectedRange().length == 0, !hasMarkedText(),
               let redirectedLocation = codeFenceContentRedirect(forCharacterIndex: selectedRange().location)
               ?? frozenBlockMarkupCaretRedirect(forCharacterIndex: selectedRange().location)

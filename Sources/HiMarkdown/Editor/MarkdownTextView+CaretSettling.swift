@@ -7,11 +7,7 @@ extension MarkdownTextView {
     /// combines with the character before it: a vowel sign in Thai or Hindi, an accent,
     /// or the invisible selector left behind by an emoji.
     func caretBoundary(near location: Int, forward: Bool = true) -> Int {
-        let source = string as NSString
-        guard location > 0, location < source.length else { return min(max(0, location), source.length) }
-        let character = source.rangeOfComposedCharacterSequence(at: location)
-        guard character.location < location else { return location }
-        return forward ? NSMaxRange(character) : character.location
+        MarkdownSelectionRangeValidator.characterBoundary(near: location, forward: forward, in: string as NSString)
     }
 
     /// Moves a caret out of text where it must not rest. Returns false when it is already

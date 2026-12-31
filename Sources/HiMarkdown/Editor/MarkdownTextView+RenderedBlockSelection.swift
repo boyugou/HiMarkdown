@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 extension MarkdownTextView {
     enum RenderedBlockSelectionGesture {
@@ -56,6 +57,11 @@ extension MarkdownTextView {
         }
         let proposed = ranges.map(\.rangeValue)
         let normalized = proposed.map { selectionIncludingRenderedBlocks($0, reversing: original) }
+        if let original, original.length > 0, normalized.count == 1,
+           let caret = normalized.first, caret.length == 0, hasBlockWritingEdge(at: caret.location),
+           container.blockAtWritingEdge(caret.location) == original {
+            container.navigatedBlockEdge = caret.location
+        }
         guard proposed != normalized else {
             super.setSelectedRanges(ranges, affinity: affinity, stillSelecting: stillSelecting)
             return
@@ -76,8 +82,13 @@ extension MarkdownTextView {
     /// at once. Pointer tracking is based on the position of the pointer.
     private func selectionIncludingRenderedBlocks(_ range: NSRange, reversing original: NSRange?) -> NSRange {
         guard range.location != NSNotFound, range.length > 0 else { return range }
-        var start = range.location
-        var end = NSMaxRange(range)
+        let lower = caretBoundary(near: range.location, forward: false)
+        let upper = caretBoundary(near: NSMaxRange(range))
+        let whole = NSRange(location: lower, length: upper - lower)
+        let adjusted = selectionRespectingCodePanels(whole, reversing: original)
+        guard adjusted.length > 0 else { return adjusted }
+        var start = adjusted.location
+        var end = NSMaxRange(adjusted)
         if let block = renderedBlockRange(at: start), NSLocationInRange(start, block), start > block.location {
             if let original, NSMaxRange(original) == end, original.location <= block.location,
                end >= NSMaxRange(block) {

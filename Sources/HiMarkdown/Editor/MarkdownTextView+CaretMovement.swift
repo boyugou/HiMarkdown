@@ -1,4 +1,5 @@
 import AppKit
+import MarkdownRender
 
 /// Hidden source takes part in every caret movement of the system: list markers, the empty
 /// line between two paragraphs, the delimiters around bold text, the rows behind a drawn
@@ -27,7 +28,7 @@ extension MarkdownTextView {
 
     override func moveToEndOfDocument(_ sender: Any?) {
         prepareForBlockNavigation()
-        guard let length = textStorage?.length, hasGeneratedBlockLine(at: length - 1), !hasMarkedText() else {
+        guard let length = textStorage?.length, hasBlockWritingEdge(at: length), !hasMarkedText() else {
             super.moveToEndOfDocument(sender)
             return
         }
@@ -112,9 +113,22 @@ extension MarkdownTextView {
     /// Runs a vertical move. It rests at the start of the text on the line it reaches, and
     /// never crosses back over a marker to another line.
     private func moveCaretVertically(forward: Bool, by move: () -> Void) {
+        prepareForVerticalCodeMovement()
         adjustingCaret {
+            let original = selectedRange()
             move()
             guard selectedRange().length == 0, !hasMarkedText() else { return }
+            // AppKit can stop on the last visible row of an indented panel.
+            // Leave wrapped rows to native movement until it actually stalls.
+            if forward, selectedRange() == original, let end = textStorage?.length,
+               original.location < end, codeFenceEdge(at: end) == .closing {
+                let source = string as NSString
+                let closer = source.lineRange(for: NSRange(location: end - 1, length: 0))
+                if NSMaxRange(source.lineRange(for: original)) == closer.location {
+                    settleCaret(at: end)
+                    return
+                }
+            }
             // AppKit includes compressed separators and code delimiters in its
             // line count. Repeat the native move to keep the preferred column.
             for _ in 0..<8 {
@@ -140,9 +154,7 @@ extension MarkdownTextView {
         defer { isAdjustingCaretAcrossConcealedRuns = wasAdjusting }
         move()
         let caret = selectedRange()
-        if !wasAdjusting, caret.length == 0, let length = textStorage?.length,
-           caret.location == 0 || caret.location == length,
-           hasGeneratedBlockLine(at: min(caret.location, length - 1)), !hasMarkedText() {
+        if !wasAdjusting, caret.length == 0, hasBlockWritingEdge(at: caret.location), !hasMarkedText() {
             markdownContainer?.navigatedBlockEdge = caret.location
             scrollRangeToVisible(caret)
         }

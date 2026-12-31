@@ -212,9 +212,7 @@ public enum MarkdownBlockEditor {
         // A native UTF-16 offset can be in bounds but inside a line ending
         // or a displayed character. No block command should split either.
         func isBoundary(_ offset: Int) -> Bool {
-            if offset == 0 || offset == source.length { return true }
-            if source.character(at: offset) == 0x0A, source.character(at: offset - 1) == 0x0D { return false }
-            return source.rangeOfComposedCharacterSequence(at: offset).location == offset
+            MarkdownSelectionRangeValidator.characterBoundary(near: offset, forward: false, in: source) == offset
         }
         return isBoundary(range.location) && (range.length == 0 || isBoundary(NSMaxRange(range)))
     }

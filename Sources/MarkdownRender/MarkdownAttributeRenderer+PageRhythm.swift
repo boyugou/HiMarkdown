@@ -82,9 +82,18 @@ extension MarkdownAttributeRenderer {
     }
 
     public func gapAfterGeneratedBlock(in text: NSAttributedString, endingAt end: Int) -> CGFloat {
-        guard end > 0, end <= text.length,
-              text.attribute(.hiMarkdownThematicBreakLine, at: end - 1, effectiveRange: nil) != nil else { return 0 }
-        return MarkdownPageRhythm(metrics: metrics).gap(from: .rule, to: .text(inItem: false), acrossEmptyLine: false)
+        guard end > 0, end <= text.length else { return 0 }
+        let above: MarkdownPageRhythm.Role
+        if text.attribute(.hiMarkdownThematicBreakLine, at: end - 1, effectiveRange: nil) != nil {
+            above = .rule
+        } else if text
+            .attribute(.hiMarkdownCodeFenceEdge, at: end - 1, effectiveRange: nil) as? MarkdownCodeFenceEdge ==
+            .closing {
+            let source = text.string as NSString
+            let line = source.lineRange(for: NSRange(location: end - 1, length: 0))
+            above = MarkdownBlockquote.markerRun(atLineStart: line.location, in: source).depth > 0 ? .quote : .panel
+        } else { return 0 }
+        return MarkdownPageRhythm(metrics: metrics).gap(from: above, to: .text(inItem: false), acrossEmptyLine: false)
     }
 
     /// Match the eventual paragraph while an input method owns the draft.

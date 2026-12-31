@@ -67,10 +67,9 @@ extension MarkdownTextViewContainer {
             revealsSelection: revealsSelection
         )
         previous.navigatedBlockEdge = navigatedBlockEdge
-        registerStructuredSelectionUndo(
-            from: previous,
-            to: MarkdownStructuredUndoSelection(ranges: after, tableCell: nil, revealsSelection: revealsSelection)
-        )
+        var next = MarkdownStructuredUndoSelection(ranges: after, tableCell: nil, revealsSelection: revealsSelection)
+        next.navigatedBlockEdge = self.navigatedBlockEdge
+        registerStructuredSelectionUndo(from: previous, to: next)
     }
 
     func registerStructuredSelectionUndo(
