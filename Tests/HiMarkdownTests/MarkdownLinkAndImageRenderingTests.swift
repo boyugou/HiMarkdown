@@ -93,7 +93,8 @@ final class MarkdownLinkAndImageRenderingTests: XCTestCase {
         let text = "Look up\n[[旅行|计划]]" as NSString
         let draft = MarkdownTableDraftSyntax(source: text as String, parser: MarkdownParser())
         XCTAssertTrue(draft.revealedSpans(at: text.range(of: "计划")).isEmpty)
-        XCTAssertEqual(draft.revealedSpans(at: text.range(of: "旅行")), [0])
+        let revealed = draft.revealedSpans(at: text.range(of: "旅行"))
+        XCTAssertEqual(revealed.map { draft.spans[$0].contentRange }, [text.range(of: "计划")])
     }
 
     func testRendererConcealsNestedAliasedWikilinkPrefix() {
