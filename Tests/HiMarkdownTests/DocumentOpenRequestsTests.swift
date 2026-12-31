@@ -147,6 +147,46 @@ final class DocumentOpenRequestsTests: XCTestCase {
         )
     }
 
+    func testCancellingAPickerAfterAMoveLeavesTheOtherReadAlone() async throws {
+        let before = URL(fileURLWithPath: "/tmp/Before.md")
+        let moved = URL(fileURLWithPath: "/tmp/After.md")
+        let kept = URL(fileURLWithPath: "/tmp/Keep.md")
+        let first = expectation(description: "First location read")
+        let movedRead = expectation(description: "Second location read")
+        let returned = expectation(description: "Both reads finished")
+        returned.expectedFulfillmentCount = 2
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal(); release.signal() }
+        let requests = DocumentOpenRequests { url, _ in
+            if url != kept {
+                if url == before { first.fulfill() } else { movedRead.fulfill() }
+                _ = release.wait(timeout: .now() + 10)
+                returned.fulfill()
+            }
+            return Self.opened(url)
+        }
+
+        let cancel = try XCTUnwrap(requests.open([before]) { _, _ in
+            XCTFail("A dismissed picker reopened the old selection")
+        })
+        await fulfillment(of: [first], timeout: 5)
+        requests.follow(before, resolvingFolder: { $0 })(moved)
+        await fulfillment(of: [movedRead], timeout: 5)
+        var opened: [URL] = []
+        requests.open([kept]) { results, active in
+            XCTAssertTrue(active)
+            opened = results.compactMap(\.document?.fileURL)
+        }
+        cancel()
+        cancel()
+        await requests.waitUntilIdle()
+        XCTAssertEqual(opened, [kept])
+        XCTAssertFalse(requests.hasPendingRequests)
+        release.signal()
+        release.signal()
+        await fulfillment(of: [returned], timeout: 5)
+    }
+
     func testClosingTheWindowDiscardsOutstandingOpenResults() async {
         let started = expectation(description: "Read started")
         let released = expectation(description: "Read returned")

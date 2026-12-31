@@ -3,11 +3,13 @@ import SwiftUI
 extension ContentView {
     /// Opens files in tabs of this window. One that another window has open
     /// stays there; it comes forward if it is the one asked for last.
+    @discardableResult
     func requestDocumentOpen(
         _ urls: [URL], workspaceRead: DocumentOpenRequests.WorkspaceRead? = nil,
-        destination: WorkspaceDestination? = nil, focusIf: (@MainActor () -> Bool)? = nil
-    ) {
-        guard let last = urls.last else { return }
+        destination: WorkspaceDestination? = nil, focusIf: (@MainActor () -> Bool)? = nil,
+        onReadFinished: (@MainActor () -> Void)? = nil
+    ) -> DocumentOpenRequests.Cancel? {
+        guard let last = urls.last else { return nil }
         var lastOwner: (window: DocumentWindow, session: UUID)?
         let here = urls.filter { url in
             guard let owner = documentWindows.owner(of: url) else { return true }
@@ -21,7 +23,7 @@ extension ContentView {
         // without bringing that window forward.
         let localBackgroundOpen = workspaceRead != nil && !hostingWindow.isExternalOpenTarget
         let initial = workspace
-        documentOpenRequests.open(here, workspace: workspaceRead) { results, mayActivate in
+        let cancel = documentOpenRequests.open(here, workspace: workspaceRead) { results, mayActivate in
             // An untouched window has nothing that the file could push aside.
             let isTarget = hostingWindow.isExternalOpenTarget
             let activate = mayActivate && (isTarget || initial.isLoneEmptyDefault || localBackgroundOpen)
@@ -66,9 +68,10 @@ extension ContentView {
                     checkForExternalFileChanges(sessionID: workspace.activeDocumentID)
                 }
             }
+            onReadFinished?()
             alertState.reportDocumentOpenErrors(results.compactMap(\.alert))
         }
-        guard let lastOwner else { return }
+        guard let lastOwner else { return cancel }
         if lastOwner.window === documentWindow {
             showDocument(id: lastOwner.session, destination: destination)
             if focusIf?() == true { requestEditorFocus() }
@@ -76,6 +79,7 @@ extension ContentView {
             preserveCurrentTab()
             documentWindows.show(lastOwner.session, in: lastOwner.window, destination: destination)
         }
+        return cancel
     }
 
     private func isUnchanged(since initial: MarkdownDocumentWorkspace) -> Bool {

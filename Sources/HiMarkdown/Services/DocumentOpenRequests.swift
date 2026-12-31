@@ -53,15 +53,25 @@ final class DocumentOpenRequests {
         self.load = load
     }
 
+    typealias Cancel = @MainActor () -> Void
+
+    @discardableResult
     func open(
         _ urls: [URL], workspace: WorkspaceRead? = nil, complete: @escaping ([DocumentOpenResult], Bool) -> Void
-    ) {
-        guard !urls.isEmpty else { return }
+    ) -> Cancel? {
+        guard !urls.isEmpty else { return nil }
         hasRequestedDocuments = true
         lastIssued += 1
         let id = lastIssued
         activationRequest = id
         read(id, requested: urls, at: urls, workspace: workspace, complete: complete)
+        // A move can have replaced the operation since the picker started the read.
+        return { [weak self] in
+            guard let self, let request = pending[id] else { return }
+            request.operation.cancel()
+            _ = retire(id)
+            if pending.isEmpty { resumeIdleWaiters() }
+        }
     }
 
     private func remember(_ urls: [URL], for id: Int) {
@@ -190,6 +200,12 @@ final class DocumentOpenRequests {
             return
         }
 
+        let mayActivate = retire(id)
+        request.complete(results, mayActivate)
+        if pending.isEmpty { resumeIdleWaiters() }
+    }
+
+    private func retire(_ id: Int) -> Bool {
         pending.removeValue(forKey: id)
         if !overlappingOpens.isEmpty {
             let oldest = pending.keys.min() ?? lastIssued
@@ -197,8 +213,7 @@ final class DocumentOpenRequests {
         }
         let mayActivate = activationRequest == id
         if mayActivate { activationRequest = nil }
-        request.complete(results, mayActivate)
-        if pending.isEmpty { resumeIdleWaiters() }
+        return mayActivate
     }
 
     private func resumeIdleWaiters() {

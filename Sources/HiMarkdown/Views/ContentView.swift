@@ -22,10 +22,7 @@ struct ContentView: View {
     @State var workspaceImageAccessRevision: UInt64 = 0
     /// Watches the open folder so external file changes refresh the tree.
     @State var workspaceFolderWatcher = WorkspaceFolderWatcher()
-    /// Whether the Quick Open (⌘⇧P) palette is showing.
-    @State var quickOpenPresented = false
-    /// Whether the Find in Folder (⌘⇧F) palette is showing.
-    @State var findInFolderPresented = false
+    @State var workspacePicker: WorkspaceDocumentPicker.Mode?
     /// Pre-filled Find in Folder query (set when a #hashtag is ⌘-clicked).
     @State var findInFolderInitialQuery = ""
     @State var documentSessionState = DocumentSessionState()
@@ -133,26 +130,20 @@ struct ContentView: View {
                 pendingTableCellChanges || workspace.hasSaveableDocuments
             )
             .focusedSceneValue(\.hiMarkdownMultipleDocumentsAvailable, workspace.documents.count > 1)
-            .sheet(isPresented: $quickOpenPresented) {
-                QuickOpenView(
-                    files: WorkspaceQuickOpen.flattenFiles(workspaceFolder?.nodes ?? []),
-                    workspaceRoot: workspaceFolder?.url,
-                    recentPaths: RecentDocumentsStore.shared.pathsForRanking,
-                    onOpen: { url in
-                        quickOpenPresented = false
-                        openFilesFromWorkspaceFolder([url])
-                    },
-                    onCancel: { quickOpenPresented = false }
-                )
-            }
-            .sheet(isPresented: $findInFolderPresented) {
-                FindInFolderView(
-                    search: searchWorkspaceFolder,
-                    workspaceRoot: workspaceFolder?.url,
-                    onOpenMatch: openWorkspaceSearchMatch,
-                    onCancel: { findInFolderPresented = false },
-                    initialQuery: findInFolderInitialQuery
-                )
+            .sheet(item: $workspacePicker) { mode in
+                WorkspaceDocumentPicker(
+                    mode: mode,
+                    folder: workspaceFolder,
+                    initialQuery: findInFolderInitialQuery,
+                    search: searchWorkspaceFolder
+                ) { url, match, didRead in
+                    // A file can grow after the matching lines have been displayed.
+                    let limit = match == nil ? Int.max : WorkspaceFolderService.searchFileLimit
+                    return requestDocumentOpen(
+                        [url], workspaceRead: .init(folder: workspaceFolder?.url, maxBytes: limit),
+                        destination: match.map(WorkspaceDestination.search), onReadFinished: didRead
+                    )
+                }
             }
             .onChange(of: workspace.activeDocument) { _, updatedDocument in
                 externalChangeWarningState.update(for: updatedDocument)

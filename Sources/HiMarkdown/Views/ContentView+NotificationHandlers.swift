@@ -124,13 +124,13 @@ extension ContentView {
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownQuickOpen)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 // Quick Open browses the workspace folder; ignore when none is open.
-                if workspaceFolder != nil { quickOpenPresented = true }
+                if workspaceFolder != nil { workspacePicker = .quickOpen }
             }
             .onReceive(NotificationCenter.default.publisher(for: .showHiMarkdownFindInFolder)) { _ in
                 guard hostingWindow.isCommandTargetWindow else { return }
                 if workspaceFolder != nil {
                     findInFolderInitialQuery = ""
-                    findInFolderPresented = true
+                    workspacePicker = .find
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .openHiMarkdownFileURL)) { notification in

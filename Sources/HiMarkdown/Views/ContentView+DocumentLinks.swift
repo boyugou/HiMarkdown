@@ -19,12 +19,7 @@ extension ContentView {
             return false
         }
 
-        var read = DocumentOpenRequests.WorkspaceRead(folder: folder?.url)
-        if case .search = destination {
-            // The file might have grown after the results appeared.
-            read.maxBytes = WorkspaceFolderService.searchFileLimit
-        }
-        requestDocumentOpen([url], workspaceRead: read, destination: destination)
+        requestDocumentOpen([url], workspaceRead: .init(folder: folder?.url), destination: destination)
         return true
     }
 
@@ -88,7 +83,7 @@ extension ContentView {
     func searchFolder(for tag: String) {
         guard workspaceFolder != nil else { return }
         findInFolderInitialQuery = tag
-        findInFolderPresented = true
+        workspacePicker = .find
     }
 
     private func reportMissing(_ link: MarkdownWikilink) {

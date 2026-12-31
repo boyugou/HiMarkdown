@@ -318,11 +318,6 @@ extension ContentView {
         }
     }
 
-    func openWorkspaceSearchMatch(_ match: WorkspaceSearchMatch) {
-        findInFolderPresented = false
-        _ = openWorkspaceDocument(match.fileURL, destination: .search(match), opensHere: true)
-    }
-
     /// Re-opens the workspace folder browsed in the previous session, if its
     /// security-scoped bookmark still resolves. Silent when none was stored.
     func restoreWorkspaceFolderIfAvailable() async {
