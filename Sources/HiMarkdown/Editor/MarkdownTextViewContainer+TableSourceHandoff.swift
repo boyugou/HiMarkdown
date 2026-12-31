@@ -13,7 +13,8 @@ struct TableSourceEditingTarget {
 struct TableGridEditingTarget {
     let caret: Int
     let column: Int
-    let offset: Int
+    let offset: Int?
+    let mayBeQuotedSeparator: Bool
 }
 
 extension MarkdownTextViewContainer {
@@ -33,32 +34,54 @@ extension MarkdownTextViewContainer {
 
         let source = sourceTextStorage.string as NSString
         let start = starts[anchor.sourceLine]
-        let body = NSMaxRange(MarkdownBlockquote.markerRun(atLineStart: start, in: source).range)
+        let markers = MarkdownBlockquote.markerRun(atLineStart: start, in: source)
+        let body = NSMaxRange(markers.range)
         var end = start
         source.getLineStart(nil, end: nil, contentsEnd: &end, for: selection)
         guard body <= end else { return nil }
         let line = source.substring(with: NSRange(location: body, length: end - body))
         let row = MarkdownTableRow(line)
         let column = row.column(at: caret - body)
-        guard let range = row.contentRange(column: column), !MarkdownTableModel.isSeparatorCells(row.cells),
-              let offset = MarkdownTableModel.editingOffset(
-                  forSourceOffset: caret - body - range.location,
-                  in: (line as NSString).substring(with: range),
-                  syntaxOptions: syntaxOptions
-              ) else {
-            // A caret in the separator, padding, escape or break tag has no
-            // editable position in a cell. Leave that source visible instead.
-            if let table, caret > table.location, caret < NSMaxRange(table) {
-                tableSourceInput.modeSwitchCaret = caret
-            }
-            return nil
+        let offset = row.contentRange(column: column).flatMap { range in
+            MarkdownTableModel.editingOffset(
+                forSourceOffset: caret - body - range.location,
+                in: (line as NSString).substring(with: range),
+                syntaxOptions: syntaxOptions
+            )
         }
-        return TableGridEditingTarget(caret: caret, column: column, offset: offset)
+        if offset == nil, textView.hasCurrentRenderedSource, let table,
+           caret == table.location || caret == NSMaxRange(table) { return nil }
+        return TableGridEditingTarget(
+            caret: caret, column: column, offset: offset,
+            mayBeQuotedSeparator: markers.depth > 0 && MarkdownTableModel.isSeparatorCells(row.cells)
+        )
+    }
+
+    /// Before the mode switch the last keystroke may not have been painted.
+    /// Decide with the new parse. A row of dashes can also be ordinary data.
+    func tableSwitchNeedsSource(_ target: TableGridEditingTarget, resolution: ParseResolution) -> Bool {
+        guard target.offset != nil else { return true }
+        let caret = NSRange(location: target.caret, length: 0)
+        for index in resolution.blockIndex.candidateIndices(touching: caret) {
+            let block = resolution.reparseBlocks[index]
+            guard target.caret >= block.sourceRange.location, target.caret <= NSMaxRange(block.sourceRange)
+            else { continue }
+            if block.kind == .tableSeparatorRow { return true }
+            if block.kind == .quote, target.mayBeQuotedSeparator,
+               let table = renderer.quotedTableRange(
+                   containing: caret, orderedBlocks: resolution.reparseBlocks, source: textView.string as NSString
+               ) {
+                return MarkdownTableEditor.quotedTableDisplayCell(
+                    text: textView.string, tableRange: table, caret: target.caret
+                ) == nil
+            }
+        }
+        return false
     }
 
     func restoreTableGridEditingTarget(_ target: TableGridEditingTarget) {
         guard !sourceCodeMode, textView.window?.firstResponder === textView, !textView.hasMarkedText(),
-              singleSelectedRange() == NSRange(location: target.caret, length: 0),
+              let offset = target.offset, singleSelectedRange() == NSRange(location: target.caret, length: 0),
               let table = textView.frozenTableBlock(containing: target.caret),
               let grid = textView.renderedGrid(in: table) else { return }
         let starts = sourceTextStorage.sourceLineStarts
@@ -70,7 +93,7 @@ extension MarkdownTextViewContainer {
             displayColumn: target.column,
             carrierLocation: grid.carrierRange.location,
             caretAtStart: false,
-            editingOffset: target.offset,
+            editingOffset: offset,
             restoresDocumentHistory: true
         )
     }

@@ -116,7 +116,8 @@ extension MarkdownTextViewContainer {
         let session = installedDocumentSessionID
         let readingAnchor = captureModeViewportAnchor()
         let gridTarget = captureTableGridEditingTarget(at: readingAnchor)
-        defer { tableSourceInput.modeSwitchCaret = nil }
+        tableSourceInput.modeSwitchTarget = gridTarget
+        defer { tableSourceInput.modeSwitchTarget = nil }
         let cellTarget = sourceCodeMode ? captureTableSourceEditingTarget() : nil
         // A visually empty column can be absent from a ragged source row.
         // Give it a real source slot so typing cannot fill a different column.

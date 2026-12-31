@@ -7,7 +7,7 @@ struct MarkdownTableSourceInput {
     var editEnd: Int?
     var rowEnd: Int?
     var navigationTarget: Int?
-    var modeSwitchCaret: Int?
+    var modeSwitchTarget: TableGridEditingTarget?
 }
 
 extension MarkdownTextViewContainer {
@@ -42,7 +42,8 @@ extension MarkdownTextViewContainer {
               let caret = activeRanges.first, caret.length == 0, let storage = textView.textStorage,
               caret.location <= storage.length else { return nil }
 
-        if input.modeSwitchCaret == caret.location { return caret.location }
+        if let target = input.modeSwitchTarget, target.caret == caret.location,
+           tableSwitchNeedsSource(target, resolution: resolution) { return caret.location }
         let typedHere = input.editEnd == caret.location && lastRenderedTextVersion != textVersion
         // The final column is already valid at the first dash of |---|-.
         // The remaining "--|" still belongs to the row being written.

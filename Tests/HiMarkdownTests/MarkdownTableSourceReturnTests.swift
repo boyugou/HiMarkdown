@@ -93,6 +93,37 @@ final class MarkdownTableSourceReturnTests: XCTestCase {
         XCTAssertEqual(view.string, edited)
     }
 
+    func testDashesInADataRowAreStillAnEditableCell() throws {
+        for prefix in ["", "> "] {
+            let source = prefix + "| A | B |\n" + prefix + "|---|---|\n" + prefix + "| - | - |"
+            let host = openSource(source, at: "- | - |", offset: 5)
+            host.container.sourceCodeMode = false
+            let input = try XCTUnwrap(host.window.firstResponder as? MarkdownTableNativeFieldEditor, source)
+            XCTAssertEqual(input.string, "-")
+            XCTAssertEqual(input.owningCell?.editContext?.displayRow, 1)
+            XCTAssertEqual(input.owningCell?.editContext?.column, 1)
+            XCTAssertEqual(input.selectedRange(), NSRange(location: 1, length: 0))
+        }
+    }
+
+    func testSwitchBeforeHighlightingANewSeparatorKeepsItEditable() {
+        for prefix in ["", "> "] {
+            var source = prefix + "| A | B |\n" + prefix + "|---||\n" + prefix + "|x|y|"
+            let host = openSource(source, at: "||", offset: 1)
+            let view = host.container.textView
+            let coordinator = MarkdownEditorCoordinator(text: Binding(get: { source }, set: { source = $0 }))
+            view.delegate = coordinator
+            defer { withExtendedLifetime(coordinator) {} }
+            view.insertText("-", replacementRange: view.selectedRange())
+            let caret = view.selectedRange()
+            host.container.sourceCodeMode = false
+            XCTAssertNil(view.activeTableCellField)
+            XCTAssertNotNil(view.tableBlock(containing: caret.location, markedBy: .hiMarkdownLiteralTable), source)
+            XCTAssertEqual(view.selectedRange(), caret)
+            XCTAssertEqual(view.string, prefix + "| A | B |\n" + prefix + "|---|-|\n" + prefix + "|x|y|")
+        }
+    }
+
     func testSyntaxWithoutAFieldPositionRemainsEditableAsSource() throws {
         let source = "| Site | Date |\n|---|---|\n|Bay\\|East|Thu<br>pm|"
         for marker in ["---", "\\|", "<br>", " Site"] {
