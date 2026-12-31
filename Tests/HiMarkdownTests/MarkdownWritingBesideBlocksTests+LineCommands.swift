@@ -94,22 +94,29 @@ extension MarkdownWritingBesideBlocksTests {
         }
     }
 
-    func testMovingBlankLineAcrossAGridOrFenceKeepsTheBlockWhole() {
+    func testMovingBlankLineAcrossAGridOrFenceKeepsTheBlockWhole() throws {
         for block in ["| Name | Item |\n| --- | --- |\n| A | B |", "~~~swift\nlet x = 1\n~~~", "> ~~~\n> x\n> ~~~"] {
             let source = block + "\n"
-            withEditor(source) { container, editor in
+            try withEditor(source) { container, editor in
                 let view = container.textView
                 view.moveToEndOfDocument(nil)
+                let undo = try XCTUnwrap(view.undoManager)
+                // Two key presses happen in distinct AppKit events.
+                undo.groupsByEvent = false
+                undo.beginUndoGrouping()
                 container.moveCurrentLineUp()
+                undo.endUndoGrouping()
                 XCTAssertEqual(view.string, "\n" + block)
                 XCTAssertEqual(view.selectedRange(), NSRange(location: 0, length: 0))
                 XCTAssertEqual(editor.currentText, view.string)
+                undo.beginUndoGrouping()
                 container.moveCurrentLineDown()
+                undo.endUndoGrouping()
                 XCTAssertEqual(view.string, source)
                 XCTAssertEqual(view.selectedRange(), NSRange(location: source.utf16.count, length: 0))
-                view.undoManager?.undo()
+                undo.undo()
                 XCTAssertEqual(view.string, "\n" + block)
-                view.undoManager?.undo()
+                undo.undo()
                 XCTAssertEqual(view.string, source)
             }
         }
