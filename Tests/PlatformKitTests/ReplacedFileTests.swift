@@ -24,6 +24,11 @@ final class ReplacedFileTests: XCTestCase {
         XCTAssertThrowsError(try Data(regularFileAt: file, maxBytes: bytes.count - 1))
         XCTAssertEqual(try Data(regularFileAt: file, maxBytes: bytes.count), bytes)
         XCTAssertThrowsError(try Data(regularFileAt: folder))
+
+        var longer = Data(repeating: 65, count: 1_048_575)
+        longer.append(bytes)
+        try longer.write(to: file)
+        XCTAssertEqual(try Data(regularFileAt: file), longer)
     }
 
     #if os(macOS)
@@ -38,10 +43,12 @@ final class ReplacedFileTests: XCTestCase {
                 let finished = expectation(description: "No writer is connected")
                 DispatchQueue.global().async {
                     defer { finished.fulfill() }
-                    if writing {
-                        XCTAssertThrowsError(try Data().replaceContents(ofFileAt: url))
-                    } else {
-                        XCTAssertThrowsError(try Data(regularFileAt: url))
+                    do {
+                        if writing { try Data().replaceContents(ofFileAt: url) }
+                        else { _ = try Data(regularFileAt: url) }
+                        XCTFail("A pipe was treated as a document")
+                    } catch {
+                        XCTAssertEqual((error as? CocoaError)?.code, writing ? .fileWriteUnknown : .fileReadUnknown)
                     }
                 }
                 if XCTWaiter.wait(for: [finished], timeout: 2) != .completed {

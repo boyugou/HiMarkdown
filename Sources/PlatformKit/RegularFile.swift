@@ -30,8 +30,17 @@ public extension Data {
         // In particular, never hand a prefix to the editor as if it were
         // the entire file when a read was short or the file grew underneath it.
         let expected = Int(info.st_size)
-        let bytes = expected == 0 ? Data() : try handle.read(upToCount: expected) ?? Data()
-        guard bytes.count == expected, fstat(descriptor, &info) == 0, info.st_size == expected else {
+        let modified = info.st_mtimespec
+        var bytes = Data()
+        while bytes.count < expected {
+            let request = Swift.min(expected - bytes.count, 1_048_576)
+            guard let chunk = try handle.read(upToCount: request), !chunk.isEmpty else {
+                throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: url.path])
+            }
+            if bytes.isEmpty { bytes = chunk } else { bytes.append(chunk) }
+        }
+        guard fstat(descriptor, &info) == 0, info.st_size == expected,
+              info.st_mtimespec.tv_sec == modified.tv_sec, info.st_mtimespec.tv_nsec == modified.tv_nsec else {
             throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: url.path])
         }
         self = bytes

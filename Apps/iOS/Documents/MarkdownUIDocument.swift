@@ -1,4 +1,5 @@
 import MarkdownCore
+import PlatformKit
 import UIKit
 
 /// A `UIDocument` over a plain `.md` file. The on-disk bytes are the verbatim
@@ -128,11 +129,17 @@ class MarkdownUIDocument: UIDocument {
             NSFileCoordinator(filePresenter: self).coordinate(
                 readingItemAt: self.fileURL, options: .withoutChanges, error: &failure
             ) { url in result = Result { try Self.read(url) } }
-            if case .success(let found) = result { self.notice(found) }
-            let isMissing = if case .failure(let error) = result {
-                failure == nil && (error as? CocoaError)?.code == .fileReadNoSuchFile
-            } else { false }
-            let isRead = !isMissing && failure == nil
+            let isMissing: Bool
+            let isRead: Bool
+            switch result {
+            case .success(let found):
+                if failure == nil { self.notice(found) }
+                isRead = failure == nil
+                isMissing = false
+            case .failure(let error):
+                isRead = false
+                isMissing = failure == nil && (error as? CocoaError)?.code == .fileReadNoSuchFile
+            }
             self.onMain { document in
                 if isMissing, !document.hasUnsavedChanges { document.reportDeletion() }
                 completionHandler?(isRead)
@@ -147,7 +154,7 @@ class MarkdownUIDocument: UIDocument {
     }
 
     private static func read(_ url: URL) throws -> ForeignContents {
-        let data = try Data(contentsOf: url)
+        let data = try Data(regularFileAt: url)
         return ForeignContents(
             data: data, date: try? FileManager.default.attributesOfItem(atPath: url.path)[.modificationDate] as? Date
         )
@@ -172,8 +179,16 @@ class MarkdownUIDocument: UIDocument {
         for operation: UIDocument.SaveOperation
     ) throws {
         let data = contents as? Data
-        if operation == .forOverwriting, let found = try? Self.read(url), found.data != data, notice(found) {
-            throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
+        if operation == .forOverwriting {
+            // A failed comparison gives us no permission to overwrite. Recovery
+            // of a missing document uses the separate creation path below.
+            let found = try Self.read(url)
+            if found.data != data, notice(found) {
+                throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
+            }
+        } else if operation == .forCreating, !url.isMissingItem {
+            // Another window can put the file back while creation is queued.
+            throw CocoaError(.fileWriteFileExists, userInfo: [NSURLErrorKey: url])
         }
         try super.writeContents(contents, andAttributes: attributes, safelyTo: url, for: operation)
         knownContents = data
@@ -271,7 +286,7 @@ class MarkdownUIDocument: UIDocument {
         lookForChanges()
     }
 
-    private var isMissing: Bool { !FileManager.default.fileExists(atPath: fileURL.path) }
+    private var isMissing: Bool { fileURL.isMissingItem }
 
     /// `UIDocument` gives up when something removed the file without telling the app. Text
     /// that is only on screen goes into a new file at the same place.
@@ -289,7 +304,10 @@ class MarkdownUIDocument: UIDocument {
             return
         }
         nonisolated(unsafe) let document = self
-        save(to: fileURL, for: .forCreating) { _ in document.closeAfterSaving(completionHandler) }
+        save(to: fileURL, for: .forCreating) { saved in
+            if saved { document.closeAfterSaving(completionHandler) }
+            else { completionHandler?(false) }
+        }
     }
 
     private func closeAfterSaving(_ completionHandler: (@Sendable (Bool) -> Void)?) {
@@ -327,7 +345,7 @@ class MarkdownUIDocument: UIDocument {
                     // A coordinated read fetches a version that is not on this device yet.
                     NSFileCoordinator(filePresenter: self).coordinate(
                         readingItemAt: version.url, options: .withoutChanges, error: nil
-                    ) { contents = try? Data(contentsOf: $0) }
+                    ) { contents = try? Data(regularFileAt: $0) }
                     guard let contents else { done.resume(returning: nil); return }
                     versions.append(OtherDocumentVersion(
                         contents: contents, date: version.modificationDate,
