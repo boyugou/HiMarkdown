@@ -103,26 +103,30 @@ extension MarkdownTextViewContainer {
         )
     }
 
+    private var priorRender: MarkdownParsePrior? {
+        guard let document = lastRenderedDocument, let emphasis = lastRenderedNestedEmphasisSpans,
+              let links = lastRenderedNestedLinkSpans else { return nil }
+        return MarkdownParsePrior(
+            document: document, nestedEmphasis: emphasis, nestedLinks: links,
+            hasBadgeOpener: lastRenderedHasBadgeOpener ?? true
+        )
+    }
+
+    var parseBeforeEdit: MarkdownParsePrior {
+        if lastRenderedTextVersion == textVersion, lastRenderedSnapshot?.syntaxOptions == syntaxOptions,
+           let priorRender { return priorRender }
+        return resolveCurrentSourceParse(previousOptions: lastRenderedSnapshot?.syntaxOptions).state.asPrior
+    }
+
     func resolveCurrentSourceParse(previousOptions: MarkdownSyntaxOptions?) -> MarkdownParseResolution {
         let parser = MarkdownParser(syntaxOptions: syntaxOptions)
-        var prior: MarkdownParsePrior?
-        if let document = lastRenderedDocument,
-           let nestedEmphasis = lastRenderedNestedEmphasisSpans,
-           let nestedLinks = lastRenderedNestedLinkSpans {
-            prior = MarkdownParsePrior(
-                document: document,
-                nestedEmphasis: nestedEmphasis,
-                nestedLinks: nestedLinks,
-                hasBadgeOpener: lastRenderedHasBadgeOpener ?? true
-            )
-        }
         let spliceAllowed = previousOptions == syntaxOptions
             && !sourceCodeMode
             && !isCanvasMagnified
             && !pendingForceFullReparse
         return parser.resolveParse(
             source: textView.string,
-            prior: prior,
+            prior: priorRender,
             pendingRange: pendingReparseRange,
             spliceAllowed: spliceAllowed,
             statistics: &parseStatistics

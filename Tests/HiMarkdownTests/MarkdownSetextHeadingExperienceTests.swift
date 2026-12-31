@@ -29,8 +29,8 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
         }
     }
 
-    func testBackspaceFromFollowingProseCannotSpliceItIntoTheUnderline() {
-        for newline in ["\n", "\r\n"] {
+    func testBackspaceJoinsProseToTheTitleAndKeepsTheUnderlineOnItsOwnLine() {
+        for newline in ["\n", "\r\n", "\r"] {
             let title = "Secondary heading"
             let source = title + newline + "---" + newline + newline + "Following paragraph."
             let host = editor(source)
@@ -43,11 +43,52 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
             view.setSelectedRange(NSRange(location: next, length: 0))
 
             view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
-            XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.string, title + "Following paragraph." + newline + "---")
             XCTAssertEqual(view.selectedRange(), NSRange(location: title.utf16.count, length: 0))
-            guard view.string == source else { continue }
             view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
-            XCTAssertEqual(view.string, source.replacingOccurrences(of: title, with: String(title.dropLast())))
+            XCTAssertEqual(view.string, String(title.dropLast()) + "Following paragraph." + newline + "---")
+        }
+    }
+
+    func testSplitThenRejoinRestoresTheOriginalHeadingAndUndoIsReversible() throws {
+        for (first, rest, rule) in [("Pl", "an", "==="), ("花🌿", "园", "  ----  ")] {
+            let title = first + rest
+            let trailing = "\n\nUnrelated **text**."
+            let source = title + "\n" + rule + trailing
+            let host = editor(source)
+            let view = host.container.textView
+            let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+            view.delegate = coordinator
+            defer { withExtendedLifetime((host, coordinator)) {} }
+            let undo = try XCTUnwrap(view.undoManager)
+            // Deliver two distinct keyboard events without relying on run-loop timing.
+            undo.groupsByEvent = false
+            let initial = NSRange(location: first.utf16.count, length: 0)
+            view.setSelectedRange(initial)
+            undo.beginUndoGrouping()
+            view.insertNewline(nil)
+            undo.endUndoGrouping()
+            let split = first + "\n" + rule + "\n\n" + rest + trailing
+            let body = NSRange(location: (first + "\n" + rule + "\n\n").utf16.count, length: 0)
+            XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
+            undo.beginUndoGrouping()
+            view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
+            undo.endUndoGrouping()
+            XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.selectedRange(), initial)
+            undo.undo()
+            XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
+            undo.undo()
+            XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.selectedRange(), initial)
+            undo.redo()
+            XCTAssertEqual(view.string, split)
+            XCTAssertEqual(view.selectedRange(), body)
+            undo.redo()
+            XCTAssertEqual(view.string, source)
+            XCTAssertEqual(view.selectedRange(), initial)
         }
     }
 
@@ -68,6 +109,51 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
             XCTAssertEqual(view.selectedRange().location, (expectedTitle + "**").utf16.count)
             view.undoManager?.undo()
             XCTAssertEqual(view.string, source)
+        }
+    }
+
+    func testRejoiningAtTheCaretAfterReturnReopensTheSameFormatting() {
+        for (left, right) in [("**Pl", "an**"), ("_Al", "pha_"), ("[pi", "ano](https://example.org)")] {
+            let source = left + right + "\n==="
+            for forward in [false, true] {
+                let host = editor(source)
+                let view = host.container.textView
+                let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+                view.delegate = coordinator
+                defer { withExtendedLifetime((host, coordinator)) {} }
+                let original = NSRange(location: left.utf16.count, length: 0)
+                view.setSelectedRange(original)
+                view.insertNewline(nil)
+                XCTAssertNotEqual(view.string, source)
+                if forward { view.setSelectedRange(original) }
+                view.doCommand(
+                    by: forward
+                        ? #selector(NSResponder.deleteForward(_:))
+                        : #selector(NSResponder.deleteBackward(_:))
+                )
+                XCTAssertEqual(view.string, source)
+                XCTAssertEqual(view.selectedRange(), original)
+            }
+        }
+    }
+
+    func testSplittingOnEitherSideOfASoftBreakKeepsTheRuleWithTheTitle() {
+        for newline in ["\n", "\r\n"] {
+            let source = "One" + newline + "Two" + newline + "==="
+            for place in [3, 3 + newline.utf16.count] {
+                let host = editor(source)
+                let view = host.container.textView
+                let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+                view.delegate = coordinator
+                defer { withExtendedLifetime((host, coordinator)) {} }
+                view.setSelectedRange(NSRange(location: place, length: 0))
+                view.insertNewline(nil)
+                let prefix = "One" + newline + "===" + newline + newline
+                XCTAssertEqual(view.string, prefix + "Two")
+                XCTAssertEqual(view.selectedRange().location, prefix.utf16.count)
+                view.undoManager?.undo()
+                XCTAssertEqual(view.string, source)
+            }
         }
     }
 
@@ -123,9 +209,9 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
         XCTAssertEqual(host.container.lastRenderedDocument?.blocks.filter { $0.setextUnderlineRange != nil }.count, 2)
     }
 
-    func testForwardDeleteFromTheTitleSkipsToFollowingProse() {
+    func testForwardDeleteFromTheTitleJoinsOnlyTheFirstLineOfProse() {
         let title = "Setext title"
-        let source = title + "\n===\n\nFollowing paragraph."
+        let source = title + "\n===\n\nFollowing paragraph.\nMore."
         let host = editor(source)
         let view = host.container.textView
         let coordinator = MarkdownEditorCoordinator(text: .constant(source))
@@ -135,9 +221,8 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
 
         view.doCommand(by: #selector(NSResponder.deleteForward(_:)))
 
-        XCTAssertEqual(view.string, source)
-        let next = (source as NSString).range(of: "Following paragraph.").location
-        XCTAssertEqual(view.selectedRange(), NSRange(location: next, length: 0))
+        XCTAssertEqual(view.string, title + "Following paragraph.\n===\nMore.")
+        XCTAssertEqual(view.selectedRange(), NSRange(location: title.utf16.count, length: 0))
     }
 
     func testBackspaceRemovesAnExtraVisibleBlankBeforeReachingTheHeading() {
@@ -155,8 +240,25 @@ final class MarkdownSetextHeadingExperienceTests: XCTestCase {
         let withOneSeparator = title + "\n===\n\nFollowing paragraph."
         XCTAssertEqual(view.string, withOneSeparator)
         view.doCommand(by: #selector(NSResponder.deleteBackward(_:)))
-        XCTAssertEqual(view.string, withOneSeparator)
+        XCTAssertEqual(view.string, title + "Following paragraph.\n===")
         XCTAssertEqual(view.selectedRange(), NSRange(location: title.utf16.count, length: 0))
+    }
+
+    func testForwardDeleteDoesNotPullAnAdjacentStructureIntoTheHeading() {
+        for following in [
+            "# Next", "- List", "> Quote", "Next\n---", "~~~\na\n~~~",
+            "![Preview](local.png)", "[Wrapped\nlink](https://example.org)", "**Wrapped\ntext**"
+        ] {
+            let source = "Title\n===\n\n" + following
+            let host = editor(source)
+            let view = host.container.textView
+            let coordinator = MarkdownEditorCoordinator(text: .constant(source))
+            view.delegate = coordinator
+            defer { withExtendedLifetime((host, coordinator)) {} }
+            view.setSelectedRange(NSRange(location: 5, length: 0))
+            view.doCommand(by: #selector(NSResponder.deleteForward(_:)))
+            XCTAssertEqual(view.string, source)
+        }
     }
 
     func testReturnStillEditsLiteralUnderlinesInSourceModeAndCode() {

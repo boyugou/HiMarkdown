@@ -88,10 +88,14 @@ extension MarkdownEditorController {
             if let edit = MarkdownBlockEditor.returnEdit(text: source, selectedRange: range) {
                 return .renumber(emphasisPair?.returnEdit(in: source, selection: range, applying: edit) ?? edit)
             }
-            if caretIsInProseBlock(at: range.location, source: source),
-               let edit = inlineParagraphBreak(in: range)
-               ?? MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
-                return .block(emphasisPair?.returnEdit(in: source, selection: range, applying: edit) ?? edit)
+            if let block = proseBlock(at: range.location, source: source) {
+                if let edit = MarkdownSetextHeadingEdit.returnEdit(
+                    in: source, heading: block, selection: range, inlineBreak: inlineParagraphBreak
+                ) { return .block(edit) }
+                if let edit = inlineParagraphBreak(in: range)
+                    ?? MarkdownBlockEditor.paragraphBreakReturnEdit(text: source, selectedRange: range) {
+                    return .block(emphasisPair?.returnEdit(in: source, selection: range, applying: edit) ?? edit)
+                }
             }
         }
         return emphasisPair?.lineBreakEdit(in: source, selection: range).map(StructuredEdit.block)
@@ -99,28 +103,44 @@ extension MarkdownEditorController {
 
     // MARK: - Structured-edit helpers (macOS parity)
 
-    /// Whether the caret's line is plain prose (paragraph/heading) in the live parse.
-    /// Only these lines take the paragraph-break Return.
-    private func caretIsInProseBlock(at location: Int, source: String) -> Bool {
+    /// Only paragraphs and headings take the paragraph-break Return.
+    private func proseBlock(at location: Int, source: String) -> MarkdownBlock? {
         let ns = source as NSString
-        guard location >= 0, location <= ns.length else { return false }
+        guard location >= 0, location <= ns.length else { return nil }
         let probe = min(location, max(0, ns.length - 1))
         let lineRange = ns.lineRange(for: NSRange(location: probe, length: 0))
         if ns.substring(with: lineRange).drop(while: { $0 == " " || $0 == "\t" }).first == "|" {
-            return false
+            return nil
         }
-        var inProse = false
+        var prose: MarkdownBlock?
         for block in parseCache.current().document.blocks where NSLocationInRange(
             lineRange.location,
             block.sourceRange
         ) {
             switch block.kind {
-            case .paragraph, .heading: inProse = true
+            case .paragraph, .heading: prose = block
             case .blank: continue
-            default: return false
+            default: return nil
             }
         }
-        return inProse
+        return prose
+    }
+
+    func deleteSetextHeadingBoundary(in range: NSRange, source: String) -> Bool {
+        let caret = textView.selectedRange
+        guard caret.length == 0, range.length > 0,
+              range.location == caret.location || NSMaxRange(range) == caret.location,
+              let action = MarkdownSetextHeadingEdit.deletingBoundary(
+                  at: caret.location, forward: range.location == caret.location, in: source,
+                  parse: parseCache.current().asPrior, syntaxOptions: syntaxOptions
+              ) else { return false }
+        switch action {
+        case .join(let edit):
+            apply(edit)
+        case .move(let destination):
+            textView.selectedRange = NSRange(location: destination, length: 0)
+        }
+        return true
     }
 
     private func backwardDeletionEdit(source: String, caret: NSRange) -> MarkdownBlockEdit? {

@@ -191,10 +191,11 @@ extension MarkdownEditorController {
 
     /// Return inside formatted text ends the formatting on one line and
     /// resumes it on the next.
-    func inlineParagraphBreak(in selection: NSRange) -> MarkdownBlockEdit? {
+    func inlineParagraphBreak(in selection: NSRange, paragraphSeparator: String? = nil) -> MarkdownBlockEdit? {
         guard let context = inlineContext(for: selection) else { return nil }
         return MarkdownInlineParagraphSplit.edit(
-            in: context.document, selection: selection, spans: context.spans, syntaxOptions: syntaxOptions
+            in: context.document, selection: selection, spans: context.spans, syntaxOptions: syntaxOptions,
+            paragraphSeparator: paragraphSeparator
         )
     }
 

@@ -29,6 +29,11 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         for (before, length, after) in [
             ("- a^\n- b", 1, "- a^b"), ("- a^\n- b", 3, "- a^b"), ("1. a^\n2. b\n3. c", 1, "1. a^b\n2. c"),
             ("> a^\n> b", 1, "> a^b"), ("a^\n\n# H", 1, "a^H"), ("a^\n\n1. b\n2. c", 1, "a^b\n\n1. c"),
+            ("Pl^\n===\n\nan", 1, "Pl^an\n==="), ("花🌿\n---\n^园", -1, "花🌿^园\n---"),
+            ("Pl\r\n===\r\n\r\n^an", -2, "Pl^an\r\n==="),
+            ("**Pl**\n===\n\n**^an**", -1, "**Pl^an**\n==="),
+            ("**Pl^**\n===\n\n**an**", 1, "**Pl^an**\n==="),
+            ("Pl^\n===\n\n# Next", 1, "Pl\n===\n\n^# Next"),
             ("> [!NOTE]^\n> b", 1, "> [!NOTE]^\n> b"), ("a^\n\n> [!NOTE]\n> b", 4, "a^\n\n> [!NOTE]\n> b"),
             ("- a\n- ^b", -1, "- a\n\n^b"), ("- a\n- ^b", -4, "- a\n\n^b"), ("- a\n  - ^b", -2, "- a\n- ^b"),
             ("a\n\n# ^H", -2, "a\n\n^H"), ("- a\n\n^b", -1, "- a^b"), ("# H\n\n^b", -1, "# H^b")
