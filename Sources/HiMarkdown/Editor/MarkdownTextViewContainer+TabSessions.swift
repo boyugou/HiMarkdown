@@ -59,6 +59,7 @@ extension MarkdownTextViewContainer {
         footnoteHistory = .init()
         pendingDocumentViewport = nil
         localImages.resetPreviews()
+        renderer.imageCache.beginDocument(sessionID)
         installedDocumentSessionID = sessionID
         activeEditorTab = sessionID.map { inactiveEditorTabs.removeValue(forKey: $0) ?? EditorTabSession() }
         isChangingDocumentTab = true
@@ -91,7 +92,9 @@ extension MarkdownTextViewContainer {
     }
 
     func discardClosedDocumentSessions(keeping openIDs: Set<UUID>) {
+        let previousCount = inactiveEditorTabs.count
         inactiveEditorTabs = inactiveEditorTabs.filter { openIDs.contains($0.key) }
+        if inactiveEditorTabs.count < previousCount { renderer.imageCache.discardEmbeddedImages(keeping: openIDs) }
     }
 
     func scrollToTabViewportOrigin(_ origin: NSPoint) {

@@ -11,6 +11,7 @@ public enum MarkdownListItemCode {
     public static func missingIndentation(
         before range: NSRange, typing text: String, in source: NSString
     ) -> String? {
+        guard MarkdownBlockEditor.isValidSelectionRange(range, in: source) else { return nil }
         let line = Line(at: range.location, in: source)
         let before = NSRange(location: line.start, length: range.location - line.start)
         let indent = MarkdownListMarkerGeometry.leadingIndent(in: source, line: before)
@@ -18,13 +19,18 @@ public enum MarkdownListItemCode {
         guard indent.length == before.length, !text.contains(where: \.isNewline),
               codeMayReach(column: indent.column + 1, above: line.start, in: source),
               let written = pasted(text, over: range, in: source), written != text else { return nil }
-        return String(written.dropLast(text.count))
+        // A leading combining mark can join the last space into a single
+        // grapheme. The inserted prefix is measured in source units.
+        let extra = written.utf16.count - text.utf16.count
+        return extra > 0 ? (written as NSString).substring(to: extra) : nil
     }
 
     /// What to do instead of deleting `range`, or nil if the deletion is right as it is.
     /// - Parameter caret: Where the caret is, which tells the direction of the deletion.
     public static func deletionEdit(of range: NSRange, caret: Int, in source: NSString) -> MarkdownBlockEdit? {
-        guard range.length > 0 else { return nil }
+        guard range.length > 0, MarkdownBlockEditor.isValidSelectionRange(range, in: source),
+              MarkdownBlockEditor.isValidSelectionRange(NSRange(location: caret, length: 0), in: source)
+        else { return nil }
         let first = Line(at: range.location, in: source)
         let last = Line(at: NSMaxRange(range), in: source)
         // Every line of such code has at least two columns of indentation.
@@ -60,7 +66,9 @@ public enum MarkdownListItemCode {
     /// Pasted text as it has to be written over `range` to stay in the code, or nil outside of the
     /// code of a list item.
     public static func pasted(_ text: String, over range: NSRange, in source: NSString) -> String? {
-        fence(ofCodeIn: range, in: source).map { indenting(text, over: range, toColumn: $0.itemColumn, in: source) }
+        guard MarkdownBlockEditor.isValidSelectionRange(range, in: source),
+              let fence = fence(ofCodeIn: range, in: source) else { return nil }
+        return indenting(text, over: range, toColumn: fence.itemColumn, in: source)
     }
 
     /// Pasted text as it has to be written over `range` to stay in the code of an item whose text

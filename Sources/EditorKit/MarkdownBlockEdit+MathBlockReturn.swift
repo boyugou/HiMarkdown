@@ -41,15 +41,14 @@ public extension MarkdownBlockEditor {
         )
     }
 
-    static func mathBlockExitEdit(
+    internal static func mathBlockExitEdit(
         source: NSString,
         selectedRange: NSRange,
         lineRange: NSRange,
         currentLine: String
     ) -> MarkdownBlockEdit? {
         guard currentLine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-              selectedRange.location <= NSMaxRange(lineRange),
-              isInsideOpenMathBlock(source: source, before: lineRange.location) else {
+              selectedRange.location <= NSMaxRange(lineRange) else {
             return nil
         }
 
@@ -90,13 +89,6 @@ public extension MarkdownBlockEditor {
         )
     }
 
-    /// True when `limit` sits inside a multi-line display-math block opened by
-    /// a standalone `$$` delimiter. Fenced code is skipped so literal math
-    /// examples inside code blocks do not affect Return behavior.
-    static func isInsideOpenMathBlock(source: NSString, before limit: Int) -> Bool {
-        unmatchedMathDelimiter(source: source, before: limit)
-    }
-
     private static func unclosedMathExitEdit(
         source: NSString,
         selectedRange: NSRange,
@@ -130,30 +122,7 @@ public extension MarkdownBlockEditor {
         return nil
     }
 
-    private static func unmatchedMathDelimiter(source: NSString, before limit: Int) -> Bool {
-        var location = 0
-        var hasOpenMath = false
-        var fences = MarkdownFenceScanner()
-
-        while location < limit {
-            let lineRange = source.lineRange(for: NSRange(location: location, length: 0))
-            let content = lineContentRange(in: source, lineRange: lineRange)
-            let start = content.location + MarkdownListMarkerGeometry.leadingIndent(in: source, line: content).length
-            // Only a line that begins with a dollar sign needs a string of its own.
-            if fences.enter(content, in: source) == .other, start < NSMaxRange(content),
-               source.character(at: start) == 0x24, isMathDelimiterLine(source.substring(with: content)) {
-                hasOpenMath.toggle()
-            }
-
-            let next = NSMaxRange(lineRange)
-            if next <= location { break }
-            location = next
-        }
-
-        return hasOpenMath
-    }
-
-    private static func isMathDelimiterLine(_ line: String) -> Bool {
+    internal static func isMathDelimiterLine(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         return trimmed == "$$"
     }

@@ -23,6 +23,45 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
         return (controller, try XCTUnwrap(controller.activeCellField))
     }
 
+    func testPictureArrivalDuringACellDraftKeepsTheNextTapOnItsCell() throws {
+        let (controller, field) = try editor(row: 1, column: 0)
+        let next = try XCTUnwrap(controller.tableCellContext(carrierLocation: 0, displayRow: 1, displayColumn: 1))
+        let before = controller.source
+        field.text = "Revised"
+        field.selectedRange = NSRange(location: 2, length: 3)
+
+        controller.renderedImageBecameAvailable()
+        XCTAssertTrue(controller.activeCellField === field)
+        XCTAssertEqual(controller.source, before)
+        XCTAssertEqual(field.selectedRange, NSRange(location: 2, length: 3))
+        XCTAssertEqual(controller.tableCellContext(
+            carrierLocation: 0, displayRow: 1, displayColumn: 1
+        )?.cellRect, next.cellRect)
+        XCTAssertTrue(controller.beginTableCellEdit(at: CGPoint(x: next.cellRect.midX, y: next.cellRect.midY)))
+        XCTAssertEqual(controller.activeCellField?.text, "Beta")
+        XCTAssertEqual(controller.source, before.replacingOccurrences(of: "Alpha", with: "Revised"))
+    }
+
+    func testClosingAnUnchangedCellAppliesTheDeferredTextSize() throws {
+        let (controller, field) = try editor(row: 1, column: 0)
+        let source = controller.source
+        let storage = controller.textView.textStorage
+        let position = (source as NSString).range(of: "After.").location
+        func bodySize() throws -> CGFloat {
+            try XCTUnwrap(storage.attribute(.font, at: position, effectiveRange: nil) as? UIFont).pointSize
+        }
+        let before = try bodySize()
+        controller.updateRenderSettings(EditorRenderSettings(
+            bodyFontSize: 26, lineHeightMultiple: 1.4, palette: ThemePalette(theme: .sepia)
+        ))
+        XCTAssertTrue(controller.activeCellField === field)
+        XCTAssertEqual(try bodySize(), before)
+        controller.commitActiveCellEditor()
+        XCTAssertNil(controller.activeCellField)
+        XCTAssertEqual(controller.source, source)
+        XCTAssertGreaterThan(try bodySize(), before)
+    }
+
     func testOpenCellStaysOnItsTableWhenTheWidthChanges() async throws {
         let text = "A paragraph with enough words for a second line on a screen of this width, and **bold** text.\n\n"
         for paragraphs in [2, 150] {
@@ -53,7 +92,7 @@ final class MarkdownTableCellPresentationTests: XCTestCase {
                 let field = try XCTUnwrap(controller.activeCellField, "\(paragraphs) paragraphs, width \(width)")
                 let cell = try XCTUnwrap(controller.tableCellContext(
                     carrierLocation: carrier, displayRow: 2, displayColumn: 1
-                )).cellRect
+                ), "\(paragraphs) paragraphs, width \(width)").cellRect
                 XCTAssertEqual(field.frame.minY, cell.minY, accuracy: 2, "\(paragraphs) paragraphs, width \(width)")
                 XCTAssertTrue(view.bounds.intersects(cell), "\(paragraphs) paragraphs, width \(width)")
             }

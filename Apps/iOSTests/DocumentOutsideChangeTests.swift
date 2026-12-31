@@ -208,6 +208,17 @@ final class DocumentOutsideChangeTests: XCTestCase {
         XCTAssertEqual(read(url), text)
     }
 
+    func testOverwritingAFileTheDocumentNeverReadPreservesBothCopies() throws {
+        let url = try file()
+        let document = MarkdownUIDocument(fileURL: url)
+        document.source = "Pending draft"
+        XCTAssertThrowsError(
+            try document.writeContents(Data(document.source.utf8), safelyTo: url, for: .forOverwriting)
+        )
+        XCTAssertEqual(read(url), text)
+        XCTAssertEqual(document.source, "Pending draft")
+    }
+
     func testAnOverwriteThatCannotCheckTheExistingFileKeepsTheDraft() throws {
         let url = try file()
         let document = MarkdownUIDocument(fileURL: url)

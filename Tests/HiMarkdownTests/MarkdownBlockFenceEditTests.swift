@@ -5,6 +5,27 @@ import Testing
 
 @Suite("Markdown block editing: code and math blocks")
 struct MarkdownBlockFenceEditTests {
+    @Test("A fence inside display math cannot absorb the next list", arguments: ["~~~", "```", "```swift"])
+    func literalFenceInsideDisplayMath(_ marker: String) throws {
+        let prefix = "$$\n" + marker
+        let text = prefix + "\n$$\n- note"
+        let afterMarker = NSRange(location: prefix.utf16.count, length: 0)
+        let afterNote = NSRange(location: text.utf16.count, length: 0)
+        #expect(MarkdownBlockEditor.returnEdit(text: text, selectedRange: afterMarker) == nil)
+        let edit = try #require(MarkdownBlockEditor.returnEdit(text: text, selectedRange: afterNote))
+        #expect(edit.replacementString == "\n- ")
+    }
+
+    @Test("A visual line separator cannot create a standalone math delimiter", arguments: ["\u{2028}", "\u{2029}"])
+    func mathNeedsASourceLine(_ separator: String) throws {
+        for prefix in ["$$" + separator + "text", "text" + separator + "$$"] {
+            let text = prefix + "\n- note"
+            let end = NSRange(location: text.utf16.count, length: 0)
+            let edit = try #require(MarkdownBlockEditor.returnEdit(text: text, selectedRange: end))
+            #expect(edit.replacementString == "\n- ")
+        }
+    }
+
     @Test("Does not continue a list marker that is literal code inside a fence")
     func doesNotContinueListMarkerInsideFencedCode() {
         // `- item` is verbatim code inside the open fence; Return must insert a

@@ -45,8 +45,7 @@ extension MarkdownTextViewContainer {
         let source = textStorage.mutableString
         let start = source.lineRange(for: NSRange(location: location, length: 0)).location
         return !locationIsInLeadingFrontMatter(location)
-            && !MarkdownBlockEditor.isInsideOpenFence(source: source, before: location)
-            && !MarkdownBlockEditor.isInsideOpenMathBlock(source: source, before: location)
+            && !MarkdownBlockEditor.isInsideLiteralBlock(source: source, before: location)
             && (start >= source.length
                 || textStorage.attribute(.hiMarkdownCodeBlock, at: start, effectiveRange: nil) == nil)
     }
