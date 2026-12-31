@@ -100,6 +100,16 @@ final class MarkdownWikilinkTypingTests: XCTestCase {
         XCTAssertEqual(names("full", in: files), ["ｆｕｌｌ"])
     }
 
+    func testMatchingRespectsEachNameAndTheBestOccurrenceWithinIt() {
+        let files = ["aaa-a.md", "za-a-a.md", "end.md", "start.md", "Trips/Map.md"]
+        XCTAssertEqual(names("a-a", in: files), ["za-a-a", "aaa-a"])
+        XCTAssertEqual(names("dst", in: files), [])
+        XCTAssertEqual(names("trips", in: files), [])
+        XCTAssertEqual(names("trips/ma", in: files), ["Map"])
+        XCTAssertEqual(names("", limit: 0, in: files), [])
+        XCTAssertEqual(names("a", limit: -1, in: files), [])
+    }
+
     func testTheShortestTextThatMeansThePage() throws {
         let files = [
             "Plan.md", "work/Plan.md", "work/old/Plan.md", "home/Plan.md", "home/Plan.txt", "C#.md", "Issue #5.md",

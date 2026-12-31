@@ -196,10 +196,9 @@ public struct MarkdownWikilinkPages: Sendable {
 
     private func candidates(named name: String) -> [Page] {
         // A note with the title "Budget: May" has the file name "Budget May".
-        let fileName = MarkdownFileNameSanitizer.component(name)
-        let all = pages[Self.folded(name)] ?? pages[Self.folded(fileName)] ?? []
-        guard MarkdownFileTypes.isDocument(name: name) else { return all }
         let written = Self.folded(name)
+        let all = pages[written] ?? pages[Self.folded(MarkdownFileNameSanitizer.component(name))] ?? []
+        guard MarkdownFileTypes.isDocument(name: name) else { return all }
         return all + (pages[Self.folded((name as NSString).deletingPathExtension)] ?? []).filter {
             $0.path.last.map(Self.folded) == written
         }
