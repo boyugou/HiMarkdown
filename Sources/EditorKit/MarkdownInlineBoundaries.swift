@@ -164,7 +164,7 @@ package enum MarkdownInlineBoundaries {
         }
     }
 
-    static func isSeparator(_ unit: UInt16) -> Bool {
+    package static func isSeparator(_ unit: UInt16) -> Bool {
         UnicodeScalar(unit).map(CharacterSet.whitespacesAndNewlines.contains) ?? false
     }
 

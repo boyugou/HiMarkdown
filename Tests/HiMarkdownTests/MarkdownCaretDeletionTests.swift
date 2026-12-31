@@ -168,6 +168,36 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         ])
     }
 
+    func testWordDeletionStopsWhereSelectionDoesAtAdjacentFormats() {
+        for (phrase, before, after) in [
+            ("[sun](d)rise", "[sun](d)", "rise"),
+            ("sun[rise](d)", "sun", "[rise](d)"),
+            ("[sun](d)[rise](e)", "[sun](d)", "[rise](e)"),
+            ("**sun**rise", "**sun**", "rise"),
+            ("[[Day|sun]]rise", "[[Day|sun]]", "rise")
+        ] {
+            let original = "See \(phrase) now"
+            for forward in [false, true] {
+                let start = forward ? "See ^\(phrase) now" : "See \(phrase)^ now"
+                let result = forward ? "See \(after) now" : "See \(before) now"
+                let host = editor(start)
+                perform(forward ? Self.wordForward : Self.wordBack, in: host)
+                XCTAssertEqual(host.container.textView.string, result, start)
+                host.container.textView.undoManager?.undo()
+                XCTAssertEqual(host.container.textView.string, original, start)
+                let other = editor(start)
+                perform(
+                    forward
+                        ? #selector(NSResponder.moveWordRightAndModifySelection(_:))
+                        : #selector(NSResponder.moveWordLeftAndModifySelection(_:)),
+                    in: other
+                )
+                perform(#selector(NSResponder.deleteBackward(_:)), in: other)
+                XCTAssertEqual(other.container.textView.string, result, start)
+            }
+        }
+    }
+
     func testDeletingAWordInARevealedWikiTargetKeepsEditingThatTarget() {
         assertDeletions(Self.wordBack, [
             ("See [[New York^|sky]] today", "See [[New ^|sky]] today")

@@ -74,7 +74,22 @@ extension MarkdownTextViewContainer {
             next = NSMaxRange(clipped)
         }
         copyText(until: NSMaxRange(side))
-        guard let word = wordBoundary(in: text, forward: forward) else { return nil }
+        guard var word = wordBoundary(in: text, forward: forward) else { return nil }
+        // The word selection stops at a change of formatting. Deleting from
+        // the same position must not also remove a neighboring link or word,
+        // even in prose with no space between them.
+        func joinsWords(at index: Int) -> Bool {
+            index > 0 && index < text.length
+                && !MarkdownInlineBoundaries.isSeparator(text.character(at: index - 1))
+                && !MarkdownInlineBoundaries.isSeparator(text.character(at: index))
+        }
+        if forward {
+            if let next = runs.first(where: { $0.start < word && joinsWords(at: $0.start) }) {
+                word = next.start
+            }
+        } else if let previous = runs.last(where: { $0.start > word && joinsWords(at: $0.start) }) {
+            word = previous.start
+        }
         let unit = forward ? word - 1 : word
         guard unit < text.length, let run = runs.last(where: { $0.start <= unit }) else { return nil }
         let edge = run.attachment
