@@ -69,7 +69,6 @@ extension MarkdownTextViewContainer {
 
     private func configureNavigationCommandObservers(_ center: NotificationCenter) {
         observe(center, .scrollToHiMarkdownRange, #selector(handleScrollToRange(_:)))
-        observe(center, .consumeHiMarkdownPendingReveal, #selector(handleConsumePendingReveal))
         observe(center, .moveHiMarkdownSectionUp, #selector(handleMoveSectionUp(_:)))
         observe(center, .moveHiMarkdownSectionDown, #selector(handleMoveSectionDown(_:)))
         observe(center, .goToHiMarkdownLine, #selector(handleGoToLine(_:)))

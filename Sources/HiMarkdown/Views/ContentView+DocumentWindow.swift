@@ -8,7 +8,7 @@ extension ContentView {
         documentWindow.actions = DocumentWindow.Actions(
             workspace: { workspace },
             session: windowSession,
-            show: showDocument(id:heading:),
+            show: showDocument(id:destination:),
             offer: offerDocument(id:),
             receive: receiveDocument(_:position:),
             giveUp: giveUpDocument(id:),
@@ -102,10 +102,10 @@ extension ContentView {
         showWelcomeWhenEmpty()
     }
 
-    private func showDocument(id: UUID, heading: String?) {
+    private func showDocument(id: UUID, destination: WorkspaceDestination?) {
         activateDocument(id: id)
-        linkedHeading?.cancel()
-        linkedHeading = heading.map { WorkspaceHeadingReveal(sessionID: id, fragment: $0) }
+        workspaceReveal?.cancel()
+        workspaceReveal = destination.map { WorkspaceRevealRequest(sessionID: id, destination: $0) }
     }
 
     /// Follows a file or a folder that this or another window renames or moves.

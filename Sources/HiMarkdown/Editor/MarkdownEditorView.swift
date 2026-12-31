@@ -9,7 +9,7 @@ struct MarkdownEditorView: NSViewRepresentable {
     var newDocumentFocusRequest: MarkdownNewDocumentFocusRequest?
     var openDocumentSessionIDs: Set<UUID>
     var documentPositions: EditorDocumentPositions?
-    var linkedHeading: WorkspaceHeadingReveal?
+    var workspaceReveal: WorkspaceRevealRequest?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var folderLinks: FolderLinkActions?
     var workspaceImageAccess: WorkspaceImageAccess?
@@ -38,7 +38,7 @@ struct MarkdownEditorView: NSViewRepresentable {
             view.updateText(text)
         }
         context.coordinator.publishSelectionAfterDocumentChange(in: view)
-        consumePendingReveal(in: view)
+        view.scheduleWorkspaceReveal(workspaceReveal)
         view.updateNewDocumentFocusRequest(newDocumentFocusRequest)
         return view
     }

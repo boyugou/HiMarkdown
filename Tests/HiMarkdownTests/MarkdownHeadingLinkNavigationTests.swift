@@ -55,7 +55,10 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         container.openLocalDocumentLink = { url, fragment in
             destination = url
             if let fragment {
-                target.container.scheduleLinkedHeading(WorkspaceHeadingReveal(sessionID: session, fragment: fragment))
+                target.container.scheduleWorkspaceReveal(WorkspaceRevealRequest(
+                    sessionID: session,
+                    destination: .heading(fragment)
+                ))
             }
             return true
         }
@@ -63,14 +66,14 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         XCTAssertTrue(container.openLink(at: (source as NSString).range(of: "Details").location))
         XCTAssertEqual(destination, detail.standardizedFileURL)
         XCTAssertTrue(externalURLs.isEmpty)
-        XCTAssertTrue(target.container.revealPendingLinkedHeading())
+        XCTAssertTrue(target.container.resolveWorkspaceReveal())
         let heading = (liveText as NSString).range(of: "## 海边观察")
         XCTAssertEqual(target.container.textView.selectedRange(), NSRange(location: heading.location, length: 0))
         let glyph = try XCTUnwrap(target.container.textView.glyphRect(
             forCharacterRange: NSRange(location: heading.location + 3, length: 1)
         ))
         XCTAssertTrue(target.container.textView.visibleRect.intersects(glyph))
-        XCTAssertFalse(target.container.revealPendingLinkedHeading(), "A second layout must not scroll again")
+        XCTAssertFalse(target.container.resolveWorkspaceReveal(), "A second layout must not scroll again")
     }
 
     func testOnlyTheLatestDestinationIsRevealedAndAFormerTabCannotScrollTheNewTab() {
@@ -83,17 +86,17 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
 
-        container.scheduleLinkedHeading(WorkspaceHeadingReveal(sessionID: original, fragment: "#first"))
-        container.scheduleLinkedHeading(WorkspaceHeadingReveal(sessionID: original, fragment: "#second"))
-        XCTAssertTrue(container.revealPendingLinkedHeading())
+        container.scheduleWorkspaceReveal(WorkspaceRevealRequest(sessionID: original, destination: .heading("#first")))
+        container.scheduleWorkspaceReveal(WorkspaceRevealRequest(sessionID: original, destination: .heading("#second")))
+        XCTAssertTrue(container.resolveWorkspaceReveal())
         let second = (source as NSString).range(of: "# Second").location
         XCTAssertEqual(container.textView.selectedRange().location, second)
 
-        container.scheduleLinkedHeading(WorkspaceHeadingReveal(sessionID: original, fragment: "#second"))
+        container.scheduleWorkspaceReveal(WorkspaceRevealRequest(sessionID: original, destination: .heading("#second")))
         container.installDocumentSession(UUID())
         container.updateText(source)
         container.textView.setSelectedRange(NSRange(location: 0, length: 0))
-        XCTAssertFalse(container.revealPendingLinkedHeading())
+        XCTAssertFalse(container.resolveWorkspaceReveal())
         XCTAssertEqual(container.textView.selectedRange().location, 0)
     }
 
@@ -127,13 +130,13 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         container.updateText(source)
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
-        let stale = WorkspaceHeadingReveal(sessionID: session, fragment: "#first")
-        container.scheduleLinkedHeading(stale)
+        let stale = WorkspaceRevealRequest(sessionID: session, destination: .heading("#first"))
+        container.scheduleWorkspaceReveal(stale)
 
         XCTAssertTrue(container.openLink(at: 2))
         XCTAssertEqual(container.textView.selectedRange().location, (source as NSString).range(of: "# Second").location)
         XCTAssertFalse(stale.isPending(for: session))
-        XCTAssertFalse(container.revealPendingLinkedHeading())
+        XCTAssertFalse(container.resolveWorkspaceReveal())
     }
 
     func testRevealWaitsForTheDestinationToRender() {
@@ -143,17 +146,17 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         let source = String(repeating: "Field notes.\n\n", count: 24) + "## Map\n\nDetails"
         container.installDocumentSession(session)
         container.updateTextAwaitingFirstLayout(source)
-        let request = WorkspaceHeadingReveal(sessionID: session, fragment: "#map")
-        container.scheduleLinkedHeading(request)
+        let request = WorkspaceRevealRequest(sessionID: session, destination: .heading("#map"))
+        container.scheduleWorkspaceReveal(request)
 
-        XCTAssertFalse(container.revealPendingLinkedHeading())
+        XCTAssertFalse(container.resolveWorkspaceReveal())
         XCTAssertTrue(request.isPending(for: session))
         container.layoutSubtreeIfNeeded()
         container.finalizeDeferredWidthTracking()
-        XCTAssertTrue(container.revealPendingLinkedHeading())
+        XCTAssertTrue(container.resolveWorkspaceReveal())
         XCTAssertEqual(container.textView.selectedRange().location, (source as NSString).range(of: "## Map").location)
-        container.scheduleLinkedHeading(request)
-        XCTAssertNil(container.pendingLinkedHeading)
+        container.scheduleWorkspaceReveal(request)
+        XCTAssertNil(container.pendingWorkspaceReveal)
     }
 
     func testImmediateTypingAfterFollowingALinkGoesIntoTheHeadingTitle() throws {
@@ -166,9 +169,9 @@ final class MarkdownHeadingLinkNavigationTests: XCTestCase {
         defer { withExtendedLifetime(coordinator) {} }
         container.installDocumentSession(session)
         container.updateTextAwaitingFirstLayout(source)
-        let reveal = WorkspaceHeadingReveal(sessionID: session, fragment: "#map")
-        container.scheduleLinkedHeading(reveal)
-        XCTAssertFalse(container.revealPendingLinkedHeading())
+        let reveal = WorkspaceRevealRequest(sessionID: session, destination: .heading("#map"))
+        container.scheduleWorkspaceReveal(reveal)
+        XCTAssertFalse(container.resolveWorkspaceReveal())
         let event = try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [],
             timestamp: 0, windowNumber: host.window.windowNumber, context: nil,

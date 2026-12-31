@@ -148,9 +148,9 @@ final class DocumentWindowsTests: XCTestCase {
         let windows = makeWindows()
         let window = FakeWindow([.example(), .example()])
         windows.register(window.document)
-        windows.show(window.documents[1].sessionID, in: window.document, heading: "goals")
+        windows.show(window.documents[1].sessionID, in: window.document, destination: .heading("goals"))
         XCTAssertEqual(window.shown.map(\.0), [window.documents[1].sessionID])
-        XCTAssertEqual(window.shown.map(\.1), ["goals"])
+        XCTAssertEqual(window.shown.map(\.1), [.heading("goals")])
         XCTAssertEqual(broughtForward, [window.window])
     }
 
@@ -288,7 +288,7 @@ private final class FakeWindow {
     let window = ClosingWindow()
     let document = DocumentWindow()
     let documents: [MarkdownDocument]
-    var shown: [(UUID, String?)] = []
+    var shown: [(UUID, WorkspaceDestination?)] = []
     var followed: [URL] = []
     private let autoSave: AutoSaveScheduler
     private let held: HeldWrites
@@ -310,7 +310,7 @@ private final class FakeWindow {
                     workspace: workspace, positions: positions, folderPath: nil, isSidebarVisible: false
                 )
             },
-            show: { [unowned self] id, heading in shown.append((id, heading)) },
+            show: { [unowned self] id, destination in shown.append((id, destination)) },
             offer: { _ in nil },
             receive: { _, _ in },
             giveUp: { _ in },

@@ -17,8 +17,8 @@ final class DocumentWindow {
     struct Actions {
         let workspace: @MainActor () -> MarkdownDocumentWorkspace
         let session: @MainActor () -> WindowSession
-        /// Activates a tab and optionally goes to a heading in it.
-        let show: @MainActor (UUID, _ heading: String?) -> Void
+        /// Activates a tab and optionally reveals a passage in it.
+        let show: @MainActor (UUID, _ destination: WorkspaceDestination?) -> Void
         /// The document with the text and the place it has at this moment.
         let offer: @MainActor (UUID) -> (document: MarkdownDocument, position: EditorDocumentPosition?)?
         let receive: @MainActor (MarkdownDocument, EditorDocumentPosition?) -> Void
@@ -187,6 +187,17 @@ final class DocumentWindows {
         return paths
     }
 
+    /// Find in Folder reads an open tab's draft, including in another window.
+    func openTextsForSearch() -> [String: String] {
+        var texts: [String: String] = [:]
+        for window in windows {
+            for document in window.documents {
+                if let path = document.fileURL?.standardizedFileURL.path { texts[path] = document.text }
+            }
+        }
+        return texts
+    }
+
     func owner(of url: URL, except session: UUID? = nil) -> (window: DocumentWindow, session: UUID)? {
         for window in windows {
             for document in window.documents where document.sessionID != session {
@@ -196,8 +207,8 @@ final class DocumentWindows {
         return nil
     }
 
-    func show(_ session: UUID, in window: DocumentWindow, heading: String? = nil) {
-        window.actions?.show(session, heading)
+    func show(_ session: UUID, in window: DocumentWindow, destination: WorkspaceDestination? = nil) {
+        window.actions?.show(session, destination)
         bringForward(window)
     }
 

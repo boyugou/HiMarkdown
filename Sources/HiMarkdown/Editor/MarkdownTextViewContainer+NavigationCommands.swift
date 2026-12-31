@@ -221,7 +221,7 @@ extension MarkdownTextViewContainer {
 
     func scrollToRange(_ range: NSRange, selectsRange: Bool = false) {
         pendingDocumentViewport = nil
-        cancelLinkedHeading()
+        cancelWorkspaceReveal()
         let length = (textView.string as NSString).length
         let clampedLocation = max(0, min(range.location, length))
         let clampedLength = max(0, min(range.length, length - clampedLocation))
@@ -248,7 +248,7 @@ extension MarkdownTextViewContainer {
         guard MarkdownSelectionRangeValidator.isValid(range, sourceLength: originalLength) else { return }
         let session = installedDocumentSessionID
         pendingDocumentViewport = nil
-        cancelLinkedHeading()
+        cancelWorkspaceReveal()
         writingViewportAnchor = nil
         let preferredX = scrollView.contentView.bounds.minX
         let table = textView.activeTableCellField?.editContext
@@ -308,21 +308,6 @@ extension MarkdownTextViewContainer {
             }
         }
         return NSMaxRange(range)
-    }
-
-    /// Scrolls to a reveal range queued in `WorkspaceRevealStore` for this
-    /// container's document, if any. Posted after opening a Find in Folder
-    /// match so the already-active document — which is not rebuilt, so the
-    /// editor's `make/updateNSView` setup path would not consume the store —
-    /// still scrolls to the hit. One-shot via the store's consume.
-    @objc func handleConsumePendingReveal() {
-        guard textView.window != nil,
-              let range = WorkspaceRevealStore.shared.consume(for: documentURL) else {
-            return
-        }
-        // Select and flash the match, matching the newly-opened-document reveal
-        // path, so the hit is visibly highlighted in an already-active document too.
-        scrollToRange(range, selectsRange: true)
     }
 
     @objc func handleScrollToRange(_ notification: Notification) {

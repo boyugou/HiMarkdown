@@ -12,7 +12,7 @@ struct EditorWorkspaceView: View {
     @Binding var outline: Bool
     var outlineWidthChanged: (CGFloat) -> Void = { _ in }
     var documentPositions: EditorDocumentPositions?
-    var linkedHeading: WorkspaceHeadingReveal?
+    var workspaceReveal: WorkspaceRevealRequest?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var folderLinks: FolderLinkActions?
     var workspaceImageAccess: WorkspaceImageAccess?
@@ -222,7 +222,7 @@ struct EditorWorkspaceView: View {
             newDocumentFocusRequest: newDocumentFocusRequest,
             openDocumentSessionIDs: openDocumentSessionIDs,
             documentPositions: documentPositions,
-            linkedHeading: linkedHeading,
+            workspaceReveal: workspaceReveal,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
             folderLinks: folderLinks,
             workspaceImageAccess: workspaceImageAccess,

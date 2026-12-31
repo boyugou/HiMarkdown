@@ -34,7 +34,7 @@ struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
             location = first.location
         }
         let range = NSRange(location: location + offsetInPassage, length: documentRange.length)
-        return Range(range, in: source) == nil ? nil : range
+        return text.rangeOfComposedCharacterSequences(for: range) == range ? range : nil
     }
 
     static func == (lhs: WorkspaceSearchMatch, rhs: WorkspaceSearchMatch) -> Bool {

@@ -96,7 +96,7 @@ extension MarkdownTextViewContainer {
                     }
                 }
             }
-            scheduleLinkedHeadingAfterRender()
+            scheduleWorkspaceRevealAfterRender()
         }
 
         updateTextContainerInset()

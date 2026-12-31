@@ -12,6 +12,27 @@ final class MultipleWindowDocumentTests: HiddenWindowsTestCase {
         XCTAssertEqual(app.windows.windows.flatMap(\.documents).filter { $0.fileURL != nil }.count, 1)
     }
 
+    func testFolderSearchFollowsTheDraftInTheWindowThatOwnsTheFile() async throws {
+        let a = try app.file("A.md", "Working ")
+        let b = try app.file("B.md", "Second window")
+        let first = try await app.open(.files([a]), showing: ["A.md"])
+        let other = try await app.open(.files([b]), showing: ["B.md"])
+        try app.type("draft", in: first)
+        let input = WorkspaceSearchInput(
+            accessURL: app.directory, files: [a, b], openTexts: app.windows.openTextsForSearch()
+        )
+        let hit = try XCTUnwrap(WorkspaceSearch.search(query: "draft", input: input).first?.matches.first)
+        let owner = try XCTUnwrap(app.windows.owner(of: hit.fileURL))
+        app.windows.show(owner.session, in: owner.window, destination: .search(hit))
+        try await app.wait("the open draft shows the match") {
+            try self.app.editor(in: first).selectedRange() == hit.documentRange
+        }
+        XCTAssertEqual(app.broughtForward.last, first.window)
+        XCTAssertEqual(first.texts, ["Working draft"])
+        XCTAssertEqual(other.texts, ["Second window"])
+        XCTAssertEqual(try app.editor(in: other).selectedRange().length, 0)
+    }
+
     func testEachWindowSavesOnlyItsOwnText() async throws {
         let a = try app.file("a.md", "First")
         let b = try app.file("b.md", "Second")

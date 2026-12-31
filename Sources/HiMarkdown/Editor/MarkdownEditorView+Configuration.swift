@@ -23,7 +23,7 @@ extension MarkdownEditorView {
         }
         nsView.discardClosedDocumentSessions(keeping: openDocumentSessionIDs)
         if changedDocument { coordinator.publishSelectionAfterDocumentChange(in: nsView) }
-        consumePendingReveal(in: nsView)
+        nsView.scheduleWorkspaceReveal(workspaceReveal)
         nsView.updateNewDocumentFocusRequest(newDocumentFocusRequest)
     }
 

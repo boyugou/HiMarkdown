@@ -27,7 +27,6 @@ extension Notification.Name {
     static let hiMarkdownSelectionStatsDidChange = Notification.Name("hiMarkdownSelectionStatsDidChange")
     static let showHiMarkdownQuickOpen = Notification.Name("showHiMarkdownQuickOpen")
     static let showHiMarkdownFindInFolder = Notification.Name("showHiMarkdownFindInFolder")
-    static let consumeHiMarkdownPendingReveal = Notification.Name("consumeHiMarkdownPendingReveal")
     static let saveHiMarkdownDocument = Notification.Name("saveHiMarkdownDocument")
     static let saveHiMarkdownDocumentAs = Notification.Name("saveHiMarkdownDocumentAs")
     static let saveAllHiMarkdownDocuments = Notification.Name("saveAllHiMarkdownDocuments")
