@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 enum WorkspaceDestination: Sendable, Equatable {
     case heading(String)
@@ -8,9 +9,11 @@ enum WorkspaceDestination: Sendable, Equatable {
 /// A tab-bound request whose source range is resolved from the live editor
 /// text. The view consumes it once, after the destination has a layout.
 @MainActor
+@Observable
 final class WorkspaceRevealRequest {
     let sessionID: UUID
-    private var destination: WorkspaceDestination?
+    @ObservationIgnored private var destination: WorkspaceDestination?
+    var didMissSearch = false
 
     init(sessionID: UUID, destination: WorkspaceDestination) {
         self.sessionID = sessionID

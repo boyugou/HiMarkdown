@@ -19,6 +19,30 @@ final class WorkspaceSearchTests: XCTestCase {
         XCTAssertNil(hit.selection(in: "New note"))
     }
 
+    func testRelocationRespectsTheBoundariesOfTheMatchedLine() throws {
+        let root = url("field.md")
+        for (query, options) in [
+            ("^cat$", WorkspaceSearchOptions(regex: true)),
+            ("cat", WorkspaceSearchOptions(wholeWord: true))
+        ] {
+            let hit = try XCTUnwrap(WorkspaceSearch.search(
+                query: query, in: [(root, "cat")], options: options
+            ).first?.matches.first)
+            XCTAssertNil(hit.selection(in: "caterpillar"))
+            XCTAssertNil(hit.selection(in: "bobcat"))
+            XCTAssertEqual(hit.selection(in: "犬\r\ncat\r\n"), NSRange(location: 3, length: 3))
+        }
+    }
+
+    func testLongLookaheadCannotBeValidatedFromATruncatedPreview() throws {
+        let note = "cat" + String(repeating: " ", count: 230) + "food"
+        let hit = try XCTUnwrap(WorkspaceSearch.search(
+            query: "cat(?= +food)", in: [(url("field.md"), note)], options: WorkspaceSearchOptions(regex: true)
+        ).first?.matches.first)
+        XCTAssertEqual(hit.selection(in: note), NSRange(location: 0, length: 3))
+        XCTAssertNil(hit.selection(in: note.replacingOccurrences(of: "food", with: "nap")))
+    }
+
     func testSearchNavigatesByWholeCharactersEvenWhenARegexMatchesEachScalar() throws {
         let emoji = "👩🏽‍💻"
         let contents = emoji + "e\u{301}"

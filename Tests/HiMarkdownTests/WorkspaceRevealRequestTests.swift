@@ -71,6 +71,68 @@ final class WorkspaceRevealRequestTests: XCTestCase {
         XCTAssertEqual(editor.textView.selectedRange(), start)
     }
 
+    func testStaleHitCannotReplaceARestoredSelectionByTypingOrPasting() throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let editor = host.container, session = UUID()
+        let note = "Keep my draft"
+        editor.installDocumentSession(session)
+        editor.updateText(note)
+        editor.layoutSubtreeIfNeeded()
+        editor.finalizeDeferredWidthTracking()
+        enum Operation: CaseIterable { case key, paste, insertion, deferred }
+        for operation in Operation.allCases {
+            editor.textView.setSelectedRange(NSRange(location: 0, length: 4))
+            let request = try WorkspaceRevealRequest(sessionID: session, destination: .search(match("headland")))
+            editor.scheduleWorkspaceReveal(request)
+            switch operation {
+            case .key:
+                try typeX(in: host)
+            case .paste:
+                let pasteboard = NSPasteboard.withUniqueName()
+                defer { pasteboard.releaseGlobally() }
+                pasteboard.setString("tidal pools", forType: .string)
+                XCTAssertTrue(editor.textView.pasteMarkdown(from: pasteboard))
+            case .insertion:
+                editor.textView.insertText("海岸", replacementRange: NSRange(location: NSNotFound, length: 0))
+            case .deferred:
+                XCTAssertFalse(editor.resolveWorkspaceReveal())
+            }
+            XCTAssertEqual(editor.textView.string, note, String(describing: operation))
+            XCTAssertEqual(editor.textView.selectedRange().length, 0, String(describing: operation))
+            XCTAssertTrue(request.didMissSearch, String(describing: operation))
+            XCTAssertFalse(request.isPending(for: session), String(describing: operation))
+        }
+        try typeX(in: host)
+        XCTAssertEqual(editor.textView.string, "x" + note)
+    }
+
+    func testRevealCommitsPendingChineseInputBeforeWaitingForItsLayout() async throws {
+        let host = makeMarkdownTextViewFocusedEditor()
+        let editor = host.container, session = UUID()
+        var draft = original
+        let coordinator = MarkdownEditorCoordinator(text: Binding(get: { draft }, set: { draft = $0 }))
+        editor.textView.delegate = coordinator
+        defer { withExtendedLifetime(coordinator) {} }
+        editor.installDocumentSession(session)
+        editor.updateText(draft)
+        editor.layoutSubtreeIfNeeded()
+        editor.finalizeDeferredWidthTracking()
+        editor.textView.setSelectedRange(NSRange(location: draft.utf16.count, length: 0))
+        editor.textView.setMarkedText(
+            "出发", selectedRange: NSRange(location: 2, length: 0),
+            replacementRange: NSRange(location: NSNotFound, length: 0)
+        )
+        XCTAssertTrue(editor.textView.hasMarkedText())
+        let request = try WorkspaceRevealRequest(sessionID: session, destination: .search(match("headland")))
+        editor.scheduleWorkspaceReveal(request)
+        await withCheckedContinuation { done in DispatchQueue.main.async { done.resume() } }
+        XCTAssertFalse(request.isPending(for: session))
+        XCTAssertFalse(editor.textView.hasMarkedText())
+        XCTAssertEqual(draft, original + "出发")
+        XCTAssertEqual(editor.textView.string, draft)
+        XCTAssertEqual(editor.textView.selectedRange(), (draft as NSString).range(of: "headland"))
+    }
+
     func testTypingBeforeTheFirstLayoutReplacesTheHitAndUndoRestoresIt() throws {
         let host = makeMarkdownTextViewFocusedEditor()
         let editor = host.container
@@ -84,15 +146,19 @@ final class WorkspaceRevealRequestTests: XCTestCase {
         let request = try WorkspaceRevealRequest(sessionID: session, destination: .search(match("headland")))
         editor.scheduleWorkspaceReveal(request)
         XCTAssertFalse(editor.resolveWorkspaceReveal())
+        try typeX(in: host)
+        XCTAssertEqual(editor.textView.string, original.replacingOccurrences(of: "headland", with: "x"))
+        XCTAssertFalse(request.isPending(for: session))
+        editor.textView.undoManager?.undo()
+        XCTAssertEqual(editor.textView.string, original)
+    }
+
+    private func typeX(in host: MarkdownTextViewFocusedEditor) throws {
         let event = try XCTUnwrap(NSEvent.keyEvent(
             with: .keyDown, location: .zero, modifierFlags: [],
             timestamp: 0, windowNumber: host.window.windowNumber, context: nil,
             characters: "x", charactersIgnoringModifiers: "x", isARepeat: false, keyCode: 7
         ))
-        editor.textView.keyDown(with: event)
-        XCTAssertEqual(editor.textView.string, original.replacingOccurrences(of: "headland", with: "x"))
-        XCTAssertFalse(request.isPending(for: session))
-        editor.textView.undoManager?.undo()
-        XCTAssertEqual(editor.textView.string, original)
+        host.container.textView.keyDown(with: event)
     }
 }

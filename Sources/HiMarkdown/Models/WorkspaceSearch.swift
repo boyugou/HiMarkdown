@@ -17,6 +17,7 @@ struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
     // part of a long match. Keep the actual passage for navigation.
     fileprivate let passage: String
     fileprivate let offsetInPassage: Int
+    fileprivate let requiresWholeLine: Bool
 
     /// The file can change while the results are on screen. Prefer the
     /// original passage, or follow it if it has one unambiguous new location.
@@ -33,6 +34,11 @@ struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
                   text.range(of: passage, options: [.literal, .backwards]) == first else { return nil }
             location = first.location
         }
+        if requiresWholeLine {
+            var start = 0, end = 0
+            text.getLineStart(&start, end: nil, contentsEnd: &end, for: NSRange(location: location, length: 0))
+            guard location == start, end - start == original.length else { return nil }
+        }
         let range = NSRange(location: location + offsetInPassage, length: documentRange.length)
         return text.rangeOfComposedCharacterSequences(for: range) == range ? range : nil
     }
@@ -41,7 +47,7 @@ struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
         lhs.fileURL == rhs.fileURL && lhs.lineNumber == rhs.lineNumber
             && lhs.lineText == rhs.lineText && lhs.range == rhs.range
             && lhs.documentRange == rhs.documentRange && lhs.passage == rhs.passage
-            && lhs.offsetInPassage == rhs.offsetInPassage
+            && lhs.offsetInPassage == rhs.offsetInPassage && lhs.requiresWholeLine == rhs.requiresWholeLine
     }
 }
 
@@ -254,6 +260,11 @@ enum WorkspaceSearch {
     ) -> [WorkspaceSearchMatch] {
         guard limit > 0 else { return [] }
         let nsLine = line as NSString
+        // An anchor, word boundary or lookaround can depend on text outside
+        // the preview. Share the line between those hits instead of evaluating
+        // an arbitrary expression again on the editor's main thread.
+        let needsLine: Bool
+        if case .regex = compiled { needsLine = true } else { needsLine = false }
         var found: [WorkspaceSearchMatch] = []
         func append(_ match: NSRange) {
             // A regex can match several scalars of one emoji. The result,
@@ -267,8 +278,9 @@ enum WorkspaceSearch {
                 lineText: preview.text,
                 range: preview.highlight,
                 documentRange: NSRange(location: lineStart + range.location, length: range.length),
-                passage: preview.passage,
-                offsetInPassage: preview.offset
+                passage: needsLine ? line : preview.passage,
+                offsetInPassage: needsLine ? range.location : preview.offset,
+                requiresWholeLine: needsLine
             ))
         }
         switch compiled {

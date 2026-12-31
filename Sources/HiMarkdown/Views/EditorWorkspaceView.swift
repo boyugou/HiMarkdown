@@ -135,6 +135,21 @@ struct EditorWorkspaceView: View {
             }
 
             editorSurface
+                .overlay(alignment: .bottom) {
+                    if let request = workspaceReveal, request.sessionID == document.sessionID, request.didMissSearch {
+                        Label(L("No matches."), systemImage: "magnifyingglass")
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(.regularMaterial, in: Capsule())
+                            .padding(.bottom, 16)
+                            .allowsHitTesting(false)
+                            .task(id: ObjectIdentifier(request)) {
+                                AccessibilityNotification.Announcement(L("No matches.")).post()
+                                try? await Task.sleep(for: .seconds(3))
+                                request.didMissSearch = false
+                            }
+                    }
+                }
         }
         .inspector(isPresented: $outline) {
             OutlineSidebarView(
