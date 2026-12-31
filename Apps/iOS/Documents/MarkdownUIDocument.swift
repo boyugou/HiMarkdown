@@ -192,7 +192,7 @@ class MarkdownUIDocument: UIDocument {
             // A failed comparison gives us no permission to overwrite. Recovery
             // of a missing document uses the separate creation path below.
             let found = try Self.read(url)
-            if found.data != data, notice(found) {
+            if found.data != data, knownContents == nil || notice(found) {
                 throw CocoaError(.fileWriteUnknown, userInfo: [NSURLErrorKey: url])
             }
         } else if operation == .forCreating, !url.isMissingItem {
