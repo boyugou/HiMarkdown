@@ -305,9 +305,9 @@ private final class FakeWindow {
         for item in documents { workspace.addOrActivate(item) }
         document.actions = DocumentWindow.Actions(
             workspace: { workspace },
-            session: { [document] in
+            session: { [positions = document.positions] in
                 WindowSession(
-                    workspace: workspace, positions: document.positions, folderPath: nil, isSidebarVisible: false
+                    workspace: workspace, positions: positions, folderPath: nil, isSidebarVisible: false
                 )
             },
             show: { [unowned self] id, heading in shown.append((id, heading)) },
@@ -315,9 +315,9 @@ private final class FakeWindow {
             receive: { _, _ in },
             giveUp: { _ in },
             autoSave: autoSave,
-            follow: { _ in FileFollower(
+            follow: { [weak self] _ in FileFollower(
                 moves: { _ in [] },
-                follow: { [unowned self] place, _ in followed.append(place) }
+                follow: { place, _ in self?.followed.append(place) }
             ) },
             relink: { _ in FileFollower(moves: { _ in [] }, follow: { _, _ in }) }, lookForFileChanges: {}
         )
