@@ -19,7 +19,18 @@ extension MarkdownTextView {
               (0...container.sourceTextStorage.length).contains(range.location) else { return nil }
         let storage = container.sourceTextStorage
         let start = range.location
+        // A jump and the next keystroke can arrive in the same frame, while
+        // a newly active closing delimiter is still concealed. Resolve that
+        // selection before the input method takes ownership of its draft.
+        if !container.sourceCodeMode, !hasMarkedText(), !container.isApplyingStructuredEdit,
+           start > 0, range.length == 0, start == selectedRange().location,
+           container.lastRenderedSnapshot?.activeRanges.first != range,
+           isConcealedMarkup(at: start - 1), frozenBlockMarkupRange(at: start - 1) == nil {
+            container.applyMarkdownRendering(preservingSelection: true)
+        }
         if let draft = container.headingDraft(at: start) { return draft.typingAttributes }
+        if !container.sourceCodeMode, range.length == 0,
+           let prose = MarkdownAttributeRenderer.proseAfterInline(at: start, in: storage) { return prose }
         let followsText = start > 0 && !storage.isSourceLineBreak(at: start - 1)
         // An empty final paragraph has no glyph. Its typing attributes already
         // carry the paragraph spacing chosen by the renderer.

@@ -5,6 +5,35 @@ import XCTest
 
 @MainActor
 final class MarkdownEmphasisTypingExperienceTests: XCTestCase {
+    func testTheFirstLetterAfterAClosingMarkerDoesNotMoveOnTheNextRender() throws {
+        for text in ["## `command`", "Try `it`", "**Plan**", "> *Note*", "[Map](./trip.md)", "~~done~~"] {
+            let (host, coordinator) = makeEditor(text)
+            defer { withExtendedLifetime(coordinator) {} }
+            let container = host.container
+            let view = container.textView
+            let storage = try XCTUnwrap(view.textStorage)
+            let start = text.utf16.count
+            func caret() -> NSRect {
+                view.firstRect(forCharacterRange: view.selectedRange(), actualRange: nil)
+            }
+            view.insertText("Z", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, text + "Z")
+            let first = caret()
+            let style = storage.attributes(at: start, effectiveRange: nil)
+            container.applyMarkdownRendering(preservingSelection: true)
+            let settled = caret()
+            let final = storage.attributes(at: start, effectiveRange: nil)
+            XCTAssertEqual(first.minX, settled.minX, accuracy: 1, text)
+            XCTAssertEqual(first.maxY, settled.maxY, accuracy: 1, text)
+            XCTAssertEqual(first.height, settled.height, accuracy: 1, text)
+            XCTAssertEqual(style[.font] as? NSFont, final[.font] as? NSFont, text)
+            XCTAssertEqual(style[.foregroundColor] as? NSColor, final[.foregroundColor] as? NSColor, text)
+            view.undoManager?.undo()
+            XCTAssertEqual(view.string, text)
+            XCTAssertEqual(view.selectedRange().location, start)
+        }
+    }
+
     func testThematicBreakTypingKeepsTheSourceAndNextParagraphClean() throws {
         for marks in ["***", "* * *", "___"] {
             let (editor, coordinator) = makeEditor()

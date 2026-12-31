@@ -175,10 +175,46 @@ final class MarkdownTextViewContainerCompositionTests: XCTestCase {
     }
 
     @MainActor
+    func testPinyinAfterAClosingMarkerUsesTheEnclosingTextStyleEvenAfterAnImmediateJump() throws {
+        for marked in [
+            "## `code`‸", "**Done**‸", "[Map](./trip.md)‸", "**[Map](./trip.md)‸ now**",
+            "### **字**‸", "- [x] **A**‸", "[**Try `x`‸ now**](route.md)",
+            "**[Use `x`‸ now](route.md)**", "[A **b**‸ c](url)"
+        ] {
+            let line = "Above\n\n" + marked
+            let offset = (line as NSString).range(of: "‸").location
+            let selection = NSRange(location: offset, length: 0)
+            for immediate in [true, false] {
+                let host = makeMarkdownTextViewFocusedEditor()
+                let container = host.container
+                let view = container.textView
+                container.updateText(line.replacingOccurrences(of: "‸", with: ""))
+                view.setSelectedRange(NSRange(location: 0, length: 0))
+                container.applyMarkdownRendering(preservingSelection: true)
+                view.setSelectedRange(selection)
+                if !immediate { container.applyMarkdownRendering(preservingSelection: true) }
+                let expected = container.renderer.render(line.replacingOccurrences(of: "‸", with: "n"), width: 500)
+                    .attributes(at: offset, effectiveRange: nil)
+                for syllable in ["n", "ni"] {
+                    view.setMarkedText(
+                        syllable, selectedRange: NSRange(location: syllable.utf16.count, length: 0),
+                        replacementRange: NSRange(location: NSNotFound, length: 0)
+                    )
+                    let actual = container.sourceTextStorage.attributes(at: offset, effectiveRange: nil)
+                    XCTAssertEqual(actual[.font] as? NSFont, expected[.font] as? NSFont, marked)
+                    XCTAssertEqual(actual[.foregroundColor] as? NSColor, expected[.foregroundColor] as? NSColor, marked)
+                }
+            }
+        }
+    }
+
+    @MainActor
     func testPinyinUsesTheSizeOfTheTextBeingEditedBeforeCommit() throws {
         for (marked, sourceMode) in [
             ("# ‸", false), ("## ‸", false), ("# 春天‸", false), ("### A‸B", false), ("Plan‸", false),
             ("**Bo‸ld**", false), ("- [ ] Read‸", false), ("~~~swift\n123‸\n~~~", false),
+            ("## `code`‸", false), ("**Done**‸", false), ("Use [map](route.md)‸", false),
+            ("Use `co‸de`", false), ("## **Use `code`‸ now**", false),
             ("# Text‸", true)
         ] {
             let host = makeMarkdownTextViewFocusedEditor()
