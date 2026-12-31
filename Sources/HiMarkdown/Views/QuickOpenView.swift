@@ -17,7 +17,7 @@ struct QuickOpenView: View {
     @FocusState private var fieldFocused: Bool
 
     private var request: WorkspaceQuickOpen.Request {
-        .init(folder: .init(files: files, recentPaths: recentPaths), query: query)
+        .init(folder: .init(files: files, recentPaths: recentPaths, root: workspaceRoot), query: query)
     }
 
     var body: some View {
@@ -61,6 +61,7 @@ struct QuickOpenView: View {
                                         row(for: node, isSelected: node.url == selected)
                                     }
                                     .buttonStyle(.plain)
+                                    .accessibilityAddTraits(node.url == selected ? .isSelected : [])
                                     .listRowSeparator(.hidden)
                                     .id(node.id)
                                 }
@@ -110,15 +111,18 @@ struct QuickOpenView: View {
     }
 
     private func row(for node: WorkspaceFileNode, isSelected: Bool) -> some View {
-        HStack(spacing: Spacing.medium) {
+        let path = WorkspaceFolderTree.displayPath(for: node.url, workspaceRoot: workspaceRoot)
+        return HStack(spacing: Spacing.medium) {
             Image(systemName: "doc.text").foregroundStyle(.secondary).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Spacing.xxSmall) {
                 Text(node.name).lineLimit(1).truncationMode(.middle)
-                Text(WorkspaceFolderTree.displayPath(for: node.url, workspaceRoot: workspaceRoot))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.head)
+                if let slash = path.lastIndex(of: "/") {
+                    Text(String(path[..<slash]))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.head)
+                }
             }
             Spacer()
         }

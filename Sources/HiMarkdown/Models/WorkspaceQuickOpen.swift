@@ -44,24 +44,28 @@ enum WorkspaceQuickOpen {
 
     /// Files matching `query`, best first. An empty query returns every file
     /// sorted by name. Matching is case-insensitive on the file name first, then
-    /// the full path as a fallback so folder-qualified searches like `agents`
+    /// the displayed path as a fallback so folder-qualified searches like `agents`
     /// can find `research/agents/notes.md`. Ties break by shorter name then
     /// alphabetical order.
-    static func rank(files: [WorkspaceFileNode], query: String) -> [WorkspaceFileNode] {
+    static func rank(files: [WorkspaceFileNode], query: String, root: URL? = nil) -> [WorkspaceFileNode] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            return files.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            return WorkspaceFolderTree.sorted(files, by: .nameAscending)
         }
+        // Ancestors outside the workspace are not visible in the palette.
+        // Including them can make every note match a query like "work".
+        let prefix = trimmed.hasPrefix("/") ? nil : root.map { $0.path == "/" ? "/" : $0.path + "/" }
         let characters = Array(trimmed.lowercased())
         var scored: [(node: WorkspaceFileNode, score: Int)] = []
         for file in files {
             if Task.isCancelled { return [] }
-            if let score = bestFuzzyScore(query: characters, file: file) { scored.append((file, score)) }
+            guard let score = bestFuzzyScore(query: characters, file: file, folderPrefix: prefix) else { continue }
+            scored.append((file, score))
         }
         return scored.sorted { lhs, rhs in
             if lhs.score != rhs.score { return lhs.score > rhs.score }
             if lhs.node.name.count != rhs.node.name.count { return lhs.node.name.count < rhs.node.name.count }
-            return lhs.node.name.localizedCaseInsensitiveCompare(rhs.node.name) == .orderedAscending
+            return lhs.node.name.localizedStandardCompare(rhs.node.name) == .orderedAscending
         }.map(\.node)
     }
 
@@ -70,6 +74,7 @@ enum WorkspaceQuickOpen {
     struct Folder: Equatable, Sendable {
         let files: [WorkspaceFileNode]
         let recentPaths: [String]
+        var root: URL?
     }
 
     /// Resolve aliases once for a folder snapshot. Moving the selection and
@@ -100,7 +105,7 @@ enum WorkspaceQuickOpen {
             guard limit > 0, !Task.isCancelled else { return [] }
             var recent: [Int: WorkspaceFileNode] = [:]
             var rest: [WorkspaceFileNode] = []
-            for file in rank(files: folder.files, query: query) {
+            for file in rank(files: folder.files, query: query, root: folder.root) {
                 if let position = recentOrder[file.url] {
                     if recent[position] == nil { recent[position] = file }
                 } else if rest.count < limit {
@@ -118,9 +123,12 @@ enum WorkspaceQuickOpen {
         }
     }
 
-    private static func bestFuzzyScore(query: [Character], file: WorkspaceFileNode) -> Int? {
+    private static func bestFuzzyScore(query: [Character], file: WorkspaceFileNode, folderPrefix: String?) -> Int? {
         let nameScore = fuzzyScore(queryChars: query, candidate: file.name)
-        let pathScore = fuzzyScore(queryChars: query, candidate: file.url.path)
+        let path = file.url.path
+        let candidate = folderPrefix.flatMap { path.hasPrefix($0) ? String(path.dropFirst($0.count)) : nil } ?? path
+        if candidate == file.name { return nameScore.map { $0 + 20 } }
+        let pathScore = fuzzyScore(queryChars: query, candidate: candidate)
         switch (nameScore, pathScore) {
         case let (name?, path?):
             return max(name + 20, path)
