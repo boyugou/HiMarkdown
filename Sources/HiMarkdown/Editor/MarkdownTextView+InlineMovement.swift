@@ -39,7 +39,7 @@ extension MarkdownTextView {
         guard !nearby.isEmpty else { return }
         let before = MarkupVisibilityPolicy(activeRanges: previous).resolvingInlineCaret(in: spans, using: index)
         let after = MarkupVisibilityPolicy(activeRanges: [caret]).resolvingInlineCaret(in: spans, using: index)
-        for span in spans[nearby] where MarkupVisibilityPolicy.hasEditableBody(span) {
+        for span in spans[nearby] where after.revealClass(for: span) == .localReveal {
             guard NSMaxRange(span.sourceRange) >= start,
                   before.visibility(for: span, in: string) != after.visibility(for: span, in: string) else { continue }
             editor.applyMarkdownRendering(preservingSelection: true)
@@ -49,7 +49,7 @@ extension MarkdownTextView {
 
     /// A step over the space next to a formatted word stays in prose.
     /// The next step enters the word. Use the same edge for destructive edits.
-    func foldedSpan(beside caret: Int, forward: Bool) -> MarkdownSpan? {
+    func foldedSpan(beside caret: Int, forward: Bool, includingAttachments: Bool = false) -> MarkdownSpan? {
         guard isConcealedMarkup(at: forward ? caret : caret - 1),
               let editor = markdownContainer, !editor.sourceCodeMode,
               // The view still hides the delimiter after an adjacent space is
@@ -58,7 +58,11 @@ extension MarkdownTextView {
         else { return nil }
         return spans.first { span in
             let edge = forward ? span.sourceRange.location : NSMaxRange(span.sourceRange)
-            return caret == edge && MarkupVisibilityPolicy.hasEditableBody(span)
+            guard caret == edge else { return false }
+            switch span.kind {
+            case .image, .inlineMath: return includingAttachments
+            default: return MarkupVisibilityPolicy.hasEditableBody(span)
+            }
         }
     }
 
@@ -108,8 +112,14 @@ extension MarkdownTextView {
     func foldedWord(from caret: Int, forward: Bool) -> (caret: Int, selection: NSRange, returnEdge: Int?)? {
         guard let editor = markdownContainer, !editor.sourceCodeMode, !hasMarkedText() else { return nil }
         let edge = inlineWordEdge(from: caret, forward: forward)
-        guard let span = foldedSpan(beside: edge, forward: forward),
+        guard let span = foldedSpan(beside: edge, forward: forward, includingAttachments: true),
               let word = editor.displayedWord(beside: caret, forward: forward) else { return nil }
+        if !MarkupVisibilityPolicy.hasEditableBody(span) {
+            // A picture or formula has no label. Include the entire source
+            // that a word deletion from the same gap would remove.
+            guard NSIntersectionRange(word, span.sourceRange) == span.sourceRange else { return nil }
+            return (forward ? NSMaxRange(word) : word.location, word, nil)
+        }
         let body = span.contentRange
         var start = body.location
         var end = NSMaxRange(body)

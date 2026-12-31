@@ -241,6 +241,27 @@ final class MarkdownCaretDeletionTests: XCTestCase {
         }
     }
 
+    func testWordSelectionAcrossTheGapBesideAPictureTakesItsEntireSource() {
+        for forward in [true, false] {
+            let host = editor(forward ? "  ![sky](folder/a^.png) today" : "See ![sky](folder/a^.png)  ")
+            let view = host.container.textView
+            view.doCommand(
+                by: forward
+                    ? #selector(NSResponder.moveToBeginningOfParagraph(_:))
+                    : #selector(NSResponder.moveToEndOfParagraph(_:))
+            )
+            view.doCommand(
+                by: forward
+                    ? #selector(NSResponder.moveWordRightAndModifySelection(_:))
+                    : #selector(NSResponder.moveWordLeftAndModifySelection(_:))
+            )
+            let selected = (view.string as NSString).substring(with: view.selectedRange())
+            XCTAssertEqual(selected, forward ? "  ![sky](folder/a.png)" : "![sky](folder/a.png)  ")
+            view.insertText("sky", replacementRange: NSRange(location: NSNotFound, length: 0))
+            XCTAssertEqual(view.string, forward ? "sky today" : "See sky")
+        }
+    }
+
     func testRapidWordDeletionAfterAParagraphJumpTakesTheWholeLink() {
         let host = editor("See [sky](plans/nig^ht.md)")
         let view = host.container.textView
