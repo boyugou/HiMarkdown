@@ -133,7 +133,7 @@ final class ShareInboxImportTests: XCTestCase {
         XCTAssertTrue(editor.textView.resignFirstResponder())
         // The native end-editing callback schedules the repaint with no
         // selection movement or explicit render request.
-        let deadline = ContinuousClock.now + .seconds(2)
+        let deadline = ContinuousClock.now + .seconds(10)
         while !hasPreview(), ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

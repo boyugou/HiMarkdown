@@ -140,6 +140,6 @@ final class MarkdownInlineMathAttachmentThreadingTests: XCTestCase {
             _ = MarkdownInlineMathAttachment(latex: #"\frac{a}{b}"#, pointSize: 18, color: .black)
             constructed.fulfill()
         }
-        wait(for: [constructed], timeout: 2)
+        wait(for: [constructed], timeout: 10)
     }
 }

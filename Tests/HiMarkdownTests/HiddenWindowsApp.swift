@@ -272,6 +272,14 @@ final class HiddenWindowsApp {
         throw CancellationError()
     }
 
+    /// The window learns of a save a moment after the file has the text. If the app ended in between,
+    /// the next run would offer the same text once more, as after a crash.
+    func waitUntilSaved(_ text: String, at url: URL, by window: DocumentWindow) async throws {
+        try await wait("\(url.lastPathComponent) is saved") {
+            self.text(of: url) == text && window.documents.allSatisfy { !$0.isDirty }
+        }
+    }
+
     /// Longer than the delay of an autosave.
     func waitForDebounce() async throws {
         let deadline = Date(timeIntervalSinceNow: 1.3)

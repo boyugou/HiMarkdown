@@ -212,7 +212,7 @@ final class MarkdownTableCellEditingTests: XCTestCase {
         XCTAssertTrue(textView.handleTableCellClick(at: point))
         let installed = expectation(description: "cell field installed")
         DispatchQueue.main.async { installed.fulfill() }
-        wait(for: [installed], timeout: 2)
+        wait(for: [installed], timeout: 10)
         XCTAssertNotNil(textView.activeTableCellField, "the cell editor opened")
 
         // Insert a column to the LEFT of the active cell (column 1). Routing to

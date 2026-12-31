@@ -33,7 +33,7 @@ final class MovedFileTests: HiddenWindowsTestCase {
             XCTAssertFalse(app.exists(app.url("notes")), "nothing is written to the old place")
 
             try app.type(" three", in: second)
-            try await app.wait("saving goes on") { self.app.text(of: newB) == "Second one two three" }
+            try await app.waitUntilSaved("Second one two three", at: newB, by: second)
             XCTAssertEqual(app.reports, [])
             app.relaunch()
             try FileManager.default.removeItem(at: app.url("archive"))
@@ -235,7 +235,7 @@ final class MovedFileTests: HiddenWindowsTestCase {
         app.rename(app.url("root/sub"), to: "archive")
         app.rename(a, to: "c.md")
         try app.type(" edited", in: window)
-        try await app.wait("saved") { self.app.text(of: self.app.url("root/archive/b.md")) == "Second edited" }
+        try await app.waitUntilSaved("Second edited", at: app.url("root/archive/b.md"), by: window)
 
         app.windows.finishSessions()
         app.relaunch()

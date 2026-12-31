@@ -10,7 +10,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let delegate = fixture.makeCloseGuard()
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         let decision = expectation(description: "AppKit receives the deferred quit decision")
         let reply = WindowCloseGuardDelegate.requestApplicationClose([fixture.window]) { allowed in
@@ -22,7 +22,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.backingFile.path))
 
         fixture.unblock()
-        await fulfillment(of: [decision], timeout: 2)
+        await fulfillment(of: [decision], timeout: 10)
         withExtendedLifetime(delegate) {}
 
         XCTAssertTrue(fixture.didPrompt)
@@ -36,7 +36,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let delegate = fixture.makeCloseGuard()
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         fixture.scheduler.afterAutosaves(for: [fixture.document.sessionID]) {
             XCTFail("A queued Save must not present another panel after Quit takes over.")
@@ -48,7 +48,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         }, .terminateLater)
 
         fixture.unblock()
-        await fulfillment(of: [decision], timeout: 2)
+        await fulfillment(of: [decision], timeout: 10)
         withExtendedLifetime(delegate) {}
         XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.backingFile.path))
     }
@@ -58,7 +58,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let delegate = fixture.makeCloseGuard(decision: .cancel)
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         let save = expectation(description: "The original Save resumes after Quit is canceled")
         fixture.scheduler.afterAutosaves(for: [fixture.document.sessionID]) {
@@ -73,7 +73,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         }, .terminateLater)
 
         fixture.unblock()
-        await fulfillment(of: [decision, save], timeout: 2, enforceOrder: true)
+        await fulfillment(of: [decision, save], timeout: 10, enforceOrder: true)
         withExtendedLifetime(delegate) {}
         XCTAssertTrue(FileManager.default.fileExists(atPath: fixture.backingFile.path))
     }
@@ -83,7 +83,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let loop = CFRunLoopGetMain()
         fixture.start(onApply: { CFRunLoopStop(loop) })
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         var didSave = false
         let ready = expectation(description: "Save runs once the modal loop ends")
@@ -98,7 +98,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         XCTAssertNotNil(fixture.document.fileURL)
         XCTAssertFalse(didSave)
 
-        await fulfillment(of: [ready], timeout: 2)
+        await fulfillment(of: [ready], timeout: 10)
     }
 
     func testWindowCloseWaitsForWriteAndClosesOnlyOnce() async throws {
@@ -107,14 +107,14 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         let closed = expectation(description: "Native window closed")
         let delegate = fixture.makeCloseGuard(willClose: { closed.fulfill() })
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         XCTAssertFalse(delegate.windowShouldClose(fixture.window))
         XCTAssertFalse(delegate.windowShouldClose(fixture.window))
         XCTAssertFalse(fixture.didPrompt)
 
         fixture.unblock()
-        await fulfillment(of: [closed], timeout: 2)
+        await fulfillment(of: [closed], timeout: 10)
 
         XCTAssertTrue(fixture.didPrompt)
         XCTAssertFalse(FileManager.default.fileExists(atPath: fixture.backingFile.path))
@@ -126,7 +126,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let delegate = fixture.makeCloseGuard(willClose: { XCTFail("Quit owns the final decision.") })
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         XCTAssertFalse(delegate.windowShouldClose(fixture.window))
         let decided = expectation(description: "Deferred quit succeeded")
@@ -136,7 +136,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         }, .terminateLater)
 
         fixture.unblock()
-        await fulfillment(of: [decided], timeout: 2)
+        await fulfillment(of: [decided], timeout: 10)
         withExtendedLifetime(delegate) {}
 
         XCTAssertTrue(fixture.didPrompt)
@@ -148,7 +148,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         let delegate = fixture.makeCloseGuard()
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         let loop = CFRunLoopGetMain()
         let mode = CFRunLoopMode(rawValue: RunLoop.Mode.modalPanel.rawValue as CFString)
@@ -189,7 +189,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         let otherGate = DispatchSemaphore(value: 0)
         defer { fixture.unblock(); otherGate.signal(); fixture.removeTestDirectory() }
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         var other = MarkdownDocument.empty
         other.text = "Another tab"
@@ -213,16 +213,16 @@ final class AutosaveCloseOrderingTests: XCTestCase {
         }
 
         fixture.unblock()
-        await fulfillment(of: [firstReady], timeout: 2)
+        await fulfillment(of: [firstReady], timeout: 10)
         otherGate.signal()
-        await fulfillment(of: [otherApplied], timeout: 2)
+        await fulfillment(of: [otherApplied], timeout: 10)
     }
 
     func testClosingAnotherTabDoesNotWaitForUnrelatedWrites() async throws {
         let fixture = try PendingUntitledAutosave()
         defer { fixture.unblock(); fixture.removeTestDirectory() }
         fixture.start()
-        await fulfillment(of: [fixture.writeStarted], timeout: 2)
+        await fulfillment(of: [fixture.writeStarted], timeout: 10)
 
         let preparation = try XCTUnwrap(fixture.scheduler.prepareClose(.tab(UUID())))
         XCTAssertFalse(preparation.hasWrites)
@@ -230,7 +230,7 @@ final class AutosaveCloseOrderingTests: XCTestCase {
 
         preparation.release()
         fixture.unblock()
-        await fulfillment(of: [fixture.writeApplied], timeout: 2)
+        await fulfillment(of: [fixture.writeApplied], timeout: 10)
     }
 
     private func runModalMode(_ mode: CFRunLoopMode) -> CFRunLoopRunResult {

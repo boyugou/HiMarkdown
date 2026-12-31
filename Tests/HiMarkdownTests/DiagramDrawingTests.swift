@@ -160,11 +160,11 @@ final class DiagramDrawingTests: XCTestCase {
 
     /// A document must not tell a server that somebody reads it, and must not run its own script.
     func testADiagramLoadsNoPictureAndRunsNoScript() async throws {
-        let picture = "flowchart LR\n  A@{ img: \"https://127.0.0.1:9/a.png\", label: \"Name\", w: 60, h: 60 } --> B[Next]"
-        let start = ContinuousClock.now
-        let drawn = try await draw(picture).svg
-        XCTAssertTrue(drawn.contains("Next"))
-        XCTAssertLessThan(ContinuousClock.now - start, .seconds(9), "the drawing waited for the picture")
+        let server = try SilentServer()
+        let picture = "img: \"https://127.0.0.1:\(server.port)/a.png\", label: \"Name\", w: 60, h: 60"
+        let drawn = await Self.renderer.diagram(for: "flowchart LR\n  A@{ \(picture) } --> B[Next]", look: .paper)
+        XCTAssertFalse(server.wasCalled, "the drawing asked for the picture")
+        XCTAssertEqual(drawn?.svg.contains("Next"), true)
         let label = "\"<img src=x onerror='alert()'>One\""
         let script = try await draw("flowchart LR\n  A[\(label)] --> B\n  click B call launch()").svg
         for forbidden in ["<img", "<script", "launch"] { XCTAssertFalse(script.contains(forbidden), script) }
@@ -185,6 +185,36 @@ final class DiagramDrawingTests: XCTestCase {
     func testAMistakeHasNoPicture() async {
         let diagram = await Self.renderer.diagram(for: "flowchart TD\n  A -->", look: .paper)
         XCTAssertNil(diagram)
+    }
+}
+
+/// Listens on a port of this device, answers nobody, and knows whether somebody called.
+private final class SilentServer {
+    let port: UInt16
+    private let descriptor: Int32
+
+    init() throws {
+        let listener = socket(AF_INET, SOCK_STREAM, 0)
+        var address = sockaddr_in()
+        var size = socklen_t(MemoryLayout<sockaddr_in>.size)
+        address.sin_len = UInt8(size)
+        address.sin_family = sa_family_t(AF_INET)
+        address.sin_addr.s_addr = inet_addr("127.0.0.1")
+        let isListening = withUnsafeMutablePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                bind(listener, $0, size) == 0 && listen(listener, 8) == 0 && getsockname(listener, $0, &size) == 0
+            }
+        }
+        descriptor = listener
+        port = UInt16(bigEndian: address.sin_port)
+        guard isListening else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+    }
+
+    deinit { close(descriptor) }
+
+    var wasCalled: Bool {
+        var request = pollfd(fd: descriptor, events: Int16(POLLIN), revents: 0)
+        return poll(&request, 1, 0) > 0
     }
 }
 

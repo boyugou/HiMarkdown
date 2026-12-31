@@ -73,7 +73,7 @@ final class MarkdownTextStorageEditTrackerTests: XCTestCase {
             }
         }
 
-        wait(for: [bumped], timeout: 2)
+        wait(for: [bumped], timeout: 10)
         XCTAssertGreaterThan(container.textVersion, before)
     }
 

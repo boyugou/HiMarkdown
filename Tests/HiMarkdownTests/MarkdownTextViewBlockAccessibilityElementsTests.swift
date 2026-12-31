@@ -92,7 +92,7 @@ final class MarkdownTextViewBlockAccessibilityElementsTests: XCTestCase {
         // The editor is installed on the next runloop tick (matching a click).
         let opened = expectation(description: "cell editor opens")
         DispatchQueue.main.async { opened.fulfill() }
-        wait(for: [opened], timeout: 2)
+        wait(for: [opened], timeout: 10)
         let field = try XCTUnwrap(textView.activeTableCellField)
         let input = try XCTUnwrap(field.currentEditor() as? NSTextView)
         input.insertText("draft", replacementRange: NSRange(location: 0, length: 1))

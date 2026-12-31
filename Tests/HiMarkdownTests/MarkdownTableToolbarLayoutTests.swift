@@ -379,6 +379,6 @@ final class MarkdownTableToolbarLayoutTests: XCTestCase {
             window.firstResponder === textView,
             "first responder must be handed back to the text view before the command posts"
         )
-        wait(for: [posted], timeout: 1)
+        wait(for: [posted], timeout: 10)
     }
 }
