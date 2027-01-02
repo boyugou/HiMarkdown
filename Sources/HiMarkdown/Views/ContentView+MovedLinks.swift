@@ -85,7 +85,9 @@ extension ContentView {
                 moves, in: folder.url, unsaved: unsaved, returning: returning, syntaxOptions: syntaxOptions
             )
         }.value
-        func isCurrent() -> Bool { work.generation == generation && workspaceFolder?.url == folder.url }
+        let isCurrent: @MainActor @Sendable () -> Bool = {
+            work.generation == generation && workspaceFolder?.url == folder.url
+        }
         guard isCurrent() else { return }
         guard !found.documents.isEmpty else { return work.finish() }
 

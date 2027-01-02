@@ -6,23 +6,23 @@ extension ContentView {
     /// Routes local Markdown links through the workspace's document opener.
     /// Reusing an open tab preserves its unsaved text and needs no disk read.
     func followLocalDocumentLink(_ url: URL, fragment: String?) -> Bool {
-        followLocalDocumentLink(url, fragment: fragment, opensHere: false)
+        openWorkspaceDocument(url, destination: fragment.map(WorkspaceDestination.heading), opensHere: false)
     }
 
-    private func followLocalDocumentLink(_ url: URL, fragment: String?, opensHere: Bool) -> Bool {
+    func openWorkspaceDocument(_ url: URL, destination: WorkspaceDestination?, opensHere: Bool) -> Bool {
         guard !url.hasDirectoryPath, WorkspaceFolderTree.isMarkdown(url) else { return false }
         let url = url.standardizedFileURL
         let tab = workspace.documents.first { $0.fileURL?.isSameDocument(as: url) == true }
         if tab == nil, let owner = ownerInOtherWindow(of: url) {
-            documentWindows.show(owner.session, in: owner.window, heading: fragment)
+            documentWindows.show(owner.session, in: owner.window, destination: destination)
             return true
         }
         let folder = workspaceFolder.flatMap { url.path(below: $0.url) == nil ? nil : $0 }
         // Keep the system's ordinary file-opener flow for an unqualified
         // link outside the workspace. A heading link needs a Markdown editor.
-        guard tab != nil || folder != nil || fragment != nil || opensHere else { return false }
+        guard tab != nil || folder != nil || destination != nil || opensHere else { return false }
 
-        linkedHeading?.cancel()
+        workspaceReveal?.cancel()
         let sessionID: UUID?
         if let tab {
             activateDocument(id: tab.sessionID)
@@ -35,8 +35,8 @@ extension ContentView {
             sessionID = openDocument(at: url)
         }
 
-        linkedHeading = sessionID.flatMap { sessionID in
-            fragment.map { WorkspaceHeadingReveal(sessionID: sessionID, fragment: $0) }
+        workspaceReveal = sessionID.flatMap { sessionID in
+            destination.map { WorkspaceRevealRequest(sessionID: sessionID, destination: $0) }
         }
         return true
     }
@@ -92,7 +92,9 @@ extension ContentView {
     }
 
     private func openPage(_ url: URL, heading: String?) {
-        if !followLocalDocumentLink(url, fragment: heading, opensHere: true) { openOtherFile(url) }
+        if !openWorkspaceDocument(url, destination: heading.map(WorkspaceDestination.heading), opensHere: true) {
+            openOtherFile(url)
+        }
     }
 
     /// A `#hashtag` finds the other documents that have it.

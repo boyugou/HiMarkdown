@@ -307,14 +307,10 @@ extension ContentView {
     func workspaceSearchInput() -> WorkspaceSearchInput? {
         guard let folder = workspaceFolder else { return nil }
         let files = WorkspaceQuickOpen.flattenFiles(folder.nodes).map(\.url)
-        var openTexts: [String: String] = [:]
-        for doc in workspace.documents {
-            if let path = doc.fileURL?.standardizedFileURL.path { openTexts[path] = doc.text }
-        }
         return WorkspaceSearchInput(
             accessURL: folder.url,
             files: files,
-            openTexts: openTexts
+            openTexts: documentWindows.openTextsForSearch()
         )
     }
 
@@ -334,18 +330,9 @@ extension ContentView {
         }
     }
 
-    /// Opens the file containing a search match and scrolls the editor to the
-    /// hit. The target range is queued in `WorkspaceRevealStore` before opening,
-    /// which the editor consumes deterministically when it sets up for a freshly
-    /// opened or newly activated file. A `.consumeHiMarkdownPendingReveal` post
-    /// covers the case where the match is in the already-active document (no
-    /// view rebuild occurs, so the editor setup path would not consume the
-    /// store); the store keeps the reveal one-shot whichever path fires first.
     func openWorkspaceSearchMatch(_ match: WorkspaceSearchMatch) {
         findInFolderPresented = false
-        WorkspaceRevealStore.shared.request(match.documentRange, for: match.fileURL)
-        openFileFromWorkspaceFolder(match.fileURL)
-        NotificationCenter.default.post(name: .consumeHiMarkdownPendingReveal, object: nil)
+        _ = openWorkspaceDocument(match.fileURL, destination: .search(match), opensHere: true)
     }
 
     /// Re-opens the workspace folder browsed in the previous session, if its

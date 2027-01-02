@@ -271,7 +271,7 @@ extension MarkdownTextViewContainer: AsyncRenderedImageObserver {
     }
 
     func finishOutgoingDocumentInteraction() {
-        cancelLinkedHeading()
+        cancelWorkspaceReveal()
         writingViewportAnchor = nil
         textView.dismissCodeLanguagePicker()
         textView.dismissLinkEditor()

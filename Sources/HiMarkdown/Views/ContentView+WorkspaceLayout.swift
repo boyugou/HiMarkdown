@@ -36,7 +36,7 @@ extension ContentView {
                     outline: outlineVisibility,
                     outlineWidthChanged: { sideColumns.measured(.outline, width: $0) },
                     documentPositions: documentWindow.positions,
-                    linkedHeading: linkedHeading,
+                    workspaceReveal: workspaceReveal,
                     onOpenLocalDocumentLink: followLocalDocumentLink,
                     folderLinks: folderLinkActions,
                     workspaceImageAccess: WorkspaceImageAccess(
@@ -47,9 +47,9 @@ extension ContentView {
             }
         }
         .onChange(of: workspace.activeDocumentID) { _, sessionID in
-            if let request = linkedHeading, request.sessionID != sessionID {
+            if let request = workspaceReveal, request.sessionID != sessionID {
                 request.cancel()
-                linkedHeading = nil
+                workspaceReveal = nil
             }
             if let request = newDocumentFocusRequest, request.sessionID != workspace.activeDocumentID {
                 request.invalidate()

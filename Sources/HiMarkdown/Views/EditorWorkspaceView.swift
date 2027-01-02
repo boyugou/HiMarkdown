@@ -12,7 +12,7 @@ struct EditorWorkspaceView: View {
     @Binding var outline: Bool
     var outlineWidthChanged: (CGFloat) -> Void = { _ in }
     var documentPositions: EditorDocumentPositions?
-    var linkedHeading: WorkspaceHeadingReveal?
+    var workspaceReveal: WorkspaceRevealRequest?
     var onOpenLocalDocumentLink: ((URL, String?) -> Bool)?
     var folderLinks: FolderLinkActions?
     var workspaceImageAccess: WorkspaceImageAccess?
@@ -135,6 +135,21 @@ struct EditorWorkspaceView: View {
             }
 
             editorSurface
+                .overlay(alignment: .bottom) {
+                    if let request = workspaceReveal, request.sessionID == document.sessionID, request.didMissSearch {
+                        Label(L("No matches."), systemImage: "magnifyingglass")
+                            .padding(.horizontal, Spacing.large)
+                            .padding(.vertical, Spacing.small)
+                            .background(.regularMaterial, in: Capsule())
+                            .padding(.bottom, Spacing.xLarge)
+                            .allowsHitTesting(false)
+                            .task(id: ObjectIdentifier(request)) {
+                                AccessibilityNotification.Announcement(L("No matches.")).post()
+                                try? await Task.sleep(for: .seconds(3))
+                                request.didMissSearch = false
+                            }
+                    }
+                }
         }
         .inspector(isPresented: $outline) {
             OutlineSidebarView(
@@ -222,7 +237,7 @@ struct EditorWorkspaceView: View {
             newDocumentFocusRequest: newDocumentFocusRequest,
             openDocumentSessionIDs: openDocumentSessionIDs,
             documentPositions: documentPositions,
-            linkedHeading: linkedHeading,
+            workspaceReveal: workspaceReveal,
             onOpenLocalDocumentLink: onOpenLocalDocumentLink,
             folderLinks: folderLinks,
             workspaceImageAccess: workspaceImageAccess,

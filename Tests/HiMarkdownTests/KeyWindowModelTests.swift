@@ -4,11 +4,13 @@ import XCTest
 
 @MainActor
 final class KeyWindowModelTests: XCTestCase {
+    private var key: NSWindow?
+
     /// Settings and Acknowledgements are windows like any other here.
     func testFollowsTheKeyWindowIncludingTheMomentBetweenTwo() async {
         let center = NotificationCenter()
-        var key: NSWindow? = NSWindow()
-        let model = KeyWindowModel(center: center, keyWindow: { key })
+        key = NSWindow()
+        let model = KeyWindowModel(center: center, keyWindow: { self.key })
         XCTAssertFalse(model.isAvailable)
 
         center.post(name: NSWindow.didBecomeKeyNotification, object: key)

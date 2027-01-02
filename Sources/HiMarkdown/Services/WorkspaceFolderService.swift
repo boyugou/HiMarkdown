@@ -228,10 +228,27 @@ struct WorkspaceFolderService {
     ) {
         let didStart = input.accessURL.startAccessingSecurityScopedResource()
         defer { if didStart { input.accessURL.stopAccessingSecurityScopedResource() } }
+        // Only resolve paths for plausible aliases. Doing so for every file
+        // would cost as much as reading the small notes themselves.
+        var drafts: [FileIdentity: [(url: URL, text: String)]] = [:]
+        for (path, text) in input.openTexts {
+            guard !Task.isCancelled else { return }
+            let url = URL(fileURLWithPath: path, isDirectory: false)
+            if let target = FileIdentity(at: url, followingLinks: true) {
+                drafts[target, default: []].append((url, text))
+            }
+        }
+        func draft(for file: URL) -> String? {
+            if let text = input.openTexts[file.standardizedFileURL.path] { return text }
+            guard !drafts.isEmpty, let target = FileIdentity(at: file, followingLinks: true) else { return nil }
+            // Separate hard links can be edited and saved independently.
+            return drafts[target]?.first { file.isSameDocument(as: $0.url) }?.text
+        }
+
         var remaining = maxTotalBytes
         for (index, file) in input.files.enumerated() {
             guard !Task.isCancelled else { break }
-            if !input.openTexts.isEmpty, let text = input.openTexts[file.standardizedFileURL.path] {
+            if !input.openTexts.isEmpty, let text = draft(for: file) {
                 if !visit(file, text) { break }
                 continue
             }

@@ -5,6 +5,75 @@ import XCTest
 final class WorkspaceSearchTests: XCTestCase {
     private func url(_ name: String) -> URL { URL(fileURLWithPath: "/w/\(name)") }
 
+    func testChangedNoteOnlySelectsTheOriginalPassage() throws {
+        let old = "Date: Friday\r\nRoute:\theadland\r\nTime: 08:30"
+        let hit = try XCTUnwrap(
+            WorkspaceSearch.search(query: "headland", in: [(url("field.md"), old)]).first?.matches
+                .first
+        )
+        let new = "天气 🌧️\n" + old
+        XCTAssertEqual(hit.selection(in: old), (old as NSString).range(of: "headland"))
+        XCTAssertEqual(hit.selection(in: new), (new as NSString).range(of: "headland"))
+        XCTAssertNil(hit.selection(in: "Current note has no matching word."))
+        XCTAssertNil(hit.selection(in: new + "\n" + new))
+        XCTAssertNil(hit.selection(in: "New note"))
+    }
+
+    func testRelocationRespectsTheBoundariesOfTheMatchedLine() throws {
+        let root = url("field.md")
+        for (query, options) in [
+            ("^cat$", WorkspaceSearchOptions(regex: true)),
+            ("cat", WorkspaceSearchOptions(wholeWord: true))
+        ] {
+            let hit = try XCTUnwrap(WorkspaceSearch.search(
+                query: query, in: [(root, "cat")], options: options
+            ).first?.matches.first)
+            XCTAssertNil(hit.selection(in: "caterpillar"))
+            XCTAssertNil(hit.selection(in: "bobcat"))
+            XCTAssertEqual(hit.selection(in: "犬\r\ncat\r\n"), NSRange(location: 3, length: 3))
+        }
+    }
+
+    func testLongLookaheadCannotBeValidatedFromATruncatedPreview() throws {
+        let note = "cat" + String(repeating: " ", count: 230) + "food"
+        let hit = try XCTUnwrap(WorkspaceSearch.search(
+            query: "cat(?= +food)", in: [(url("field.md"), note)], options: WorkspaceSearchOptions(regex: true)
+        ).first?.matches.first)
+        XCTAssertEqual(hit.selection(in: note), NSRange(location: 0, length: 3))
+        XCTAssertNil(hit.selection(in: note.replacingOccurrences(of: "food", with: "nap")))
+    }
+
+    func testSearchNavigatesByWholeCharactersEvenWhenARegexMatchesEachScalar() throws {
+        let emoji = "👩🏽‍💻"
+        let contents = emoji + "e\u{301}"
+        let matches = try XCTUnwrap(WorkspaceSearch.search(
+            query: ".", in: [(url("field.md"), contents)], options: WorkspaceSearchOptions(regex: true)
+        ).first?.matches)
+        XCTAssertEqual(matches.map(\.documentRange), [
+            NSRange(location: 0, length: emoji.utf16.count),
+            NSRange(location: emoji.utf16.count, length: 2)
+        ])
+        for hit in matches {
+            let range = try XCTUnwrap(hit.selection(in: contents))
+            XCTAssertEqual(
+                (contents as NSString).substring(with: range),
+                (hit.lineText as NSString).substring(with: hit.range)
+            )
+        }
+        let letter = try XCTUnwrap(
+            WorkspaceSearch.search(query: "e", in: [(url("field.md"), "e")]).first?.matches
+                .first
+        )
+        XCTAssertNil(letter.selection(in: "e\u{301}"))
+    }
+
+    func testLongMatchIsNotVerifiedByItsPreviewAlone() throws {
+        let body = String(repeating: "a", count: 275)
+        let hit = try XCTUnwrap(WorkspaceSearch.search(query: body, in: [(url("field.md"), body)]).first?.matches.first)
+        XCTAssertEqual(hit.selection(in: body), hit.documentRange)
+        XCTAssertNil(hit.selection(in: body.dropLast() + "b"))
+    }
+
     func testResultsBecomeInactiveWhenTheQueryChangesOrIsCleared() {
         let request = WorkspaceSearchRequest(query: "beta", options: .default)
         let results = WorkspaceSearch.search(query: request.query, in: [(url("a.md"), "alpha beta")])

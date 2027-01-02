@@ -13,10 +13,41 @@ struct WorkspaceSearchMatch: Identifiable, Equatable, Sendable {
     /// editor to the hit after opening the file.
     let documentRange: NSRange
 
+    // The preview may contain ellipses, expanded tabs and only the first
+    // part of a long match. Keep the actual passage for navigation.
+    fileprivate let passage: String
+    fileprivate let offsetInPassage: Int
+    fileprivate let requiresWholeLine: Bool
+
+    /// The file can change while the results are on screen. Prefer the
+    /// original passage, or follow it if it has one unambiguous new location.
+    func selection(in source: String) -> NSRange? {
+        let text = source as NSString
+        let original = NSRange(location: documentRange.location - offsetInPassage, length: passage.utf16.count)
+        let location: Int
+        if NSMaxRange(original) <= text.length,
+           text.compare(passage, options: .literal, range: original) == .orderedSame {
+            location = original.location
+        } else {
+            let first = text.range(of: passage, options: .literal)
+            guard first.location != NSNotFound,
+                  text.range(of: passage, options: [.literal, .backwards]) == first else { return nil }
+            location = first.location
+        }
+        if requiresWholeLine {
+            var start = 0, end = 0
+            text.getLineStart(&start, end: nil, contentsEnd: &end, for: NSRange(location: location, length: 0))
+            guard location == start, end - start == original.length else { return nil }
+        }
+        let range = NSRange(location: location + offsetInPassage, length: documentRange.length)
+        return text.rangeOfComposedCharacterSequences(for: range) == range ? range : nil
+    }
+
     static func == (lhs: WorkspaceSearchMatch, rhs: WorkspaceSearchMatch) -> Bool {
         lhs.fileURL == rhs.fileURL && lhs.lineNumber == rhs.lineNumber
             && lhs.lineText == rhs.lineText && lhs.range == rhs.range
-            && lhs.documentRange == rhs.documentRange
+            && lhs.documentRange == rhs.documentRange && lhs.passage == rhs.passage
+            && lhs.offsetInPassage == rhs.offsetInPassage && lhs.requiresWholeLine == rhs.requiresWholeLine
     }
 }
 
@@ -196,7 +227,10 @@ enum WorkspaceSearch {
     /// Keep enough context to recognize the passage without pushing the
     /// match off the right edge of a one-line search result. Bound work for
     /// very long lines before building attributed strings on the main actor.
-    private static func excerpt(in line: NSString, for hit: NSRange) -> (text: String, highlight: NSRange) {
+    private static func excerpt(
+        in line: NSString,
+        for hit: NSRange
+    ) -> (text: String, highlight: NSRange, passage: String, offset: Int) {
         let left = max(0, hit.location - 22)
         let right = min(line.length, hit.location + 104)
         let window = line.rangeOfComposedCharacterSequences(for: NSRange(location: left, length: right - left))
@@ -211,7 +245,10 @@ enum WorkspaceSearch {
         let text = "\(leading)\(prefix)\(snippet.substring(from: visible.location))\(trailing)"
         let highlight = NSRange(location: leading.utf16.count + prefix.utf16.count, length: visible.length)
         let display = text.contains("\t") ? text.replacingOccurrences(of: "\t", with: " ") : text
-        return (display, highlight)
+        let passage = NSMaxRange(hit) <= NSMaxRange(window)
+            ? snippet as String
+            : line.substring(with: NSUnionRange(window, hit))
+        return (display, highlight, passage, hit.location - window.location)
     }
 
     /// All matches within a single `line`, capped at `limit`. `lineStart` is the
@@ -223,15 +260,27 @@ enum WorkspaceSearch {
     ) -> [WorkspaceSearchMatch] {
         guard limit > 0 else { return [] }
         let nsLine = line as NSString
+        // An anchor, word boundary or lookaround can depend on text outside
+        // the preview. Share the line between those hits instead of evaluating
+        // an arbitrary expression again on the editor's main thread.
+        let needsLine: Bool
+        if case .regex = compiled { needsLine = true } else { needsLine = false }
         var found: [WorkspaceSearchMatch] = []
-        func append(_ range: NSRange) {
+        func append(_ match: NSRange) {
+            // A regex can match several scalars of one emoji. The result,
+            // the highlighted excerpt and the edit must all cover that glyph.
+            if let last = found.last, lineStart + NSMaxRange(match) <= NSMaxRange(last.documentRange) { return }
+            let range = nsLine.rangeOfComposedCharacterSequences(for: match)
             let preview = excerpt(in: nsLine, for: range)
             found.append(WorkspaceSearchMatch(
                 fileURL: fileURL,
                 lineNumber: lineNumber,
                 lineText: preview.text,
                 range: preview.highlight,
-                documentRange: NSRange(location: lineStart + range.location, length: range.length)
+                documentRange: NSRange(location: lineStart + range.location, length: range.length),
+                passage: needsLine ? line : preview.passage,
+                offsetInPassage: needsLine ? range.location : preview.offset,
+                requiresWholeLine: needsLine
             ))
         }
         switch compiled {

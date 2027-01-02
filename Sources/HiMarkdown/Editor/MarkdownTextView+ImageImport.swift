@@ -21,7 +21,7 @@ extension MarkdownTextView {
     @discardableResult
     func pasteMarkdown(from pasteboard: NSPasteboard) -> Bool {
         guard isEditable else { return false }
-        markdownContainer?.revealLinkedHeadingBeforeInput()
+        guard markdownContainer?.resolveWorkspaceRevealBeforeInput() != false else { return true }
         isPerformingPaste = true
         defer { isPerformingPaste = false }
         if let field = activeTableCellField,

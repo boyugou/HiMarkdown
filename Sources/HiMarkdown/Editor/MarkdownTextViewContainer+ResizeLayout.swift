@@ -39,7 +39,7 @@ extension MarkdownTextViewContainer {
             refreshActiveTableCellLayout(previousSettings: renderSettings)
             // A heading jump can land before the queued initial pass. Restore
             // its destination after the delegate and full layout settle.
-            if !revealPendingLinkedHeading() {
+            if !resolveWorkspaceReveal() {
                 if let readingPlace, readingPlace.version == textVersion {
                     // The full layout above can have moved the line again.
                     pendingDocumentViewport = readingPlace
