@@ -335,7 +335,7 @@ extension MarkdownTextView {
         if isArrowKey, next == nil { return }
         guard let next else {
             if navigation == .forward {
-                appendTableRowAndEdit(from: field, context: context)
+                insertTableRowBelowAndEdit(from: field, context: context)
             } else {
                 finishTableCellKeyboardEditing(commit: true, towardFollowingText: false)
             }

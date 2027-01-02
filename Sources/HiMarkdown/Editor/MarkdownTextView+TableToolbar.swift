@@ -55,9 +55,12 @@ extension MarkdownTextView {
         guard caret != NSNotFound else {
             return nil
         }
-        if selection.length > 0, let grid = frozenTableBlock(containing: caret),
-           NSIntersectionRange(grid, selection) == grid {
-            return nil
+        if let grid = frozenTableBlock(containing: caret) {
+            if selection.length == 0 {
+                if caret == grid.location || caret == NSMaxRange(grid) { return nil }
+            } else if NSIntersectionRange(grid, selection) == grid {
+                return nil
+            }
         }
         return markdownContainer?.tableContextRange(at: caret)
     }

@@ -17,6 +17,15 @@ extension MarkdownTextViewContainer {
             return nil
         }
 
+        if textView.hasCurrentRenderedSource, lastRenderedSnapshot?.sourceCodeMode == sourceCodeMode {
+            if sourceCodeMode {
+                return textView.tableBlock(containing: characterLocation, markedBy: .hiMarkdownSourceTable)
+            }
+            if let quoted = textView.tableBlock(containing: characterLocation, markedBy: .hiMarkdownLiteralTable) {
+                return quoted
+            }
+        }
+
         if lastRenderedTextVersion == textVersion,
            lastRenderedDocument != nil || lastRenderedReparseBlocks != nil,
            let ranges = lastRenderedTableBlockRanges {

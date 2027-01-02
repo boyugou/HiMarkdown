@@ -54,7 +54,7 @@ public enum MarkdownTableEditor {
         let insertion = block.map { NSMaxRange($0.blockRange) } ?? lineRange.location + row.contentEnd
         let indent = block?.leadingIndent ?? String(line.prefix { $0 == " " || $0 == "\t" })
         let count = block?.cells.map(\.count).max() ?? row.cellRanges.count
-        return .insertEdit(appendKeyboardRow(in: source, at: insertion, indent: indent, columnCount: count))
+        return .insertEdit(keyboardRow(in: source, at: insertion, indent: indent, columnCount: count))
     }
 
     /// Appends a row at the end of an existing grid, including one whose last
@@ -62,7 +62,7 @@ public enum MarkdownTableEditor {
     public static func appendRowEdit(text: String, containing location: Int) -> MarkdownBlockEdit? {
         guard let block = parseTableBlock(text: text, cursorLocation: location, allowHeaderless: true),
               let count = block.cells.map(\.count).max(), count > 0 else { return nil }
-        return appendKeyboardRow(
+        return keyboardRow(
             in: text as NSString,
             at: NSMaxRange(block.blockRange),
             indent: block.leadingIndent,
@@ -70,40 +70,47 @@ public enum MarkdownTableEditor {
         )
     }
 
-    /// Plans both changes against the same table so its row and cell offsets
-    /// stay valid even when the draft changes the source's UTF-16 length.
-    public static func appendRowSavingCellEdit(
+    /// Unlike Tab, the row shortcut always inserts immediately below the current
+    /// line. Below a header means after its delimiter, including in an empty grid.
+    public static func insertRowBelowCaretEdit(text: String, caret: Int) -> MarkdownBlockEdit? {
+        guard let block = parseTableBlock(text: text, cursorLocation: caret, allowHeaderless: true) else { return nil }
+        if isAligned(block, in: text) {
+            return insertRowEdit(in: block, text: text, below: true)
+        }
+        return keyboardRow(below: block.rowIndex, in: block, source: text as NSString)
+    }
+
+    /// Plan both changes against one snapshot. A wider draft must not shift the
+    /// insertion, and an invalid cell edit must not consume the draft.
+    public static func insertRowBelowCellEdit(
         text: String, selectedRange: NSRange, row: Int, column: Int, draft: String,
         syntaxOptions: MarkdownSyntaxOptions = .default
     ) -> MarkdownBlockEdit? {
         let source = text as NSString
         guard isValidSelectionRange(selectedRange, in: source),
               let block = parseTableBlock(text: text, cursorLocation: selectedRange.location, allowHeaderless: true),
-              block.cells.indices.contains(row), row != 1,
+              block.cells.indices.contains(row), row != 1, !(row == 0 && block.isHeaderless),
               let count = block.cells.map(\.count).max(), (0..<count).contains(column) else { return nil }
         let stored = block.cells[row].indices.contains(column) ? block.cells[row][column] : ""
+        let value = changedValue(of: stored, to: draft, syntaxOptions: syntaxOptions)
         if let edit = alignedCellEdit(
-            text: text, table: block, row: row, column: column,
-            value: changedValue(of: stored, to: draft, syntaxOptions: syntaxOptions) ?? stored, appendsRow: true
+            text: text, table: block, row: row, column: column, value: value ?? stored, insertsRowBelow: true
         ) { return edit }
-        let insertion = appendKeyboardRow(
-            in: source,
-            at: NSMaxRange(block.blockRange),
-            indent: block.leadingIndent,
-            columnCount: count
-        )
-        let cell = setCellTextEdit(
-            text: text,
-            selectedRange: selectedRange,
-            row: row,
-            column: column,
-            newText: draft,
-            syntaxOptions: syntaxOptions
-        )
+        guard let insertion = keyboardRow(below: row, in: block, source: source) else { return nil }
+        guard let value else { return insertion }
+        guard let cell = unalignedCellEdit(
+            in: source, table: block, row: row, column: column, value: value
+        ) else { return nil }
         return finishTableEdit(in: source, cell: cell, inserting: insertion)
     }
 
-    private static func appendKeyboardRow(
+    private static func keyboardRow(below row: Int, in table: TableBlock, source: NSString) -> MarkdownBlockEdit? {
+        guard let count = table.cells.map(\.count).max(), count > 0,
+              let range = sourceRowRange(max(row, 1), in: table, source: source) else { return nil }
+        return keyboardRow(in: source, at: NSMaxRange(range), indent: table.leadingIndent, columnCount: count)
+    }
+
+    private static func keyboardRow(
         in source: NSString,
         at insertion: Int,
         indent: String,

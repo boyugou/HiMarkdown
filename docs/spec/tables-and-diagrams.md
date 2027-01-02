@@ -236,14 +236,15 @@ Selecting multiple columns and applying an alignment to all of them at once is
 
 Within a table, **Tab** moves to the next cell and **Shift+Tab** to the previous
 cell, wrapping across row boundaries. Pressing **Tab** in the last cell of the
-last row appends a new empty row and opens it. New rows are otherwise added
-through the toolbar / Table menu Insert Row command; **Cmd+Return** inserts a row
-below the current one when editing pipe source directly. Delete-row is also reachable through the delete-line /
-delete-row keyboard commands in addition to the menu and context menu.
+last row appends a new empty row and opens it. The toolbar, Table menu and
+context menu also offer row commands. Delete Line can remove a table row.
 
-On Mac, Tab in the final cell saves the draft and adds the next row as one
-edit. Undo returns to the previous cell with the original source. Redo restores
-the saved draft and row, with focus in the new row's first cell.
+On Mac, **⌘Return** inserts a row below the active cell or pipe row. From
+the header, the new row goes after the separator. The first cell takes focus.
+In the grid, this shortcut and Tab in the final cell save the draft and insert
+the row as one edit. Undo returns to the original cell and restores its text.
+Redo restores both changes and puts the caret back in the new row.
+**⌥Return** starts a line within the same cell.
 
 In the macOS cell editor, **Up** and **Down** move the caret between wrapped
 text lines. At the first or last visual line they move to the adjacent table

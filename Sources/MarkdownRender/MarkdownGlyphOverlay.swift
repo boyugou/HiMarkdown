@@ -296,6 +296,8 @@ public extension NSAttributedString.Key {
     /// Identifies parsed quote rows as a table independently of the grid
     /// presentation, including when a document caret has revealed its source.
     static let hiMarkdownQuotedTableSource = NSAttributedString.Key("HiMarkdownQuotedTableSource")
+    /// Parsed pipe rows in Source Code Mode, excluding code samples.
+    static let hiMarkdownSourceTable = NSAttributedString.Key("HiMarkdownSourceTable")
     /// Covers a table temporarily showing literal source for Find and editing.
     static let hiMarkdownLiteralTable = NSAttributedString.Key("HiMarkdownLiteralTable")
     /// Marks a permanently-concealed leading block-marker run (ATX heading

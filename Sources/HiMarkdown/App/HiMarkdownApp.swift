@@ -113,27 +113,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// preference's `@AppStorage`-backed UserDefaults value so the editor
     /// re-renders symmetrically.
     private func installEditorKeyMonitor() {
-        editorKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-            // Mask to the four real modifiers so a `/` that arrives with a
-            // keypad/function flag (the `/` key reports `.numericPad` on some
-            // keyboards) still matches — a strict `== .command` check drops it.
-            let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
-            if modifiers == .command, event.charactersIgnoringModifiers == "/" {
-                let key = EditorPreferences.sourceCodeModeKey
-                UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
-                return nil
-            }
-            // A shortcut such as Paste or Select All can go straight to a
-            // menu command without the text view receiving keyDown.
-            if !modifiers.isEmpty, let view = event.window?.firstResponder as? MarkdownTextView,
-               view.pendingTableCellOpen != nil, view.openPendingTableCell() == nil,
-               view.window?.firstResponder === view {
-                // Keep document commands (Save, Close) available without
-                // letting a failed handoff edit a stale selection.
-                view.window?.makeFirstResponder(nil)
-            }
-            return event
+        editorKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) {
+            Self.routeEditorKey($0)
         }
+    }
+
+    static func routeEditorKey(_ event: NSEvent) -> NSEvent? {
+        // Mask to the four real modifiers so a `/` that arrives with a
+        // keypad/function flag (the `/` key reports `.numericPad` on some
+        // keyboards) still matches — a strict `== .command` check drops it.
+        let modifiers = event.modifierFlags.intersection([.command, .shift, .option, .control])
+        if modifiers == .command, event.charactersIgnoringModifiers == "/" {
+            let key = EditorPreferences.sourceCodeModeKey
+            UserDefaults.standard.set(!UserDefaults.standard.bool(forKey: key), forKey: key)
+            return nil
+        }
+        // A shortcut such as Paste or Select All can go straight to a
+        // menu command without the text view receiving keyDown.
+        if !modifiers.isEmpty, let view = event.window?.firstResponder as? MarkdownTextView,
+           view.pendingTableCellOpen != nil, view.openPendingTableCell() == nil,
+           view.window?.firstResponder === view {
+            // Keep document commands (Save, Close) available without
+            // letting a failed handoff edit a stale selection.
+            view.window?.makeFirstResponder(nil)
+        }
+        // Resolve the actual responder after a pending cell handoff.
+        // The SwiftUI menu can still describe the previous selection.
+        if modifiers == .command,
+           event.charactersIgnoringModifiers == "\r" || event.charactersIgnoringModifiers == "\u{3}",
+           event.window?.insertRowBelowInFocusedTable() == true {
+            return nil
+        }
+        return event
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

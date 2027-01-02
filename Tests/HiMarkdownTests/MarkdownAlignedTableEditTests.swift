@@ -51,7 +51,7 @@ final class MarkdownAlignedTableEditTests: XCTestCase {
         XCTAssertEqual(source, "| Harbor |     |\n| ------ | --- |\n|        |     |")
         source = try setCell("A | B", row: 2, column: 1, in: source)
         XCTAssertEqual(source, "| Harbor |        |\n| ------ | ------ |\n|        | A \\| B |")
-        source = try apply(MarkdownTableEditor.appendRowSavingCellEdit(
+        source = try apply(MarkdownTableEditor.insertRowBelowCellEdit(
             text: source, selectedRange: NSRange(), row: 2, column: 1, draft: "8:15"
         ), to: source)
         XCTAssertEqual(source, "| Harbor |      |\n| ------ | ---- |\n|        | 8:15 |\n|        |      |")
@@ -83,7 +83,7 @@ final class MarkdownAlignedTableEditTests: XCTestCase {
         let edit = MarkdownTableEditor.editQuotedTable(
             text: quoted, tableRange: NSRange(location: 0, length: quoted.utf16.count), caret: 2
         ) { source, caret in
-            MarkdownTableEditor.appendRowSavingCellEdit(
+            MarkdownTableEditor.insertRowBelowCellEdit(
                 text: source, selectedRange: caret, row: 2, column: 1, draft: "twenty"
             )
         }

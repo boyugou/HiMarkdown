@@ -3,6 +3,10 @@ import SwiftUI
 extension HiMarkdownCommands {
     @ViewBuilder
     func commandButton(_ command: AppCommandDefinition) -> some View {
+        let shortcut = command.menuShortcut(
+            editingTable: editorFocus == .tableCell ||
+                (editorFocus == .document && tableContextAvailable == true)
+        )
         let commandEnabled = command.isEnabled(
             workspaceFolderAvailable: workspaceFolderAvailable == true,
             editableEditorAvailable: editorFocus == .document,
@@ -25,10 +29,10 @@ extension HiMarkdownCommands {
                 CommandPreferenceToggle(command, target: target)
             } else {
                 Button(L(command.title)) { command.perform() }
-                    .keyboardShortcut(command.shortcut.map {
+                    .keyboardShortcut(shortcut.map {
                         KeyboardShortcut($0.keyEquivalent, modifiers: $0.modifiers)
                     })
-                    .help(command.helpText)
+                    .help(command.helpText(shortcut: shortcut))
                     .accessibilityLabel(command.accessibilityLabel)
             }
         }

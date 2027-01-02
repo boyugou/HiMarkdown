@@ -2,6 +2,15 @@ import SwiftUI
 
 @MainActor
 extension AppCommandDefinition {
+    func menuShortcut(editingTable: Bool) -> AppCommandShortcut? {
+        guard editingTable else { return shortcut }
+        switch id {
+        case "open-link": return nil
+        case "table-insert-row-below": return AppCommandShortcut(key: "return", modifiers: .command)
+        default: return shortcut
+        }
+    }
+
     static let tableCommands: [AppCommandDefinition] = [
         .notification(
             id: "table-insert-row-above",
